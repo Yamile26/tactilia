@@ -33,6 +33,18 @@
   justify-items: start;
 }
 
+/* Símbolo del logo sobre el wordmark (como en el logo oficial). Su brillo es
+   parte de la imagen: sin sombras añadidas, sin recolorear */
+.portada__simbolo {
+  display: block;
+  width: 112px;
+  height: 112px;
+  margin-bottom: calc(-1 * var(--e-3)); /* el brillo ya deja aire */
+  margin-left: -12px; /* alinea el trazo de la T (no el brillo) con el texto */
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .portada p {
   font-size: var(--t-2);
   max-width: 26ch;

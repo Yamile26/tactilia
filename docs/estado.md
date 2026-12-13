@@ -70,6 +70,27 @@
   - congelar ya no se anuncia dos veces.
 - **Probar en el teléfono:** `npm run dev:https`. El certificado es propio, así que el navegador avisa una vez. La cámara exige https fuera de localhost.
 
+### Logo oficial
+- **Fuente:** `public/branding/logo-fuente.png`, un PNG de 2048×2048 con transparencia (sin fondo). No se sube al repo (`.gitignore`) y se quita de `dist/` al compilar; tampoco está en el precaché ni en el bundle.
+- **Generación:** `npm run iconos` (`scripts/generar-iconos.mjs`, con sharp, sin servicios externos).
+  - Solo recorta y escala de forma proporcional, sin recolorear, sobre el azul noche `#0d1033`.
+  - Cada PNG se guarda con paleta si no se distingue del color real: error medio < 1,1 sobre 255, comparado a ojo con zoom.
+- **Archivos:**
+
+  | Archivo | Qué es | Peso |
+  |---|---|---|
+  | `icon-192.png` | símbolo completo | 4,9 KB |
+  | `icon-512.png` | símbolo completo | 26,5 KB |
+  | `icon-maskable-512.png` | lo opaco del símbolo dentro del círculo seguro (59 % × 67 %) | 20,9 KB |
+  | `apple-touch-icon.png` | 180 px | 4,1 KB |
+  | `favicon.ico` | 16 y 32 px solo con el «Ti» (las ondas no se leen a ese tamaño); 48 px con el símbolo completo | 3,6 KB |
+  | `favicon-32.png` | solo el «Ti» | 0,5 KB |
+  | `og-image.png` | 1200×630, símbolo y wordmark | 21,7 KB |
+  | `src/assets/simbolo.png` | portada, 224 px para verse a 112 | 8,5 KB |
+
+- **Portada:** el símbolo va sobre el h1 «TáctilIA», como en el logo oficial. Es decorativo (`alt=""`): el nombre lo dice el h1.
+- **Lighthouse 11** (la 12 ya no audita PWA): PWA 1 de 1, instalable y con maskable válido.
+
 ### Firebase (verificado en el proyecto real)
 - **`src/servicios/firebase.ts`:** lee `VITE_FIREBASE_*` de `.env.local`, que no se sube al repositorio. Sin configuración, la app funciona sin Firebase.
 - **Sesión anónima** (`src/servicios/sesion.ts`): un usuario por navegador, recordado entre visitas.
@@ -99,6 +120,7 @@
 - **Limpieza de usuarios anónimos inactivos:** hoy se acumulan sin límite. Se puede activar en Identity Platform o con una tarea programada.
 - **Privacidad con menores:** revisar con el colegio la política de privacidad y el consentimiento de madres, padres o tutores para estudiantes menores de edad. En Perú aplica la Ley 29733 de protección de datos personales.
 - **Pruebas automáticas en el repo:** las verificaciones con Playwright (fondo, texto, consentimiento, PWA) se corrieron fuera del repositorio. Conviene pasarlas a `tests/` y a CI.
+- **og:image absoluta:** hoy es relativa. En Vercel se completa sola con el dominio de producción; si no, definir `VITE_SITIO_URL`.
 - **Publicación en Vercel:** `vercel.json` ya está listo (ver «Despliegue»). Falta crear el proyecto en Vercel, cargar las variables `VITE_FIREBASE_*` y añadir el dominio final a la restricción de la clave web.
 
 ## Despliegue (Vercel)

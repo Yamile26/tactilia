@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Referencias visuales privadas: se quedan en el disco, no se suben
 docs/referencias/
+
+# Original del logo (4 MB): solo para scripts/generar-iconos.mjs; se queda en el disco
+public/branding/logo-fuente.png

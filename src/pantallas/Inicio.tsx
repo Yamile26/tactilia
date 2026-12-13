@@ -1,3 +1,4 @@
+import simbolo from "../assets/simbolo.png";
 import { PrivacidadPortada } from "../componentes/Consentimiento";
 import { TextoDecodificado } from "../componentes/TextoDecodificado";
 import { Tesela } from "../componentes/Tesela";
@@ -18,6 +19,8 @@ export function Inicio() {
         </div>
 
         <header className="portada">
+          {/* El símbolo del logo; el nombre lo dice el h1 (el wordmark con su cursor) */}
+          <img className="portada__simbolo" src={simbolo} alt="" width={112} height={112} decoding="async" />
           <h1 className="logo velo" id="titulo-app" tabIndex={-1} ref={titulo}>
             <TextoDecodificado>TáctilIA</TextoDecodificado>
             <span className="logo__cursor" aria-hidden="true" />

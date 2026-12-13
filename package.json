@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:https": "vite --mode https --host",
+    "iconos": "node scripts/generar-iconos.mjs",
     "build": "tsc && vite build",
     "typecheck": "tsc",
     "preview": "vite preview"
@@ -16,6 +17,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
