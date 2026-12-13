@@ -11,8 +11,15 @@
 
 | Evento | Datos | Cuándo |
 |---|---|---|
-| `modulo_abierto` | `modulo`: `dibujo`, `camara`, `entrenar` o `temperatura` | Se toca una tarjeta de la portada |
+| `modulo_abierto` | `modulo`: `filtros`, `camara`, `entrenar`, `dibujo` o `temperatura` | Se toca una tarjeta de la portada |
 | `fondo_pausado` | `pausado`: `true` o `false` | Se pulsa «Pausar fondo» |
+| `module_started` | `module`: `convolution` o `knn` | Se entra a un módulo |
+| `camera_permission` | `result`: `granted`, `denied`, `no_camera`, `in_use`, `unsupported` o `error` | Se pide la cámara |
+| `preset_used` | `preset`: id del filtro listo | Convolución: se aplica un filtro listo |
+| `class_added` | `classes`: cuántas clases hay ahora (3 como mucho) | k-NN: se pulsa «Añadir clase». Se empieza con dos (A y B), así que mide quién usa la tercera |
+| `examples_added` | `total`: ejemplos guardados entre todas las clases | k-NN: se suelta «Mantén pulsado para enseñar» (o termina la ráfaga) |
+| `k_changed` | `value`: k, de 1 a 10 | k-NN: se cambia k. Se envía tras 0,6 s sin cambios, no uno por paso del deslizador |
+| `module_completed` | `module`, `seconds` desde que se entró | Una vez por visita. Convolución: editar la cuadrícula y usar un filtro listo. k-NN: dos clases con 5 ejemplos o más y una predicción vista |
 
 Para añadir un evento, decláralo en la interfaz `EventosTactilIA`, que tipa sus datos.
 

@@ -634,6 +634,12 @@
   gap: var(--e-4);
 }
 
+/* El porcentaje no se parte («14» y «%» en líneas distintas) */
+.carga__fila > .mono {
+  flex: none;
+  white-space: nowrap;
+}
+
 .carga__pista {
   height: var(--pista-alto);
   border-radius: var(--r-pastilla);

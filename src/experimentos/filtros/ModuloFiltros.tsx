@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
+import { AvisoCamara, PantallaPermiso } from "../../camara/PantallaPermiso";
+import { useCamara } from "../../camara/useCamara";
 import { useAnunciar } from "../../componentes/Anunciador";
 import { TextoDecodificado } from "../../componentes/TextoDecodificado";
 import { useFondoSutil } from "../../fondo/useFondoSutil";
@@ -10,7 +12,6 @@ import { crearImagenEjemplo } from "./imagenEjemplo";
 import { Inspector } from "./Inspector";
 import { IDENTIDAD, PRESETS, detallePixel, formatear, presetDe, sumaKernel, type Kernel } from "./kernel";
 import { ALTO, ANCHO, crearProcesador, type EstadisticasFiltros, type Procesador } from "./procesador";
-import { useCamara, type ErrorCamara } from "./useCamara";
 import "./filtros.css";
 
 declare global {
@@ -21,21 +22,6 @@ declare global {
 }
 
 type Fuente = "ninguna" | "camara" | "ejemplo";
-
-const ERRORES: Record<ErrorCamara, [string, string]> = {
-  denegado: [
-    "No tenemos permiso para usar la cámara",
-    "Actívalo en los ajustes del navegador (el candado junto a la dirección) y vuelve a intentarlo.",
-  ],
-  sin_camara: ["No encontramos una cámara", "Conecta una o prueba desde el teléfono."],
-  no_compatible: [
-    "Este navegador no puede abrir la cámara aquí",
-    "Hace falta abrir la app con https y un navegador actualizado.",
-  ],
-  ocupada: ["La cámara está ocupada", "Ciérrala en otras apps y vuelve a intentarlo."],
-  cortada: ["La cámara se apagó", "Otra app la tomó o el sistema la cerró. Vuelve a activarla."],
-  otro: ["La cámara no respondió", "Vuelve a intentarlo en un momento."],
-};
 
 /** Módulo «Filtros en vivo»: convolución 3×3 sobre la cámara */
 export default function ModuloFiltros() {
@@ -96,7 +82,7 @@ export default function ModuloFiltros() {
   return (
     <main>
       {/* El video no se muestra: se procesa en los lienzos. Nunca sale del dispositivo. */}
-      <video ref={video} className="filtros__video" muted playsInline aria-hidden="true" tabIndex={-1} />
+      <video ref={video} className="video-oculto" muted playsInline aria-hidden="true" tabIndex={-1} />
       <section className="modulo pantalla filtros" aria-labelledby="titulo-modulo">
         <div className="barra-modulo">
           <Link className="volver" to="/" aria-label="Volver al inicio">
@@ -120,48 +106,21 @@ export default function ModuloFiltros() {
             alPreset={alPreset}
           />
         ) : (
-          <div className="panel filtros__permiso">
+          <PantallaPermiso
+            privacidad="El video se procesa aquí, en tu dispositivo. No se graba ni se envía a ningún lado."
+            error={error}
+            pidiendo={pidiendo}
+            alActivar={() => void activarCamara()}
+            alternativa={{ texto: "Probar sin cámara", alUsar: usarEjemplo }}
+          >
             <p>
               Vas a ver tu cámara en blanco y negro y, al lado, la misma imagen pasada por un filtro de 9 números que tú
               controlas.
             </p>
-            <p className="filtros__privacidad">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="5" y="11" width="14" height="10" rx="2" />
-                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-              </svg>
-              <span>El video se procesa aquí, en tu dispositivo. No se graba ni se envía a ningún lado.</span>
-            </p>
-            {error && <AvisoCamara error={error} />}
-            <div className="filtros__acciones">
-              <button className="boton" type="button" aria-busy={pidiendo || undefined} onClick={() => !pidiendo && void activarCamara()}>
-                {pidiendo ? "Esperando permiso…" : error ? "Intentar de nuevo" : "Activar cámara"}
-              </button>
-              <button className="boton boton--secundario" type="button" onClick={usarEjemplo}>
-                Probar sin cámara
-              </button>
-            </div>
-            <p className="filtros__nota">El navegador te pedirá permiso para usar la cámara.</p>
-          </div>
+          </PantallaPermiso>
         )}
       </section>
     </main>
-  );
-}
-
-function AvisoCamara({ error }: { error: ErrorCamara }) {
-  return (
-    <div className="aviso" role="alert">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v6M12 16.5v.5" />
-      </svg>
-      <p>
-        <strong>{ERRORES[error][0]}</strong>
-        <br />
-        <span>{ERRORES[error][1]}</span>
-      </p>
-    </div>
   );
 }
 
@@ -459,6 +418,19 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEdi
             </>
           )}
         </p>
+      </section>
+
+      <section className="panel siguiente" aria-labelledby="titulo-siguiente">
+        <h2 id="titulo-siguiente" className="solo-lector">
+          Y después
+        </h2>
+        <p>Esto es lo que hace la primera capa de una red que reconoce imágenes.</p>
+        <Link className="boton" to="/modulo/camara">
+          Siguiente: ¿Qué ve la cámara?
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </Link>
       </section>
     </div>
   );

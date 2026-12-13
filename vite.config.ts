@@ -71,6 +71,8 @@ export default defineConfig(({ mode }) => ({
         // Las guías de diseño (y sus fuentes) no forman parte de la app instalada
         globIgnores: [
           "branding/**", // el original del logo nunca entra al precaché
+          "modelos/**", // pesos de MobileNet: caché en tiempo de ejecución
+          "**/assets/tf-*", // TensorFlow.js: caché en tiempo de ejecución
           "og-image.png", // solo la leen las redes al compartir
           "**/guia-visual*.html",
           "**/assets/guia*",
@@ -78,6 +80,31 @@ export default defineConfig(({ mode }) => ({
           "**/assets/base-*",
           "**/assets/standard-*",
           "**/assets/{unbounded,bricolage-grotesque,geologica,martian-mono}-*",
+        ],
+        // TensorFlow.js (chunks «tf-*», con su wasm) y los pesos de MobileNet
+        // no van al precaché: solo los descarga quien entra a «¿Qué ve la
+        // cámara?», y el service worker los guarda esa primera vez.
+        runtimeCaching: [
+          {
+            // Llevan hash en el nombre: lo cacheado nunca queda viejo
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(tf-[^/]*\.js|[^/]*\.wasm)$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "tactilia-tf",
+              expiration: { maxEntries: 12 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Sin hash: la carpeta lleva la versión (scripts/preparar-modelo.py)
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/modelos/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "tactilia-modelos",
+              expiration: { maxEntries: 6 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
         ],
         navigateFallback: "index.html",
         navigateFallbackDenylist: [/^\/guia-visual/],
@@ -97,6 +124,18 @@ export default defineConfig(({ mode }) => ({
         "guia-a": "guia-visual-a.html",
         "guia-b": "guia-visual-b.html",
         "guia-c": "guia-visual-c.html",
+      },
+      output: {
+        // TensorFlow.js aparte, con nombre fijo «tf-*»: el service worker lo
+        // reconoce para dejarlo fuera del precaché (ver runtimeCaching)
+        codeSplitting: {
+          groups: [
+            // Primero el núcleo (sin el backend wasm), para que tfjs-core no
+            // acabe en el chunk de wasm, que solo baja si no hay WebGL
+            { name: "tf", test: /node_modules[\\/]@tensorflow(-models)?[\\/](?!tfjs-backend-wasm)/, priority: 2 },
+            { name: "tf-wasm", test: /node_modules[\\/]@tensorflow[\\/]tfjs-backend-wasm[\\/]/, priority: 1 },
+          ],
+        },
       },
     },
   },

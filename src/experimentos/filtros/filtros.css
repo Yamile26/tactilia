@@ -3,55 +3,10 @@
    contraste. Las imágenes se ven pixeladas a propósito: cada cuadrito es un
    píxel de la cuenta. */
 
-/* El video no se muestra (se procesa en los lienzos), pero sigue en el DOM:
-   algunos navegadores dejan de entregar cuadros si está en display: none. */
-.filtros__video {
-  position: fixed;
-  width: 2px;
-  height: 2px;
-  left: 0;
-  top: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .filtros {
   padding-bottom: var(--e-8);
 }
 
-.filtros__permiso {
-  max-width: 34rem;
-}
-
-.filtros__privacidad {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--e-3);
-  align-items: start;
-  color: var(--c-texto-suave);
-}
-
-.filtros__privacidad svg {
-  width: 22px;
-  height: 22px;
-  margin-top: 2px;
-  fill: none;
-  stroke: var(--c-luz);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.filtros__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--e-3);
-}
-
-.filtros__acciones .boton {
-  flex: 1 1 12rem;
-}
-
-.filtros__nota,
 .filtros__ayuda,
 .filtros__pista {
   color: var(--c-texto-suave);

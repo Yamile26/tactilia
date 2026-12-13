@@ -126,6 +126,14 @@ for f in ("fondo", "superficie", "superficie-2"):
 revisar("Barra de probabilidad sobre pista", col("texto-suave"), col("superficie-2"), NO_TEXTO, "texto-suave", "superficie-2")
 revisar("Borde del aviso sobre pozo", col("texto-suave"), col("superficie-2"), NO_TEXTO, "texto-suave", "superficie-2")
 
+# ¿Qué ve la cámara? (k-NN)
+revisar("Letra de clase (fondo sobre texto)", col("fondo"), col("texto"), TEXTO, "fondo", "texto")
+revisar("Letra de vecino que no gana", col("texto"), col("superficie-2"), TEXTO, "texto", "superficie-2")
+revisar("Nombre de clase vacío (placeholder)", col("texto-tenue"), col("superficie-2"), TEXTO, "texto-tenue", "superficie-2")
+revisar("Borde de vecino de la ganadora", col("texto-suave"), col("superficie"), NO_TEXTO, "texto-suave", "superficie")
+revisar("Clase que se está enseñando (borde luz)", col("luz"), col("superficie"), NO_TEXTO, "luz", "superficie")
+revisar("Ganador de los votos sobre fondo", col("texto"), col("fondo"), TEXTO, "texto", "fondo")
+
 # Fondo animado. Cota del peor caso: el lienzo pinta su color (trazo o luz)
 # a alfa 1 (cubre núcleo del punto de luz, halo y cualquier apilado de
 # trazos), y el texto lleva detrás un velo del color de fondo con opacidad

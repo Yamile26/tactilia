@@ -1,0 +1,385 @@
+/* ¿Qué ve la cámara? · estilos del módulo (dirección C).
+   Todo texto va sobre paneles opacos o con .velo. Los datos del modelo
+   (votos, distancias) van en blancos y grises; el azul faro, solo en lo que
+   se toca. Las clases se distinguen por su letra, no solo por color. */
+
+.knn {
+  padding-bottom: var(--e-8);
+}
+
+.knn__lab {
+  display: grid;
+  gap: var(--e-5);
+}
+
+.knn__lab[hidden] {
+  display: none;
+}
+
+.knn__intro {
+  justify-self: start;
+  max-width: 60ch;
+}
+
+.knn__nota,
+.knn__ayuda,
+.knn__pista {
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+}
+
+.knn__nota.velo {
+  justify-self: start;
+}
+
+/* ---------- Cámara + veredicto: fijos arriba si hay alto suficiente ---------- */
+.knn__vista {
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: var(--e-4);
+  padding-block: var(--e-3);
+  margin-inline: calc(-1 * var(--e-2));
+  padding-inline: var(--e-2);
+  background: var(--c-fondo);
+  border-radius: 0 0 var(--r-control) var(--r-control);
+}
+
+.knn__visor {
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: var(--r-control);
+}
+
+.knn__visor[data-espejo] video {
+  transform: scaleX(-1);
+}
+
+.knn__visor-estado {
+  position: relative;
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  color: var(--c-texto-suave);
+}
+
+.knn__resultado {
+  min-width: 0;
+}
+
+.knn__veredicto .veredicto__ganador strong {
+  font-size: var(--t-3);
+  overflow-wrap: anywhere;
+}
+
+/* En la franja de arriba hay poco ancho: nombre y votos en una línea, la
+   barra debajo a todo el ancho (los nombres no se cortan) */
+.knn__veredicto .probabilidades {
+  gap: var(--e-2);
+}
+
+.knn__veredicto .probabilidad {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "etiqueta valor" "barra barra";
+  gap: 2px var(--e-2);
+}
+
+.knn__veredicto .probabilidad__etiqueta {
+  grid-area: etiqueta;
+  overflow-wrap: anywhere;
+}
+
+.knn__veredicto .probabilidad__barra {
+  grid-area: barra;
+  height: 8px;
+}
+
+.knn__veredicto .probabilidad__valor {
+  grid-area: valor;
+}
+
+.knn__controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.knn__confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.knn__error {
+  display: grid;
+  gap: var(--e-3);
+}
+
+/* ---------- Clases ---------- */
+.knn__clases {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.knn__clases h2 {
+  justify-self: start;
+}
+
+.knn__lista-clases {
+  display: grid;
+  gap: var(--e-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.clase {
+  gap: var(--e-3);
+}
+
+.clase[data-ensenando] {
+  border-color: var(--c-luz);
+}
+
+.clase__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+/* La letra de la clase: la marca que la distingue (también en los vecinos) */
+.clase__letra {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-celda);
+  background: var(--c-texto);
+  color: var(--c-fondo);
+  font: 700 var(--t-0) / 1 var(--f-mono);
+}
+
+.clase__nombre {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--toque-min);
+  padding: 0 var(--e-3);
+  border: 1px solid var(--c-borde-fuerte);
+  border-radius: var(--r-control);
+  background: var(--c-superficie-2);
+  color: var(--c-texto);
+  font: 700 var(--t-1) / 1.2 var(--f-mono);
+}
+
+.clase__nombre::placeholder {
+  color: var(--c-texto-tenue);
+}
+
+.clase__nombre:focus-visible {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 2px;
+}
+
+/* Mantener pulsado: sin menú contextual, sin selección, sin desplazar */
+/* Botones que pueden ocupar dos líneas en el móvil */
+.clase__ensenar,
+.knn .siguiente .boton {
+  line-height: 1.25;
+  padding-block: var(--e-2);
+  text-align: center;
+}
+
+.clase__ensenar {
+  width: 100%;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.clase__ensenar[data-activo] {
+  transform: scale(0.97);
+  background: linear-gradient(115deg, var(--c-acento-presionado), var(--c-acento));
+  box-shadow:
+    0 0 0 3px rgba(166, 240, 255, 0.35),
+    0 0 28px rgba(166, 240, 255, 0.45);
+}
+
+.clase__ayuda {
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+}
+
+.clase__contador {
+  color: var(--c-texto);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.clase__miniaturas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.clase__miniaturas img,
+.vecino__imagen img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-celda);
+  border: 1px solid var(--c-borde);
+  object-fit: cover;
+}
+
+.clase__borrar {
+  justify-self: start;
+}
+
+/* ---------- k y vecinos ---------- */
+.knn__k-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.knn__paso {
+  min-width: var(--toque-min);
+  padding-inline: 0;
+  font-size: var(--t-3);
+  font-family: var(--f-mono);
+}
+
+.vecinos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--e-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.vecino {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4); /* deja sitio a la letra, que asoma por la esquina */
+  padding: var(--e-2);
+  border-radius: var(--r-control);
+  border: 1px solid var(--c-borde);
+  background: var(--c-superficie-2);
+}
+
+/* Los que votaron por la ganadora: borde claro y su letra rellena */
+.vecino[data-gana] {
+  border-color: var(--c-texto-suave);
+}
+
+.vecino__imagen {
+  position: relative;
+  flex: none;
+}
+
+.vecino__letra {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 22px;
+  height: 22px;
+  font-size: 0.8125rem;
+  box-shadow: 0 0 0 2px var(--c-superficie-2);
+}
+
+.vecino:not([data-gana]) .vecino__letra {
+  background: var(--c-superficie-2);
+  color: var(--c-texto);
+  border: 1px solid var(--c-texto-suave);
+}
+
+.vecino__texto {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  font-size: var(--t-0);
+}
+
+.vecino__clase {
+  font-family: var(--f-mono);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vecino__distancia {
+  color: var(--c-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.knn__reto {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.knn__reto[hidden] {
+  display: none;
+}
+
+.knn__reto:focus-visible {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 4px;
+  border-radius: var(--r-celda);
+}
+
+@media (min-height: 640px) {
+  .knn__vista {
+    position: sticky;
+    top: 0;
+  }
+}
+
+/* Con la vista fija arriba, lo enfocado no debe quedar debajo de ella */
+@media (min-height: 640px) and (max-width: 899px) {
+  .knn__lab :focus,
+  .knn__lab :is(button, input, .panel) {
+    scroll-margin-top: calc(var(--alto-vista, 40vw) + var(--e-4));
+  }
+}
+
+/* ---------- Pantallas anchas: cámara a la izquierda, controles a la derecha ---------- */
+@media (min-width: 900px) {
+  .knn.pantalla {
+    width: min(100% - 2 * var(--e-5), 1080px);
+  }
+
+  .knn__lab {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+
+  .knn__intro,
+  .knn__lab > .knn__nota,
+  .knn__lab > .knn__error,
+  .knn__lab > .knn__controles {
+    grid-column: 1 / -1;
+  }
+
+  .knn__vista {
+    grid-column: 1;
+    grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
+    top: var(--e-5);
+  }
+
+  .knn__visor {
+    max-width: 440px;
+  }
+
+  .knn__clases,
+  .knn__votacion,
+  .knn__lab > .siguiente {
+    grid-column: 2;
+  }
+}

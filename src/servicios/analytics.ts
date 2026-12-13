@@ -30,11 +30,18 @@ export interface EventosTactilIA {
   camera_permission: { result: ResultadoCamara };
   /** Se aplicó un filtro listo */
   preset_used: { preset: string };
-  /** Se completó la actividad del módulo (en convolución: editar la cuadrícula y usar un filtro listo) */
+  /** Se completó la actividad del módulo. Convolución: editar la cuadrícula y usar un filtro listo.
+   *  k-NN: dos clases con 5 ejemplos o más y una predicción vista. */
   module_completed: { module: IdModuloAnalytics; seconds: number };
+  /** k-NN: se añadió una clase con «Añadir clase» (classes: cuántas hay ahora) */
+  class_added: { classes: number };
+  /** k-NN: se soltó «Mantén pulsado para enseñar» (total: ejemplos guardados entre todas las clases) */
+  examples_added: { total: number };
+  /** k-NN: se cambió k (se envía tras 0,6 s sin cambios) */
+  k_changed: { value: number };
 }
 
-export type IdModuloAnalytics = "convolution";
+export type IdModuloAnalytics = "convolution" | "knn";
 export type ResultadoCamara = "granted" | "denied" | "no_camera" | "unsupported" | "in_use" | "error";
 
 export type NombreEvento = keyof EventosTactilIA;

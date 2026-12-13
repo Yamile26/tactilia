@@ -1,0 +1,66 @@
+/* Piezas comunes de los módulos con cámara (dirección C). */
+
+/* Video que no se muestra (se procesa en un lienzo), pero sigue en el DOM:
+   algunos navegadores dejan de entregar cuadros si está en display: none. */
+.video-oculto {
+  position: fixed;
+  width: 2px;
+  height: 2px;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Pantalla previa al permiso ---------- */
+.permiso {
+  max-width: 34rem;
+}
+
+.permiso__privacidad {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--e-3);
+  align-items: start;
+  color: var(--c-texto-suave);
+}
+
+.permiso__privacidad svg {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--c-luz);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.permiso__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
+
+.permiso__acciones .boton {
+  flex: 1 1 12rem;
+}
+
+.permiso__nota {
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+}
+
+/* ---------- «Siguiente»: cierre de un módulo que lleva al siguiente ---------- */
+.siguiente {
+  display: grid;
+  gap: var(--e-4);
+  justify-items: start;
+}
+
+.siguiente p {
+  max-width: 50ch;
+}
+
+.siguiente .boton svg {
+  margin-right: calc(-1 * var(--e-1));
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import type { ResultadoCamara } from "../../servicios/analytics";
+import type { ResultadoCamara } from "../servicios/analytics";
 
 export type EstadoCamara = "inactiva" | "pidiendo" | "activa" | "error";
 export type ErrorCamara = "denegado" | "sin_camara" | "no_compatible" | "ocupada" | "cortada" | "otro";
