@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es" data-fondo="mixto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1033">
+  <title>TáctilIA · Dirección C: Faro</title>
+  <link rel="stylesheet" href="src/direcciones/base.css">
+  <style>
+    /* Dirección C · Faro
+       El punto de luz del logo manda. Flota en el fondo, conecta los nodos
+       cercanos, levanta las ondas que tiene debajo y va hacia donde tocas.
+       En la interfaz, cada cosa que se toca tiene su "sol" en la esquina.
+       Bricolage Grotesque condensada y pesada para titular; Martian Mono
+       para lo que dice el modelo. */
+    :root {
+      --c-fondo: #0d1033;            /* noche índigo */
+      --c-superficie: #151a47;
+      --c-superficie-2: #1b2156;
+      --c-borde: #2b3274;
+      --c-borde-fuerte: #6a75c6;
+      --c-texto: #f1f2ff;
+      --c-texto-suave: #bcc1ef;
+      --c-texto-tenue: #9da3da;
+      --c-acento: #5cb8ff;           /* azul faro */
+      --c-acento-presionado: #3d98e6;
+      --c-sobre-acento: #070b28;
+      --c-sobre-claro: #000000;
+      --c-trazo: #7d86d6;
+      --alfa-trazo: 0.28;
+      --c-luz: #a6f0ff;              /* la luz: protagonista */
+      --alfa-luz: 0.45;
+      --alfa-halo: 1;              /* brillo del punto de luz (un solo sprite) */
+      --alfa-velo: 0.8;
+
+      --f-texto: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+      --f-mono: "Martian Mono Variable", ui-monospace, monospace;
+      --t-0: 1rem;
+      --t-1: 1.0625rem;
+      --t-2: 1.3125rem;
+      --t-3: 1.6875rem;
+      --t-4: 2.5rem;
+      --t-5: clamp(4rem, 24vw, 7.5rem);
+      --lh-cuerpo: 1.55;
+
+      --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 80px;
+      --r-tarjeta: 22px;
+      --r-control: 18px;
+      --toque-min: 44px;
+      --toque-comodo: 56px;
+      --m-rapido: 90ms;
+      --m-medio: 200ms;
+      --m-salida: cubic-bezier(0.2, 0, 0, 1);
+      --degradado: linear-gradient(115deg, var(--c-acento), var(--c-luz));
+    }
+
+    body { font-family: var(--f-texto); font-variation-settings: "opsz" 14; }
+
+    h1, h2, h3, .condensada {
+      font-variation-settings: "wdth" 75, "opsz" 96;
+      font-weight: 750;
+      line-height: 1;
+      letter-spacing: -0.01em;
+    }
+
+    .texto-suave { color: var(--c-texto-suave); }
+    .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; word-spacing: -0.45em; }
+
+    .pantalla {
+      width: min(100% - 2 * var(--e-5), 600px);
+      margin-inline: auto;
+    }
+
+    /* El "sol": núcleo + rayos, como el punto de luz del logo de referencia */
+    /* Las reglas no entran en el <use>: el símbolo lee estas variables, que sí se heredan */
+    @property --sol-rayos { syntax: "<number>"; inherits: true; initial-value: 0; }
+    .sol {
+      --sol-nucleo: var(--c-borde-fuerte);
+      --sol-rayos: 0;
+      width: 28px;
+      height: 28px;
+      overflow: visible;
+      transition: --sol-rayos var(--m-medio) var(--m-salida);
+    }
+    .sol--encendido { --sol-nucleo: var(--c-luz); --sol-rayos: 1; }
+
+    /* ---------- Inicio ---------- */
+    .inicio {
+      min-height: 100svh;
+      display: grid;
+      align-content: space-between;
+      gap: var(--e-7);
+      padding-block: calc(var(--e-8) + env(safe-area-inset-top)) var(--e-6);
+    }
+
+    .portada { display: grid; gap: var(--e-5); justify-items: start; }
+
+    .logo {
+      font-size: var(--t-5);
+      font-weight: 800;
+      line-height: 0.82;
+      letter-spacing: -0.02em;
+      display: grid;
+    }
+
+    .logo__ia { display: flex; align-items: flex-start; gap: 0.06em; }
+
+    .logo__ia .sol {
+      width: 0.32em;
+      height: 0.32em;
+      margin-top: 0.02em;
+    }
+
+
+    .portada p { font-size: var(--t-2); max-width: 24ch; }
+
+    .modulos h2 { font-size: var(--t-3); margin-bottom: var(--e-4); }
+
+    .rejilla {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--e-3);
+    }
+
+    .rejilla > li { display: grid; }
+
+    .tesela {
+      position: relative;
+      display: grid;
+      align-content: space-between;
+      gap: var(--e-5);
+      min-height: 172px;
+      padding: var(--e-4);
+      border-radius: var(--r-tarjeta);
+      border: 1px solid transparent;
+      background: var(--c-superficie);
+      color: var(--c-texto);
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      transition:
+        background-color var(--m-rapido) var(--m-salida),
+        border-color var(--m-rapido) var(--m-salida),
+        box-shadow var(--m-medio) var(--m-salida);
+    }
+
+    .tesela .sol { justify-self: end; }
+    .tesela__texto { display: grid; gap: 6px; }
+    .tesela strong { font-size: var(--t-2); font-weight: 750; font-variation-settings: "wdth" 75, "opsz" 48; line-height: 1.05; }
+    .tesela__texto > span { color: var(--c-texto-suave); font-size: var(--t-0); line-height: 1.35; }
+
+    /* Al tocar: el sol de la esquina se enciende y la luz del fondo vuela hacia aquí */
+    .tesela:active,
+    .tesela.es-presionado {
+      background: var(--c-superficie-2);
+      border-color: var(--c-acento);
+      box-shadow: 0 0 32px -8px color-mix(in oklab, var(--c-luz) 55%, transparent);
+    }
+
+    .tesela:active .sol,
+    .tesela.es-presionado .sol { --sol-nucleo: var(--c-luz); --sol-rayos: 1; }
+
+    /* ---------- Módulo con cámara ---------- */
+    .modulo { padding-block: var(--e-8); display: grid; gap: var(--e-5); }
+
+    .barra-modulo { display: flex; align-items: center; gap: var(--e-4); }
+    .barra-modulo h2 { font-size: var(--t-4); }
+
+    .volver {
+      flex: none;
+      width: var(--toque-min);
+      height: var(--toque-min);
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: var(--c-superficie-2);
+      border: 1px solid var(--c-borde-fuerte);
+      color: var(--c-texto);
+      box-shadow: 0 0 0 3px var(--c-fondo); /* el contorno se mide contra el fondo, no contra el lienzo */
+    }
+
+    .volver svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.75; }
+    .volver:active { border-color: var(--c-luz); }
+
+    /* Visor con un canto de luz de 1 px (degradado) */
+    .visor {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      max-height: 60svh;
+      width: 100%;
+      border-radius: 28px;
+      border: 1px solid transparent;
+      background:
+        linear-gradient(var(--c-superficie-2), var(--c-superficie-2)) padding-box,
+        linear-gradient(160deg, var(--c-luz), var(--c-borde) 40%, var(--c-borde) 70%, var(--c-acento)) border-box;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .visor video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .visor__ejemplo { width: 58%; stroke: var(--c-texto-suave); fill: none; stroke-width: 1.25; }
+    .visor.con-video .visor__ejemplo,
+    .visor.con-video .visor__etiqueta { display: none; }
+
+    .visor .sol { position: absolute; top: 18px; right: 18px; }
+
+    .visor__etiqueta {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--c-fondo);
+      font-size: var(--t-0);
+    }
+
+    .veredicto { display: grid; gap: var(--e-3); }
+
+    .veredicto__ganador {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--e-4);
+    }
+
+    .veredicto__ganador strong { font-size: var(--t-4); font-weight: 800; font-variation-settings: "wdth" 75, "opsz" 96; }
+    .veredicto__ganador .mono { font-size: var(--t-3); color: var(--c-acento); }
+
+    .veredicto__otros { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+
+    .ficha {
+      display: inline-flex;
+      gap: var(--e-2);
+      align-items: baseline;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--c-borde-fuerte);
+      color: var(--c-texto-suave);
+    }
+
+    .ficha .mono { color: var(--c-texto); font-size: var(--t-0); }
+
+    .controles { display: flex; gap: var(--e-3); }
+    .controles .boton:first-child { flex: 1; }
+
+    .aviso {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      gap: var(--e-3);
+      padding: var(--e-4);
+      border-radius: var(--r-control);
+      background: var(--c-superficie);
+      border: 1px solid var(--c-acento);
+    }
+
+    .aviso svg { stroke: var(--c-acento); fill: none; stroke-width: 1.5; }
+    .aviso strong { display: block; }
+    .aviso span { color: var(--c-texto-suave); }
+
+    /* ---------- Botones ---------- */
+    .boton {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--e-2);
+      min-height: var(--toque-comodo);
+      padding-inline: var(--e-5);
+      border-radius: var(--r-control);
+      border: 1px solid transparent;
+      background: var(--degradado);
+      color: var(--c-sobre-acento);
+      font-family: var(--f-texto);
+      font-size: var(--t-1);
+      font-weight: 650;
+      cursor: pointer;
+      transition:
+        transform var(--m-rapido) var(--m-salida),
+        box-shadow var(--m-medio) var(--m-salida),
+        filter var(--m-rapido) var(--m-salida);
+    }
+
+    .boton svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Presionado: se encoge un poco y emite luz alrededor */
+    .boton:active:not(:disabled),
+    .boton.es-presionado {
+      transform: scale(0.97);
+      background: linear-gradient(115deg, var(--c-acento-presionado), var(--c-acento));
+      box-shadow:
+        0 0 0 3px color-mix(in oklab, var(--c-luz) 35%, transparent),
+        0 0 28px color-mix(in oklab, var(--c-luz) 45%, transparent);
+    }
+
+    .boton--secundario {
+      background: var(--c-superficie-2);
+      border-color: var(--c-borde-fuerte);
+      color: var(--c-texto);
+      box-shadow: 0 0 0 3px var(--c-fondo); /* el contorno se mide contra el fondo, no contra el lienzo */
+    }
+
+    .boton--secundario:active:not(:disabled),
+    .boton--secundario.es-presionado {
+      background: var(--c-superficie-2);
+      border-color: var(--c-luz);
+      box-shadow: 0 0 24px -4px color-mix(in oklab, var(--c-luz) 45%, transparent);
+    }
+
+    .boton--icono { width: var(--toque-comodo); padding: 0; }
+
+    /* Deshabilitado: la luz se apaga, queda solo el contorno */
+    .boton:disabled {
+      background: var(--c-superficie-2);
+      border-color: var(--c-borde-fuerte);
+      box-shadow: 0 0 0 3px var(--c-fondo); /* el contorno se mide contra el fondo, no contra el lienzo */
+      color: var(--c-texto-tenue);
+      cursor: not-allowed;
+    }
+
+    /* ---------- Sistema ---------- */
+    .sistema { display: grid; gap: var(--e-8); padding-block: var(--e-7) var(--e-8); }
+    .bloque { display: grid; gap: var(--e-5); }
+    .bloque > header { display: grid; gap: var(--e-2); }
+    .bloque h2 { font-size: var(--t-4); }
+
+    .estados { display: grid; gap: var(--e-6); }
+    .estados__fila { display: grid; gap: var(--e-3); }
+    .estados__fila h3 { font-size: var(--t-2); }
+    .estados__muestras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-3); }
+    .estados__muestras figure { display: grid; gap: var(--e-2); justify-items: start; }
+    .estados__muestras .boton:not(.boton--icono) { width: 100%; padding-inline: var(--e-3); }
+    .estados__muestras figcaption { color: var(--c-texto-suave); font-size: var(--t-0); }
+
+    .especimen { display: grid; gap: var(--e-4); }
+    .especimen__titulo { font-size: clamp(3rem, 16vw, 5.5rem); font-weight: 800; font-variation-settings: "wdth" 75, "opsz" 96; line-height: 0.86; }
+    .especimen__h2 { font-size: var(--t-3); font-weight: 750; font-variation-settings: "wdth" 75, "opsz" 48; }
+    .especimen__numeros { font-size: var(--t-2); }
+    .nota { color: var(--c-texto-suave); font-size: var(--t-0); }
+
+    .paleta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); }
+
+    .muestra {
+      display: grid;
+      gap: var(--e-2);
+      padding: var(--e-3);
+      border-radius: var(--r-tarjeta);
+      background: var(--c-superficie);
+    }
+
+    .muestra__color { height: 56px; border-radius: 14px; border: 1px solid var(--c-borde-fuerte); }
+    .muestra code { font-family: var(--f-mono); font-size: var(--t-0); color: var(--c-texto-suave); overflow-wrap: anywhere; }
+    .muestra--luz .muestra__color { background: var(--degradado); box-shadow: 0 0 24px -4px var(--c-luz); }
+
+    footer.pantalla {
+      display: grid;
+      gap: var(--e-3);
+      padding-block: var(--e-6) calc(var(--e-7) + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--c-borde);
+    }
+
+    @media (min-width: 720px) {
+      .estados__muestras { grid-template-columns: repeat(3, max-content); }
+      .paleta { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="fondo" aria-hidden="true"></canvas>
+
+  <!-- Símbolo del sol, reutilizado -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="sol" viewBox="0 0 28 28">
+      <circle cx="14" cy="14" r="4.5" style="fill: var(--sol-nucleo)"/>
+      <path d="M14 2v4M14 22v4M2 14h4M22 14h4M5.5 5.5l2.8 2.8M19.7 19.7l2.8 2.8M5.5 22.5l2.8-2.8M19.7 8.3l2.8-2.8" style="stroke: var(--c-luz); stroke-width: 1.5; stroke-linecap: round; opacity: var(--sol-rayos)"/>
+    </symbol>
+  </svg>
+
+  <main>
+    <!-- ===== Pantalla de inicio ===== -->
+    <section class="inicio pantalla" id="inicio" aria-labelledby="titulo-app">
+      <header class="portada velo">
+        <h1 class="logo" id="titulo-app" aria-label="TáctilIA">
+          <span aria-hidden="true">Táctil</span>
+          <span class="logo__ia" aria-hidden="true">IA<svg class="sol sol--encendido"><use href="#sol"/></svg></span>
+        </h1>
+        <p>Experimentos de inteligencia artificial que se tocan. Toca y la luz te sigue.</p>
+      </header>
+
+      <nav class="modulos velo" aria-labelledby="titulo-modulos">
+        <h2 id="titulo-modulos">Elige un experimento</h2>
+        <ul class="rejilla" role="list">
+          <li>
+            <button class="tesela" type="button" data-modulo="Dibuja un número">
+              <svg class="sol" aria-hidden="true"><use href="#sol"/></svg>
+              <span class="tesela__texto"><strong>Dibuja un número</strong><span>El modelo adivina tu trazo.</span></span>
+            </button>
+          </li>
+          <li>
+            <a class="tesela" href="#modulo-camara" data-modulo="¿Qué ve la cámara?">
+              <svg class="sol" aria-hidden="true"><use href="#sol"/></svg>
+              <span class="tesela__texto"><strong>¿Qué ve la cámara?</strong><span>Enséñale objetos.</span></span>
+            </a>
+          </li>
+          <li>
+            <button class="tesela" type="button" data-modulo="Entrena tu modelo">
+              <svg class="sol" aria-hidden="true"><use href="#sol"/></svg>
+              <span class="tesela__texto"><strong>Entrena tu modelo</strong><span>Cinco fotos por grupo.</span></span>
+            </button>
+          </li>
+          <li>
+            <button class="tesela" type="button" data-modulo="Ajusta la temperatura">
+              <svg class="sol" aria-hidden="true"><use href="#sol"/></svg>
+              <span class="tesela__texto"><strong>Ajusta la temperatura</strong><span>Cómo elige palabras.</span></span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </section>
+
+    <!-- ===== Pantalla de módulo con cámara ===== -->
+    <section class="modulo pantalla velo" id="modulo-camara" aria-labelledby="titulo-camara" data-fondo-sutil>
+      <header class="barra-modulo">
+        <a class="volver" href="#inicio" aria-label="Volver al inicio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+        </a>
+        <h2 id="titulo-camara">¿Qué ve la cámara?</h2>
+      </header>
+
+      <div class="visor" data-visor>
+        <svg class="visor__ejemplo" viewBox="0 0 120 100" aria-hidden="true">
+          <path d="M28 30h56v34a20 20 0 0 1-20 20H48a20 20 0 0 1-20-20z"/>
+          <path d="M84 40h6a10 10 0 0 1 0 20h-6"/>
+          <path d="M46 14c-4 5 4 8 0 13M58 12c-4 5 4 8 0 13M70 14c-4 5 4 8 0 13"/>
+          <path d="M14 92h92"/>
+        </svg>
+        <span class="visor__etiqueta">Vista de ejemplo</span>
+        <svg class="sol sol--encendido" aria-hidden="true"><use href="#sol"/></svg>
+      </div>
+
+      <div class="veredicto" role="group" aria-labelledby="titulo-veredicto">
+        <p class="texto-suave" id="titulo-veredicto">Lo que cree que es</p>
+        <p class="veredicto__ganador"><strong>Taza</strong><span class="mono">82 %</span></p>
+        <p class="veredicto__otros">
+          <span class="ficha">Vaso <span class="mono">11 %</span></span>
+          <span class="ficha">Lámpara <span class="mono">4 %</span></span>
+        </p>
+      </div>
+
+      <div class="controles">
+        <button class="boton" type="button" data-activar-camara>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg>
+          <span data-texto>Activar cámara</span>
+        </button>
+        <button class="boton boton--secundario boton--icono" type="button" aria-label="Cambiar a la cámara frontal" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg>
+        </button>
+      </div>
+
+      <div class="aviso" data-aviso-camara hidden>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></svg>
+        <p><strong></strong><span></span></p>
+      </div>
+
+      <p class="texto-suave">Las imágenes no salen de tu teléfono: el modelo corre aquí mismo.</p>
+    </section>
+
+    <!-- ===== Sistema ===== -->
+    <div class="sistema pantalla">
+      <section class="bloque" aria-labelledby="titulo-botones">
+        <header class="velo">
+          <h2 id="titulo-botones">Botones</h2>
+          <p class="texto-suave">El principal lleva la luz: un degradado de azul faro a cian. Al apretar se encoge un poco y brilla alrededor. Deshabilitado, la luz se apaga y queda el contorno.</p>
+        </header>
+        <div class="estados velo">
+          <div class="estados__fila">
+            <h3>Principal</h3>
+            <div class="estados__muestras">
+              <figure><button class="boton" type="button">Probar</button><figcaption>Normal</figcaption></figure>
+              <figure aria-hidden="true"><button class="boton es-presionado" type="button" tabindex="-1">Probar</button><figcaption>Presionado</figcaption></figure>
+              <figure><button class="boton" type="button" disabled>Probar</button><figcaption>Deshabilitado</figcaption></figure>
+            </div>
+          </div>
+          <div class="estados__fila">
+            <h3>Secundario</h3>
+            <div class="estados__muestras">
+              <figure><button class="boton boton--secundario" type="button">Borrar</button><figcaption>Normal</figcaption></figure>
+              <figure aria-hidden="true"><button class="boton boton--secundario es-presionado" type="button" tabindex="-1">Borrar</button><figcaption>Presionado</figcaption></figure>
+              <figure><button class="boton boton--secundario" type="button" disabled>Borrar</button><figcaption>Deshabilitado</figcaption></figure>
+            </div>
+          </div>
+          <div class="estados__fila">
+            <h3>Icono</h3>
+            <div class="estados__muestras">
+              <figure><button class="boton boton--icono" type="button" aria-label="Tomar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Normal</figcaption></figure>
+              <figure aria-hidden="true"><button class="boton boton--icono es-presionado" type="button" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Presionado</figcaption></figure>
+              <figure><button class="boton boton--icono" type="button" aria-label="Tomar foto" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Deshabilitado</figcaption></figure>
+            </div>
+          </div>
+          <div class="estados__fila">
+            <h3>Tesela de módulo</h3>
+            <div class="rejilla">
+              <span class="tesela" aria-hidden="true">
+                <svg class="sol"><use href="#sol"/></svg>
+                <span class="tesela__texto"><strong>Normal</strong><span>Sol apagado.</span></span>
+              </span>
+              <span class="tesela es-presionado" aria-hidden="true">
+                <svg class="sol"><use href="#sol"/></svg>
+                <span class="tesela__texto"><strong>Presionada</strong><span>El sol se enciende.</span></span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-tipo">
+        <header class="velo">
+          <h2 id="titulo-tipo">Tipografía</h2>
+          <p class="texto-suave">Bricolage Grotesque estrecha (ancho 75) y pesada para titular, normal para leer. Martian Mono solo para los números del modelo. Nada baja de 16 px.</p>
+        </header>
+        <div class="especimen velo">
+          <p class="especimen__titulo">Sigue la luz</p>
+          <p class="nota">Bricolage 800, ancho 75, 48 a 120 px</p>
+          <p class="especimen__h2">¿Qué ve la cámara?</p>
+          <p class="nota">Bricolage 750, ancho 75, 27 px</p>
+          <p>Un modelo de lenguaje elige la siguiente palabra entre muchas posibles. Con poca temperatura escoge casi siempre la más probable; con mucha, se arriesga.</p>
+          <p class="nota">Bricolage 400, 17 px, interlineado 1,55</p>
+          <p class="especimen__numeros mono">82 %  11 %  4 %</p>
+          <p class="nota">Martian Mono, cifras tabulares</p>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-paleta">
+        <header class="velo">
+          <h2 id="titulo-paleta">Paleta</h2>
+          <p class="texto-suave">Noche índigo para que la luz destaque. El degradado de azul faro a cian aparece solo en la acción principal y en el canto del visor.</p>
+        </header>
+        <div class="paleta">
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-fondo)"></div><strong>Noche</strong><code>--c-fondo #0d1033</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-superficie)"></div><strong>Tesela</strong><code>--c-superficie #151a47</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-texto)"></div><strong>Texto</strong><code>--c-texto #f1f2ff 16,5:1</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-texto-suave)"></div><strong>Texto suave</strong><code>--c-texto-suave #bcc1ef 10,5:1</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-acento)"></div><strong>Azul faro</strong><code>--c-acento #5cb8ff 8,5:1</code></div>
+          <div class="muestra muestra--luz"><div class="muestra__color"></div><strong>Luz</strong><code>--c-luz #a6f0ff</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-trazo)"></div><strong>Hilo del fondo</strong><code>--c-trazo #7d86d6 al 28 %</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-borde-fuerte)"></div><strong>Contorno</strong><code>--c-borde-fuerte #6a75c6</code></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pantalla velo">
+    <p class="texto-suave">Guía visual, dirección C: Faro. Compara las tres:</p>
+    <nav class="direcciones" aria-label="Direcciones visuales">
+      <a href="guia-visual-a.html">A: Sinapsis</a>
+      <a href="guia-visual-b.html">B: Marea</a>
+      <a href="guia-visual-c.html" aria-current="page">C: Faro</a>
+    </nav>
+  </footer>
+
+  <p class="solo-lector" aria-live="polite" id="anuncio-general"></p>
+  <script type="module">
+    import "@fontsource-variable/bricolage-grotesque/standard.css";
+    import "@fontsource-variable/martian-mono/standard.css";
+    import "./src/direcciones/comun.js";
+  </script>
+</body>
+</html>

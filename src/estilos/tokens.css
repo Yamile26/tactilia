@@ -1,0 +1,96 @@
+/* Fuentes alojadas en el proyecto (@fontsource): ninguna petición a terceros,
+   funciona sin red. Solo el subconjunto latino (cubre el español) y solo los
+   pesos que se usan. Todas llevan font-display: swap.
+     JetBrains Mono 400: etiquetas, números, valores
+     JetBrains Mono 700: títulos, botones, nombres de módulo
+     IBM Plex Sans 400: texto largo
+     IBM Plex Sans 600: énfasis dentro del texto */
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-700.css";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+
+/* TáctilIA · tokens de diseño · dirección C «Faro»
+   Noche índigo, un fondo vivo de nodos y ondas, y un punto de luz que sigue
+   al dedo. Un solo acento (azul faro → cian) para lo que se puede tocar. */
+
+:root {
+  color-scheme: dark;
+
+  /* Color */
+  --c-fondo: #0d1033;            /* noche índigo */
+  --c-superficie: #151a47;       /* teselas y paneles */
+  --c-superficie-2: #1b2156;     /* pozos: lienzo, visor, pistas */
+  --c-borde: #2b3274;            /* separadores (decorativo) */
+  --c-borde-fuerte: #6a75c6;     /* contorno de controles: 3:1 o más sobre fondo, panel y pozo */
+  --c-texto: #f1f2ff;
+  --c-texto-suave: #bcc1ef;
+  --c-texto-tenue: #9da3da;      /* deshabilitado y ceros de la matriz */
+  --c-acento: #5cb8ff;           /* azul faro: solo lo interactivo */
+  --c-acento-presionado: #3d98e6;
+  --c-sobre-acento: #070b28;     /* texto sobre el acento */
+  --c-sobre-claro: #000000;      /* números sobre celdas claras de la matriz */
+
+  /* Fondo animado (src/fondo.js): color de cada trazo y su alfa máxima.
+     scripts/contraste.py comprueba el texto contra el peor caso (lienzo a
+     alfa 1 detrás del velo), así que subir estas alfas no rompe el contraste. */
+  --c-trazo: #7d86d6;
+  --alfa-trazo: 0.42;
+  --c-luz: #a6f0ff;              /* la luz: protagonista */
+  --alfa-luz: 0.6;
+  --alfa-halo: 1;
+  --alfa-velo: 0.8;              /* velo del color de fondo detrás del texto sobre el lienzo */
+
+  --degradado: linear-gradient(115deg, var(--c-acento), var(--c-luz));
+
+  /* Tipografía */
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --f-texto: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* La mono es ancha: escala más contenida en los títulos. El texto nunca baja de 16 px */
+  --t-0: 1rem;          /* 16 px  etiquetas, valores, notas */
+  --t-1: 1.0625rem;     /* 17 px  cuerpo */
+  --t-2: 1.25rem;       /* 20 px  nombres de módulo, subtítulos */
+  --t-3: 1.5rem;        /* 24 px  títulos de panel */
+  --t-4: 1.875rem;      /* 30 px  títulos de sección y de pantalla */
+  --t-5: clamp(2.25rem, 9vw, 3rem);       /* cifra protagonista */
+  --t-6: clamp(2.5rem, 14.5vw, 5.5rem);   /* logotipo */
+
+  --lh-cuerpo: 1.6;
+  --lh-titulo: 1.15;
+
+  /* Espacio (base 4) */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 24px;
+  --e-6: 32px;
+  --e-7: 48px;
+  --e-8: 80px;
+
+  /* Radios por jerarquía */
+  --r-panel: 22px;
+  --r-visor: 28px;
+  --r-control: 16px;
+  --r-celda: 6px;
+  --r-pastilla: 999px;
+
+  /* Toque */
+  --toque-min: 44px;
+  --toque-comodo: 56px;
+  --pista-alto: 10px;
+  --pulgar: 32px;
+
+  /* Movimiento */
+  --m-rapido: 90ms;
+  --m-medio: 200ms;
+  --m-curva: cubic-bezier(0.3, 1.4, 0.5, 1); /* con rebote: solo para escalas */
+  --m-salida: cubic-bezier(0.2, 0, 0, 1);    /* sin rebote: pulsaciones */
+}
+
+/* Movimiento reducido: lo fija <html data-movimiento> (ver src/lib/movimiento.js) */
+:root[data-movimiento="reducido"] {
+  --m-rapido: 0ms;
+  --m-medio: 0ms;
+}

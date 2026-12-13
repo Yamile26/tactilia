@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- TáctilIA: el sol (punto de luz) sobre azul noche -->
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#a6f0ff" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#5cb8ff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#5cb8ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#0d1033"/>
+  <circle cx="256" cy="256" r="190" fill="url(#halo)"/>
+  <g stroke="#a6f0ff" stroke-width="22" stroke-linecap="round">
+    <path d="M256 92v62M256 358v62M92 256h62M358 256h62M140 140l44 44M328 328l44 44M140 372l44-44M328 184l44-44"/>
+  </g>
+  <circle cx="256" cy="256" r="62" fill="#f1f2ff"/>
+</svg>

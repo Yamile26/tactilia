@@ -1,0 +1,808 @@
+/* TáctilIA · componentes · dirección C «Faro»
+   Regla del acento: el azul faro (y su degradado hacia el cian de la luz)
+   marca lo que se puede tocar y el trazo que deja el dedo. Los datos del
+   modelo (píxeles, probabilidades) van en blancos y grises.
+   Regla del fondo: todo lo que va sobre el lienzo lleva .velo o un fondo
+   opaco; los controles con contorno llevan un halo de --c-fondo. */
+
+/* Halo que separa un contorno del lienzo animado: así se mide contra el fondo */
+:root {
+  --halo: 0 0 0 3px var(--c-fondo);
+}
+
+/* ---------- Panel ---------- */
+.panel {
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+  border-radius: var(--r-panel);
+  padding: var(--e-5);
+  display: grid;
+  gap: var(--e-4);
+}
+
+.panel > header {
+  display: grid;
+  gap: var(--e-2);
+}
+
+/* ---------- Logotipo: «TáctilIA» en la mono, con cursor ----------
+   En la mono la l y la I son distintas (la I lleva remates): se lee bien.
+   El cursor parpadea unos 5 s y se queda fijo (WCAG 2.2.2: nada parpadea
+   más de 5 s sin poder detenerse). Es el punto de luz de la marca. */
+.logo {
+  font-family: var(--f-mono);
+  font-size: var(--t-6);
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.logo__cursor {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.82em;
+  margin-left: 0.08em;
+  vertical-align: -0.06em;
+  border-radius: 2px;
+  background: var(--c-luz);
+  box-shadow: 0 0 0.35em color-mix(in oklab, var(--c-luz) 70%, transparent);
+  animation: parpadeo 1.1s steps(1, end) 4;
+}
+
+@keyframes parpadeo {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- El «sol»: núcleo + rayos, el punto de luz del logo de referencia ----------
+   Las reglas no entran en el <use>: el símbolo lee variables, que sí se heredan */
+@property --sol-rayos {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.sol {
+  --sol-nucleo: var(--c-borde-fuerte);
+  --sol-rayos: 0;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  transition: --sol-rayos var(--m-medio) var(--m-salida);
+}
+
+.sol--encendido {
+  --sol-nucleo: var(--c-luz);
+  --sol-rayos: 1;
+}
+
+/* ---------- Tesela de módulo ---------- */
+/* En el móvil, una columna: los nombres en mono son anchos y el concepto
+   («> clasificación») no debe partirse. Desde 560 px, dos columnas. */
+.rejilla-modulos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e-3);
+}
+
+.rejilla-modulos > li {
+  display: grid;
+}
+
+.tesela {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "texto sol";
+  align-items: start;
+  gap: var(--e-4);
+  padding: var(--e-4) var(--e-5);
+  border-radius: var(--r-panel);
+  border: 1px solid transparent;
+  background: var(--c-superficie);
+  color: var(--c-texto);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--m-rapido) var(--m-salida),
+    border-color var(--m-rapido) var(--m-salida),
+    box-shadow var(--m-medio) var(--m-salida);
+}
+
+.tesela .sol {
+  grid-area: sol;
+  justify-self: end;
+}
+
+.tesela__texto {
+  grid-area: texto;
+  display: grid;
+  gap: 6px;
+}
+
+@media (min-width: 560px) {
+  .rejilla-modulos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tesela {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "sol" "texto";
+    align-content: space-between;
+    min-height: 184px;
+  }
+}
+
+/* El concepto de ML que hay detrás, como una línea de consola.
+   El «> » es decorativo: el lector oye solo la palabra. */
+.tesela__concepto {
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  color: var(--c-acento);
+  overflow-wrap: anywhere;
+}
+
+.tesela__concepto::before {
+  content: "> ";
+  content: "> " / "";
+}
+
+.tesela strong {
+  font-family: var(--f-mono);
+  font-size: var(--t-2);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.tesela__descripcion {
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+  line-height: 1.4;
+}
+
+/* Al tocar: el sol se enciende y la luz del fondo vuela hacia aquí */
+.tesela:active,
+.tesela.es-presionado {
+  background: var(--c-superficie-2);
+  border-color: var(--c-acento);
+  box-shadow: 0 0 32px -8px rgba(166, 240, 255, 0.55); /* iOS < 16.2 */
+  box-shadow: 0 0 32px -8px color-mix(in oklab, var(--c-luz) 55%, transparent);
+}
+
+.tesela:active .sol,
+.tesela.es-presionado .sol {
+  --sol-nucleo: var(--c-luz);
+  --sol-rayos: 1;
+}
+
+/* ---------- Botones ---------- */
+.boton {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-height: var(--toque-comodo);
+  min-width: var(--toque-comodo);
+  padding: 0 var(--e-5);
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: var(--degradado);
+  color: var(--c-sobre-acento);
+  font: 700 var(--t-0) / 1 var(--f-mono);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition:
+    transform var(--m-rapido) var(--m-salida),
+    box-shadow var(--m-medio) var(--m-salida);
+}
+
+.boton svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Presionado (dedo, ratón o teclado): se encoge un poco y emite luz alrededor */
+.boton:active:not(:disabled, [aria-disabled="true"]),
+.boton.esta-apretado,
+.boton.es-presionado {
+  transform: scale(0.97);
+  background: linear-gradient(115deg, var(--c-acento-presionado), var(--c-acento));
+  box-shadow:
+    0 0 0 3px rgba(166, 240, 255, 0.35),
+    0 0 28px rgba(166, 240, 255, 0.45);
+}
+
+.boton--secundario {
+  background: var(--c-superficie-2);
+  border-color: var(--c-borde-fuerte);
+  color: var(--c-texto);
+  box-shadow: var(--halo);
+}
+
+.boton--secundario:active:not(:disabled, [aria-disabled="true"]),
+.boton--secundario.esta-apretado,
+.boton--secundario.es-presionado {
+  background: var(--c-superficie-2);
+  border-color: var(--c-luz);
+  box-shadow:
+    var(--halo),
+    0 0 24px -4px rgba(166, 240, 255, 0.45);
+}
+
+.boton--icono {
+  width: var(--toque-comodo);
+  padding: 0;
+}
+
+/* Hecho: la acción ya ocurrió. Borde sólido y ✓, distinto del punteado de
+   «todavía no». Lleva aria-disabled="true": sigue enfocable, no hace nada. */
+.boton.boton--hecho,
+.boton.boton--hecho:active,
+.boton.boton--hecho.esta-apretado {
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-texto-suave);
+  color: var(--c-texto);
+  box-shadow: var(--halo);
+  cursor: default;
+  transform: none;
+}
+
+/* Todavía no: la luz se apaga y el contorno se corta. Fondo opaco: el texto
+   no queda sobre el lienzo. */
+.boton:disabled,
+.boton[aria-disabled="true"]:not(.boton--hecho) {
+  background: var(--c-superficie-2);
+  border: 1px dashed var(--c-borde-fuerte);
+  color: var(--c-texto-tenue);
+  box-shadow: var(--halo);
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Interruptor del fondo animado (pausar / animar) */
+.boton-fondo[aria-pressed="true"] .boton-fondo__pausa,
+.boton-fondo[aria-pressed="false"] .boton-fondo__animar {
+  display: none;
+}
+
+/* ---------- Selector segmentado ---------- */
+.segmentado {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: var(--e-1);
+  gap: var(--e-1);
+  border: 1px solid var(--c-borde-fuerte);
+  border-radius: var(--r-control);
+  background: var(--c-superficie-2);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.segmentado label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--toque-min);
+  padding: 0 var(--e-4);
+  border-radius: calc(var(--r-control) - var(--e-1));
+  color: var(--c-texto-suave);
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  cursor: pointer;
+  transition:
+    background var(--m-medio) var(--m-salida),
+    color var(--m-medio) var(--m-salida),
+    transform var(--m-rapido) var(--m-curva);
+}
+
+.segmentado label:active {
+  transform: scale(0.97);
+}
+
+.segmentado input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* El elegido se rellena y además gana un punto: no depende solo del color */
+.segmentado label:has(input:checked) {
+  background: var(--c-acento);
+  color: var(--c-sobre-acento);
+  font-weight: 700;
+}
+
+.segmentado label:has(input:checked)::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.segmentado label:has(input:focus-visible) {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 2px;
+}
+
+/* ---------- Deslizador ---------- */
+.deslizador {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.deslizador__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--e-4);
+}
+
+.deslizador__cabecera label {
+  font-family: var(--f-mono);
+  font-weight: 700;
+}
+
+.deslizador__valor {
+  font-family: var(--f-mono);
+  font-size: var(--t-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.deslizador input[type="range"] {
+  --pct: 50%;
+  appearance: none;
+  width: 100%;
+  height: var(--toque-min);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.deslizador input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--pista-alto);
+  border-radius: var(--r-pastilla);
+  background: linear-gradient(to right, var(--c-acento) var(--pct), var(--c-superficie-2) var(--pct));
+  border: 1px solid var(--c-borde-fuerte);
+}
+
+.deslizador input[type="range"]::-moz-range-track {
+  height: var(--pista-alto);
+  border-radius: var(--r-pastilla);
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-borde-fuerte);
+}
+
+.deslizador input[type="range"]::-moz-range-progress {
+  height: var(--pista-alto);
+  border-radius: var(--r-pastilla);
+  background: var(--c-acento);
+}
+
+.deslizador input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: var(--pulgar);
+  height: var(--pulgar);
+  margin-top: calc((var(--pista-alto) - var(--pulgar)) / 2);
+  border-radius: 50%;
+  background: var(--c-texto);
+  border: 6px solid var(--c-acento);
+  transition: transform var(--m-rapido) var(--m-curva);
+}
+
+.deslizador input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--pulgar);
+  height: var(--pulgar);
+  border-radius: 50%;
+  background: var(--c-texto);
+  border: 6px solid var(--c-acento);
+}
+
+.deslizador input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+.deslizador__extremos {
+  display: flex;
+  justify-content: space-between;
+  color: var(--c-texto-suave);
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+}
+
+/* ---------- Pozo: lienzo de dibujo ---------- */
+.pozo {
+  position: relative;
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-borde);
+  border-radius: var(--r-control);
+  overflow: hidden;
+}
+
+/* Retícula de puntos: invita a dibujar */
+.lienzo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background-image: radial-gradient(var(--c-borde-fuerte) 1.2px, transparent 1.4px);
+  background-size: 12.5% 12.5%;
+  background-position: 6.25% 6.25%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* ---------- Visor de cámara: canto de luz de 1 px ---------- */
+.visor {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: min(100%, calc(70svh * 0.75));
+  margin-inline: auto;
+  border-radius: var(--r-visor);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--c-superficie-2), var(--c-superficie-2)) padding-box,
+    linear-gradient(160deg, var(--c-luz), var(--c-borde) 40%, var(--c-borde) 70%, var(--c-acento)) border-box;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.visor video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.visor__ejemplo {
+  width: 58%;
+  stroke: var(--c-texto-suave);
+  fill: none;
+  stroke-width: 1.25;
+}
+
+.visor .sol {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.visor__etiqueta {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 6px 12px;
+  border-radius: var(--r-pastilla);
+  background: var(--c-fondo);
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+}
+
+.visor.con-video .visor__ejemplo,
+.visor.con-video .visor__etiqueta {
+  display: none;
+}
+
+/* ---------- Veredicto del modelo ---------- */
+.veredicto {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.veredicto__ganador {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e-4);
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.veredicto__ganador strong {
+  font-size: var(--t-5);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.veredicto__ganador span {
+  font-size: var(--t-3);
+  color: var(--c-acento);
+}
+
+.veredicto__otros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+/* ---------- Matriz de valores ---------- */
+.matriz {
+  --lado: 8;
+  display: grid;
+  grid-template-columns: repeat(var(--lado), 1fr);
+  gap: 3px;
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  font-variant-numeric: tabular-nums;
+}
+
+.matriz__celda {
+  --v: 0;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-celda);
+  /* La intensidad del píxel en blanco sobre el pozo, igual que la imagen */
+  background: color-mix(in oklab, var(--c-texto) calc(var(--v) * 100%), var(--c-superficie-2));
+  /* Texto claro en valores bajos; desde UMBRAL_CLARA (guia.js) pasa a oscuro.
+     Comprobado con scripts/contraste.py sobre la mezcla oklab real. */
+  color: var(--c-texto);
+  transition: background var(--m-medio) var(--m-salida);
+}
+
+.matriz__celda.es-clara {
+  color: var(--c-sobre-claro);
+  font-weight: 700;
+}
+
+.matriz__celda.es-cero {
+  color: var(--c-texto-tenue);
+}
+
+/* ---------- Probabilidades ---------- */
+.probabilidades {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.probabilidad {
+  display: grid;
+  grid-template-columns: minmax(6ch, auto) 1fr 5ch;
+  align-items: center;
+  gap: var(--e-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  font-variant-numeric: tabular-nums;
+}
+
+.probabilidad__barra {
+  height: 12px;
+  border-radius: var(--r-pastilla);
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-borde);
+  overflow: hidden;
+}
+
+.probabilidad__barra span {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: var(--c-texto-suave);
+  border-radius: inherit;
+  transition: width var(--m-medio) var(--m-salida);
+}
+
+.probabilidad__valor {
+  text-align: right;
+}
+
+/* La ganadora se distingue por peso, relleno claro y una marca escrita */
+.probabilidad.es-ganadora {
+  font-weight: 700;
+}
+
+.probabilidad.es-ganadora .probabilidad__barra span {
+  background: var(--c-texto);
+}
+
+/* El texto alternativo vacío evita que el ✓ se lea; el lector oye ", la más probable" */
+.probabilidad.es-ganadora .probabilidad__etiqueta::after {
+  content: " ✓";
+  content: " ✓" / "";
+}
+
+/* ---------- Carga ---------- */
+.carga {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.carga__fila {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--e-4);
+}
+
+.carga__pista {
+  height: var(--pista-alto);
+  border-radius: var(--r-pastilla);
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-borde);
+  overflow: hidden;
+}
+
+.carga__pista span {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: var(--c-texto);
+  border-radius: inherit;
+  transition: width var(--m-medio) var(--m-salida);
+}
+
+/* Sin porcentaje conocido: rayas que avanzan. Se mueve con transform (la
+   GPU lo compone sin repintar); animar background-position repintaba en cada
+   cuadro y costaba un 13 % de CPU aun fuera de pantalla. */
+.carga--indefinida .carga__pista span {
+  width: calc(100% + 28.28px);
+  margin-left: -28.28px;
+  background: repeating-linear-gradient(-45deg, var(--c-texto-suave) 0 10px, var(--c-superficie-2) 10px 20px);
+  background-size: 28.28px 100%;
+  border-radius: 0;
+  animation: rayas 0.8s linear infinite;
+}
+
+@keyframes rayas {
+  to {
+    transform: translateX(28.28px);
+  }
+}
+
+:root[data-movimiento="reducido"] .carga--indefinida .carga__pista span {
+  animation: none;
+}
+
+/* ---------- Aviso ----------
+   En la app, inyéctalo dentro de un contenedor role="status" que ya exista
+   al cargar la página: si el aviso aparece con el rol puesto, no se anuncia. */
+.aviso {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--e-3);
+  align-items: start;
+  padding: var(--e-4);
+  border: 1px solid var(--c-acento);
+  border-radius: var(--r-control);
+  background: var(--c-superficie);
+}
+
+.aviso svg {
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  stroke: var(--c-acento);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aviso strong {
+  display: block;
+  font-family: var(--f-mono);
+}
+
+.aviso span {
+  color: var(--c-texto-suave);
+}
+
+/* ---------- Ficha de valor ---------- */
+.ficha {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--e-2);
+  padding: var(--e-1) var(--e-3);
+  border: 1px solid var(--c-borde-fuerte);
+  border-radius: var(--r-pastilla);
+  background: var(--c-superficie);
+  color: var(--c-texto-suave);
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  font-variant-numeric: tabular-nums;
+}
+
+.ficha .mono {
+  color: var(--c-texto);
+}
+
+/* ---------- Texto «decodificar» (src/lib/decodificar.js) ----------
+   El texto real va en .solo-lector. Una copia invisible fija el tamaño y la
+   capa animada va encima, en la misma celda: el efecto no mueve nada. */
+.decodificar {
+  display: inline-grid;
+}
+
+.decodificar__medida,
+.decodificar__capa {
+  grid-area: 1 / 1;
+  white-space: pre-wrap;
+}
+
+.decodificar__medida {
+  visibility: hidden;
+}
+
+/* ---------- Consentimiento de métricas ----------
+   Panel opaco (el texto nunca queda sobre el lienzo), pegado abajo mientras
+   se desplaza la portada y en su sitio al final: no tapa nada de forma fija.
+   Solo existe en la portada, nunca sobre un módulo con cámara. */
+.consentimiento {
+  position: sticky;
+  bottom: calc(var(--e-3) + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-4) var(--e-5);
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde-fuerte);
+  border-radius: var(--r-panel);
+  box-shadow: var(--halo), 0 -12px 32px 8px var(--c-fondo);
+}
+
+.consentimiento h2 {
+  font-size: var(--t-2);
+}
+
+.consentimiento p {
+  color: var(--c-texto-suave);
+  max-width: 60ch;
+}
+
+.consentimiento__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
+
+.consentimiento__acciones .boton {
+  flex: 1 1 6rem;
+  min-height: var(--toque-min);
+  padding-inline: var(--e-3);
+  white-space: nowrap;
+}
+
+/* Pie de página con el enlace de privacidad */
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--e-3);
+  justify-self: start;
+  color: var(--c-texto-suave);
+}
+
+/* Botón con aspecto de enlace: acción en la misma página, 44 px de alto */
+.enlace {
+  min-height: var(--toque-min);
+  padding: 0 var(--e-2);
+  margin-inline: calc(-1 * var(--e-2));
+  border: 0;
+  background: none;
+  color: var(--c-acento);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 2px;
+  cursor: pointer;
+}

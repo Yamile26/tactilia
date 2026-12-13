@@ -1,0 +1,82 @@
+/* TáctilIA · métricas de uso.
+ *
+ * track(evento, datos) es la única puerta: el resto de la app no conoce
+ * Firebase. Analytics está APAGADO por defecto: no se carga ni deja cookies
+ * hasta que la persona acepta en el aviso de consentimiento. Los eventos de
+ * antes de aceptar se descartan (no se guardan para después). Si luego elige
+ * «Ahora no», la recogida se desactiva al momento.
+ *
+ * Modo tester (?tester=1, ver ./tester.ts): propiedad de usuario tester="1"
+ * y traffic_type="internal" en cada evento, para excluir las pruebas.
+ *
+ * Privacidad: la app la usan estudiantes. Nunca mandes nombres, correos,
+ * textos escritos, fotos ni dibujos: solo qué se usó y cómo (ids de módulo,
+ * conteos, tiempos, aciertos).
+ */
+import type { Analytics } from "firebase/analytics";
+import { alCambiarConsentimiento, metricasAceptadas } from "./consentimiento";
+import { analyticsConfigurado, obtenerApp } from "./firebase";
+import { esTester } from "./tester";
+
+/** Catálogo de eventos: el nombre y la forma de sus datos */
+export interface EventosTactilIA {
+  /** Se abrió un experimento desde la portada */
+  modulo_abierto: { modulo: string };
+  /** Se pausó o reanudó el fondo animado */
+  fondo_pausado: { pausado: boolean };
+}
+
+export type NombreEvento = keyof EventosTactilIA;
+
+let analytics: Analytics | null = null;
+let iniciando: Promise<Analytics | null> | null = null;
+
+function iniciar(): Promise<Analytics | null> {
+  iniciando ??= (async () => {
+    const app = await obtenerApp();
+    if (!app) return null;
+    const { initializeAnalytics, isSupported, setUserProperties } = await import("firebase/analytics");
+    if (!(await isSupported())) return null;
+    // Sin señales de Google ni personalización de anuncios: solo métricas de uso
+    analytics = initializeAnalytics(app, {
+      config: { allow_google_signals: false, allow_ad_personalization_signals: false },
+    });
+    // Explícito para todos ("0" o "1"): así se puede filtrar "tester = 0"
+    setUserProperties(analytics, { tester: esTester() ? "1" : "0" });
+    return analytics;
+  })().catch((error) => {
+    if (import.meta.env.DEV) console.warn("[analytics] No se pudo iniciar:", error);
+    iniciando = null;
+    return null;
+  });
+  return iniciando;
+}
+
+async function aplicarConsentimiento() {
+  if (!analyticsConfigurado) return;
+  if (metricasAceptadas()) {
+    const a = analytics ?? (await iniciar());
+    if (!a) return;
+    const { setAnalyticsCollectionEnabled } = await import("firebase/analytics");
+    setAnalyticsCollectionEnabled(a, true);
+  } else if (analytics) {
+    // Ya estaba activo y ahora dice «Ahora no»: se apaga sin recargar
+    const { setAnalyticsCollectionEnabled } = await import("firebase/analytics");
+    setAnalyticsCollectionEnabled(analytics, false);
+  }
+}
+
+alCambiarConsentimiento(() => void aplicarConsentimiento());
+void aplicarConsentimiento();
+
+/** Registra un evento de uso si hay consentimiento. Nunca lanza errores ni bloquea. */
+export function track<E extends NombreEvento>(evento: E, datos: EventosTactilIA[E]): void {
+  const aceptadas = metricasAceptadas();
+  if (import.meta.env.DEV) console.debug(`[track] ${aceptadas ? "" : "(descartado: sin consentimiento) "}${evento}`, datos);
+  if (!analyticsConfigurado || !aceptadas) return;
+  void iniciar().then(async (a) => {
+    if (!a || !metricasAceptadas()) return;
+    const { logEvent } = await import("firebase/analytics");
+    logEvent(a, evento as string, esTester() ? { ...datos, traffic_type: "internal" } : datos);
+  });
+}

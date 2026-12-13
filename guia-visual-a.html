@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="es" data-fondo="red">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1330">
+  <title>TáctilIA · Dirección A: Sinapsis</title>
+  <link rel="stylesheet" href="src/direcciones/base.css">
+  <style>
+    /* Dirección A · Sinapsis
+       La app es una red neuronal que se toca. Nada de cajas: los módulos son
+       constelaciones sobre la red, separadas por hilos de 1 px.
+       Unbounded (ancha, geométrica, de nodos redondos) para titular;
+       Bricolage Grotesque para leer. */
+    :root {
+      /* Color */
+      --c-fondo: #0a1330;            /* azul noche */
+      --c-superficie: #0f1a3e;
+      --c-superficie-2: #15234c;     /* pozos: visor, pistas */
+      --c-borde: #233670;            /* hilos separadores (decorativos) */
+      --c-borde-fuerte: #5d77b8;     /* contorno de controles */
+      --c-texto: #eef3ff;
+      --c-texto-suave: #b4c3e4;
+      --c-texto-tenue: #93a3cc;
+      --c-acento: #4cc8ff;           /* cian sinapsis: solo lo que se toca */
+      --c-acento-presionado: #2fa9e6;
+      --c-sobre-acento: #03122a;
+      --c-sobre-claro: #000000;
+      /* Fondo animado: color y alfa máxima de cada trazo */
+      --c-trazo: #6f8fd6;
+      --alfa-trazo: 0.3;
+      --c-luz: #8fe9ff;
+      --alfa-luz: 0.5;
+      --alfa-velo: 0.8;
+
+      /* Tipo */
+      --f-titulo: "Unbounded Variable", ui-sans-serif, system-ui, sans-serif;
+      --f-texto: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+      --t-0: 1rem;          /* 16 */
+      --t-1: 1.0625rem;     /* 17 cuerpo */
+      --t-2: 1.25rem;       /* 20 */
+      --t-3: 1.5625rem;     /* 25 */
+      --t-4: 2rem;          /* 32 */
+      --t-5: clamp(2.5rem, 12.5vw, 4.5rem);
+      --lh-cuerpo: 1.55;
+
+      /* Espacio, radios, toque */
+      --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 72px;
+      --r-visor: 20px;
+      --toque-min: 44px;
+      --toque-comodo: 56px;
+      --m-rapido: 90ms;
+      --m-salida: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    body {
+      font-family: var(--f-texto);
+      font-variation-settings: "opsz" 14;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--f-titulo);
+      font-weight: 500;
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+    }
+
+    .texto-suave { color: var(--c-texto-suave); }
+
+    .pantalla {
+      width: min(100% - 2 * var(--e-5), 560px);
+      margin-inline: auto;
+    }
+
+    /* ---------- Inicio ---------- */
+    .inicio {
+      min-height: 100svh;
+      display: grid;
+      align-content: space-between;
+      gap: var(--e-7);
+      padding-block: calc(var(--e-7) + env(safe-area-inset-top)) var(--e-6);
+    }
+
+    .portada {
+      display: grid;
+      gap: var(--e-4);
+      justify-items: start;
+    }
+
+    .logo {
+      font-size: var(--t-5);
+      font-weight: 650;
+      letter-spacing: -0.035em;
+      line-height: 0.95;
+    }
+
+    /* El "IA" en un nodo: el punto de luz del logo de referencia */
+    .logo__ia {
+      position: relative;
+      color: var(--c-acento);
+    }
+
+    .logo__ia::after {
+      content: "";
+      position: absolute;
+      top: 0.02em;
+      right: -0.22em;
+      width: 0.14em;
+      height: 0.14em;
+      border-radius: 50%;
+      background: var(--c-luz);
+      box-shadow: 0 0 0.25em 0.06em var(--c-luz);
+    }
+
+    .portada p { font-size: var(--t-2); }
+
+    .pista {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--e-2);
+      color: var(--c-texto-suave);
+    }
+
+    .pista svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+
+    .modulos > h2 {
+      font-size: var(--t-2);
+      margin-bottom: var(--e-3);
+    }
+
+    .modulos ul {
+      border-top: 1px solid var(--c-borde);
+    }
+
+    .modulos li { border-bottom: 1px solid var(--c-borde); }
+
+    .modulo-fila {
+      width: 100%;
+      min-height: 84px;
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: var(--e-4);
+      align-items: center;
+      padding: var(--e-4) var(--e-2) var(--e-4) 0;
+      background: none;
+      border: 0;
+      text-align: left;
+      text-decoration: none;
+      color: var(--c-texto);
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background-color var(--m-rapido) var(--m-salida);
+    }
+
+    .modulo-fila__texto { display: grid; gap: 2px; }
+
+    .modulo-fila strong {
+      font-family: var(--f-titulo);
+      font-size: var(--t-1);
+      font-weight: 550;
+      line-height: 1.25;
+    }
+
+    .modulo-fila__texto > span {
+      color: var(--c-texto-suave);
+      font-size: var(--t-0);
+      line-height: 1.4;
+    }
+
+    /* Glifo: una pequeña constelación por módulo */
+    .glifo {
+      width: 52px;
+      height: 52px;
+      fill: none;
+      stroke: var(--c-borde-fuerte);
+      stroke-width: 1.25;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke var(--m-rapido) var(--m-salida);
+    }
+
+    .glifo circle {
+      fill: var(--c-fondo);
+      stroke: var(--c-texto-suave);
+      stroke-width: 1.25;
+      transition: fill var(--m-rapido) var(--m-salida), stroke var(--m-rapido) var(--m-salida);
+    }
+
+    .glifo circle.glifo__luz { fill: var(--c-acento); stroke: var(--c-acento); }
+
+    /* Al tocar: la constelación se enciende */
+    .modulo-fila:active,
+    .modulo-fila.es-presionado {
+      background: linear-gradient(90deg, rgba(76, 200, 255, 0.14), transparent 80%); /* iOS < 16.2 */
+      background: linear-gradient(90deg, color-mix(in oklab, var(--c-acento) 14%, transparent), transparent 80%);
+    }
+
+    .modulo-fila:active .glifo,
+    .modulo-fila.es-presionado .glifo { stroke: var(--c-acento); }
+
+    .modulo-fila:active .glifo circle,
+    .modulo-fila.es-presionado .glifo circle { fill: var(--c-acento); stroke: var(--c-acento); }
+
+    /* ---------- Módulo con cámara ---------- */
+    .modulo {
+      padding-block: var(--e-8);
+      display: grid;
+      gap: var(--e-5);
+    }
+
+    .barra-modulo {
+      display: grid;
+      grid-template-columns: var(--toque-min) 1fr;
+      gap: var(--e-3);
+      align-items: center;
+    }
+
+    .barra-modulo h2 { font-size: var(--t-3); }
+
+    .visor {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      max-height: 62svh;
+      width: 100%;
+      border-radius: var(--r-visor);
+      background: var(--c-superficie-2);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .visor video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .visor__ejemplo { width: 62%; stroke: var(--c-texto-suave); fill: none; stroke-width: 1.25; }
+    .visor.con-video .visor__ejemplo,
+    .visor.con-video .visor__etiqueta { display: none; }
+
+    /* Esquinas del encuadre: cuatro nodos unidos por hilos, la identidad de la red */
+    .visor__marco {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: calc(100% - 28px);
+      height: calc(100% - 28px);
+      pointer-events: none;
+      stroke: var(--c-acento);
+      fill: none;
+      stroke-width: 1.5;
+    }
+
+    .visor__etiqueta {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      translate: -50% 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--c-fondo);
+      color: var(--c-texto);
+      font-size: var(--t-0);
+    }
+
+    .predicciones { display: grid; gap: var(--e-3); }
+
+    .predicciones h3 { font-size: var(--t-1); }
+
+    .prediccion {
+      display: grid;
+      grid-template-columns: 6.5em 1fr 3.5em;
+      gap: var(--e-3);
+      align-items: center;
+    }
+
+    .prediccion__barra {
+      height: 6px;
+      border-radius: 3px;
+      background: var(--c-superficie-2);
+      overflow: hidden;
+    }
+
+    .prediccion__barra span {
+      display: block;
+      height: 100%;
+      width: var(--p);
+      background: var(--c-texto-suave);
+      border-radius: 3px;
+    }
+
+    .prediccion.es-ganadora { font-weight: 650; }
+    .prediccion.es-ganadora .prediccion__barra span { background: var(--c-acento); }
+    .prediccion__valor { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .controles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--e-3);
+      align-items: center;
+    }
+
+    .aviso {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      gap: var(--e-3);
+      padding: var(--e-4);
+      border-left: 2px solid var(--c-acento);
+      background: var(--c-superficie);
+    }
+
+    .aviso svg { stroke: var(--c-acento); fill: none; stroke-width: 1.5; }
+    .aviso strong { display: block; }
+    .aviso span { color: var(--c-texto-suave); }
+
+    /* ---------- Botones ---------- */
+    .boton {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--e-2);
+      min-height: var(--toque-comodo);
+      padding-inline: var(--e-5);
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: var(--c-acento);
+      color: var(--c-sobre-acento);
+      font-family: var(--f-titulo);
+      font-size: var(--t-0);
+      font-weight: 500;
+      cursor: pointer;
+      transition:
+        transform var(--m-rapido) var(--m-salida),
+        background-color var(--m-rapido) var(--m-salida),
+        box-shadow var(--m-rapido) var(--m-salida);
+    }
+
+    .boton svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Presionado: se hunde un poco y "dispara" un anillo, como una sinapsis */
+    .boton:active:not(:disabled),
+    .boton.es-presionado {
+      transform: scale(0.96);
+      background: var(--c-acento-presionado);
+      box-shadow: 0 0 0 5px color-mix(in oklab, var(--c-luz) 28%, transparent);
+    }
+
+    .boton--secundario {
+      background: transparent;
+      border-color: var(--c-borde-fuerte);
+      color: var(--c-texto);
+      box-shadow: 0 0 0 3px var(--c-fondo); /* el contorno se mide contra el fondo, no contra el lienzo */
+    }
+
+    .boton--secundario:active:not(:disabled),
+    .boton--secundario.es-presionado {
+      background: var(--c-superficie-2);
+      border-color: var(--c-acento);
+    }
+
+    .boton--icono {
+      width: var(--toque-comodo);
+      padding: 0;
+    }
+
+    /* Deshabilitado: el hilo se corta (borde discontinuo), sin relleno */
+    .boton:disabled {
+      background: var(--c-fondo);
+      border: 1px dashed var(--c-borde-fuerte);
+      box-shadow: 0 0 0 3px var(--c-fondo); /* el contorno se mide contra el fondo, no contra el lienzo */
+      color: var(--c-texto-tenue);
+      cursor: not-allowed;
+    }
+
+    .volver {
+      width: var(--toque-min);
+      height: var(--toque-min);
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid var(--c-borde-fuerte);
+      color: var(--c-texto);
+      box-shadow: 0 0 0 3px var(--c-fondo); /* el contorno se mide contra el fondo, no contra el lienzo */
+    }
+
+    .volver svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.75; }
+    .volver:active { background: var(--c-superficie-2); border-color: var(--c-acento); }
+
+    /* ---------- Sistema ---------- */
+    .sistema {
+      display: grid;
+      gap: var(--e-8);
+      padding-block: var(--e-7) var(--e-8);
+    }
+
+    .bloque { display: grid; gap: var(--e-5); }
+    .bloque > header { display: grid; gap: var(--e-2); }
+    .bloque h2 { font-size: var(--t-4); }
+
+    .estados { display: grid; gap: var(--e-6); }
+    .estados__fila { display: grid; gap: var(--e-3); }
+    .estados__fila h3 { font-size: var(--t-1); }
+
+    .estados__muestras {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--e-3);
+    }
+
+    .estados__muestras figure { display: grid; gap: var(--e-2); justify-items: start; }
+    .estados__muestras .boton:not(.boton--icono) { width: 100%; padding-inline: var(--e-3); }
+    .estados__muestras figcaption { color: var(--c-texto-suave); font-size: var(--t-0); }
+
+    .especimen { display: grid; gap: var(--e-4); }
+    .especimen__titulo { font-family: var(--f-titulo); font-size: var(--t-5); font-weight: 650; letter-spacing: -0.035em; line-height: 0.95; }
+    .especimen__h2 { font-family: var(--f-titulo); font-size: var(--t-3); font-weight: 500; }
+    .especimen__numeros { font-size: var(--t-3); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: 0.02em; }
+    .nota { color: var(--c-texto-suave); font-size: var(--t-0); }
+
+    .paleta {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: var(--e-5) var(--e-4);
+    }
+
+    .muestra { display: grid; gap: var(--e-2); }
+
+    .muestra__color {
+      height: 64px;
+      border-radius: 50% / 100%;
+      border: 1px solid var(--c-borde-fuerte);
+    }
+
+    .muestra code { font-family: inherit; font-variant-numeric: tabular-nums; color: var(--c-texto-suave); font-size: var(--t-0); }
+
+    footer.pantalla {
+      display: grid;
+      gap: var(--e-3);
+      padding-block: var(--e-6) calc(var(--e-7) + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--c-borde);
+    }
+
+    @media (min-width: 720px) {
+      .estados__muestras { grid-template-columns: repeat(3, max-content); }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="fondo" aria-hidden="true"></canvas>
+
+  <main>
+    <!-- ===== Pantalla de inicio ===== -->
+    <section class="inicio pantalla" id="inicio" aria-labelledby="titulo-app">
+      <header class="portada velo">
+        <h1 class="logo" id="titulo-app">Táctil<span class="logo__ia">IA</span></h1>
+        <p>Experimentos de inteligencia artificial que se tocan. Todo corre en tu teléfono.</p>
+        <p class="pista">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/></svg>
+          Toca el fondo: la red responde.
+        </p>
+      </header>
+
+      <nav class="modulos velo" aria-labelledby="titulo-modulos">
+        <h2 id="titulo-modulos">Elige un experimento</h2>
+        <ul role="list">
+          <li>
+            <button class="modulo-fila" type="button" data-modulo="Dibuja un número">
+              <svg class="glifo" viewBox="0 0 52 52" aria-hidden="true">
+                <path d="M16 12 34 10 26 24 38 32 30 42 14 40"/>
+                <circle cx="16" cy="12" r="2.5"/><circle cx="34" cy="10" r="2.5"/><circle cx="26" cy="24" r="2.5"/>
+                <circle cx="38" cy="32" r="2.5"/><circle cx="30" cy="42" r="2.5"/><circle class="glifo__luz" cx="14" cy="40" r="2.5"/>
+              </svg>
+              <span class="modulo-fila__texto"><strong>Dibuja un número</strong><span>El modelo adivina qué dígito trazaste.</span></span>
+            </button>
+          </li>
+          <li>
+            <a class="modulo-fila" href="#modulo-camara" data-modulo="¿Qué ve la cámara?">
+              <svg class="glifo" viewBox="0 0 52 52" aria-hidden="true">
+                <path d="M6 26 18 14 34 14 46 26 34 38 18 38Z M18 14 26 26 34 14 M18 38 26 26 34 38 M6 26H46"/>
+                <circle cx="6" cy="26" r="2.5"/><circle cx="18" cy="14" r="2.5"/><circle cx="34" cy="14" r="2.5"/>
+                <circle cx="46" cy="26" r="2.5"/><circle cx="34" cy="38" r="2.5"/><circle cx="18" cy="38" r="2.5"/>
+                <circle class="glifo__luz" cx="26" cy="26" r="3"/>
+              </svg>
+              <span class="modulo-fila__texto"><strong>¿Qué ve la cámara?</strong><span>Enséñale objetos y mira qué cree que son.</span></span>
+            </a>
+          </li>
+          <li>
+            <button class="modulo-fila" type="button" data-modulo="Entrena tu modelo">
+              <svg class="glifo" viewBox="0 0 52 52" aria-hidden="true">
+                <path d="M8 10 26 26 M8 26H26 M8 42 26 26 M26 26 44 18 M26 26 44 34"/>
+                <circle cx="8" cy="10" r="2.5"/><circle cx="8" cy="26" r="2.5"/><circle cx="8" cy="42" r="2.5"/>
+                <circle cx="26" cy="26" r="2.5"/><circle cx="44" cy="34" r="2.5"/><circle class="glifo__luz" cx="44" cy="18" r="2.5"/>
+              </svg>
+              <span class="modulo-fila__texto"><strong>Entrena tu modelo</strong><span>Con cinco fotos por grupo aprende a distinguirlos.</span></span>
+            </button>
+          </li>
+          <li>
+            <button class="modulo-fila" type="button" data-modulo="Ajusta la temperatura">
+              <svg class="glifo" viewBox="0 0 52 52" aria-hidden="true">
+                <path d="M8 40 18 30 26 34 34 20 44 12"/>
+                <circle cx="8" cy="40" r="2.5"/><circle cx="18" cy="30" r="2.5"/><circle cx="26" cy="34" r="2.5"/>
+                <circle cx="34" cy="20" r="2.5"/><circle class="glifo__luz" cx="44" cy="12" r="2.5"/>
+              </svg>
+              <span class="modulo-fila__texto"><strong>Ajusta la temperatura</strong><span>Así elige palabras un modelo de lenguaje.</span></span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </section>
+
+    <!-- ===== Pantalla de módulo con cámara: el fondo baja al 18 % ===== -->
+    <section class="modulo pantalla velo" id="modulo-camara" aria-labelledby="titulo-camara" data-fondo-sutil>
+      <header class="barra-modulo">
+        <a class="volver" href="#inicio" aria-label="Volver al inicio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+        </a>
+        <h2 id="titulo-camara">¿Qué ve la cámara?</h2>
+      </header>
+
+      <div class="visor" data-visor>
+        <svg class="visor__ejemplo" viewBox="0 0 120 100" aria-hidden="true">
+          <path d="M28 30h56v34a20 20 0 0 1-20 20H48a20 20 0 0 1-20-20z"/>
+          <path d="M84 40h6a10 10 0 0 1 0 20h-6"/>
+          <path d="M46 14c-4 5 4 8 0 13M58 12c-4 5 4 8 0 13M70 14c-4 5 4 8 0 13"/>
+          <path d="M14 92h92"/>
+        </svg>
+        <svg class="visor__marco" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 14V0H14M86 0H100V14M100 86V100H86M14 100H0V86" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <span class="visor__etiqueta">Vista de ejemplo</span>
+      </div>
+
+      <div class="predicciones">
+        <h3>Lo que cree que es</h3>
+        <ol role="list">
+          <li class="prediccion es-ganadora"><span>Taza<span class="solo-lector">, la más probable</span></span><span class="prediccion__barra" aria-hidden="true"><span style="--p: 82%"></span></span><span class="prediccion__valor">82 %</span></li>
+          <li class="prediccion"><span>Vaso</span><span class="prediccion__barra" aria-hidden="true"><span style="--p: 11%"></span></span><span class="prediccion__valor">11 %</span></li>
+          <li class="prediccion"><span>Lámpara</span><span class="prediccion__barra" aria-hidden="true"><span style="--p: 4%"></span></span><span class="prediccion__valor">4 %</span></li>
+        </ol>
+      </div>
+
+      <div class="controles">
+        <button class="boton" type="button" data-activar-camara>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg>
+          <span data-texto>Activar cámara</span>
+        </button>
+        <button class="boton boton--secundario boton--icono" type="button" aria-label="Cambiar a la cámara frontal" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg>
+        </button>
+      </div>
+
+      <div class="aviso" data-aviso-camara hidden>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></svg>
+        <p><strong></strong><span></span></p>
+      </div>
+
+      <p class="texto-suave">Las imágenes no salen de tu teléfono: el modelo corre aquí mismo.</p>
+    </section>
+
+    <!-- ===== Sistema ===== -->
+    <div class="sistema pantalla">
+      <section class="bloque" aria-labelledby="titulo-botones">
+        <header class="velo">
+          <h2 id="titulo-botones">Botones</h2>
+          <p class="texto-suave">Píldoras de 56 px de alto. Al apretar se hunden y disparan un anillo de luz, como una sinapsis. Deshabilitados, el hilo se corta.</p>
+        </header>
+        <div class="estados velo">
+          <div class="estados__fila">
+            <h3>Principal</h3>
+            <div class="estados__muestras">
+              <figure><button class="boton" type="button">Probar</button><figcaption>Normal</figcaption></figure>
+              <figure aria-hidden="true"><button class="boton es-presionado" type="button" tabindex="-1">Probar</button><figcaption>Presionado</figcaption></figure>
+              <figure><button class="boton" type="button" disabled>Probar</button><figcaption>Deshabilitado</figcaption></figure>
+            </div>
+          </div>
+          <div class="estados__fila">
+            <h3>Secundario</h3>
+            <div class="estados__muestras">
+              <figure><button class="boton boton--secundario" type="button">Borrar</button><figcaption>Normal</figcaption></figure>
+              <figure aria-hidden="true"><button class="boton boton--secundario es-presionado" type="button" tabindex="-1">Borrar</button><figcaption>Presionado</figcaption></figure>
+              <figure><button class="boton boton--secundario" type="button" disabled>Borrar</button><figcaption>Deshabilitado</figcaption></figure>
+            </div>
+          </div>
+          <div class="estados__fila">
+            <h3>Icono</h3>
+            <div class="estados__muestras">
+              <figure><button class="boton boton--icono" type="button" aria-label="Tomar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Normal</figcaption></figure>
+              <figure aria-hidden="true"><button class="boton boton--icono es-presionado" type="button" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Presionado</figcaption></figure>
+              <figure><button class="boton boton--icono" type="button" aria-label="Tomar foto" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Deshabilitado</figcaption></figure>
+            </div>
+          </div>
+          <div class="estados__fila">
+            <h3>Fila de módulo</h3>
+            <ul class="modulos" aria-hidden="true">
+              <li><span class="modulo-fila es-presionado" aria-hidden="true">
+                <svg class="glifo" viewBox="0 0 52 52"><path d="M8 40 18 30 26 34 34 20 44 12"/><circle cx="8" cy="40" r="2.5"/><circle cx="18" cy="30" r="2.5"/><circle cx="26" cy="34" r="2.5"/><circle cx="34" cy="20" r="2.5"/><circle cx="44" cy="12" r="2.5"/></svg>
+                <span class="modulo-fila__texto"><strong>Ajusta la temperatura</strong><span>Presionada: la constelación se enciende.</span></span>
+              </span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-tipo">
+        <header class="velo">
+          <h2 id="titulo-tipo">Tipografía</h2>
+          <p class="texto-suave">Unbounded titula: es ancha y de curvas redondas, como los nodos. Bricolage Grotesque se encarga de leer y de los números. Nada baja de 16 px.</p>
+        </header>
+        <div class="especimen velo">
+          <p class="especimen__titulo">Toca la red</p>
+          <p class="nota">Unbounded 650, 40 a 72 px</p>
+          <p class="especimen__h2">¿Qué ve la cámara?</p>
+          <p class="nota">Unbounded 500, 25 px</p>
+          <p>Un modelo de lenguaje elige la siguiente palabra entre muchas posibles. Con poca temperatura escoge casi siempre la más probable; con mucha, se arriesga.</p>
+          <p class="nota">Bricolage Grotesque 400, 17 px, interlineado 1,55</p>
+          <p class="especimen__numeros">82 %  11 %  4 %</p>
+          <p class="nota">Bricolage Grotesque 600, cifras tabulares</p>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-paleta">
+        <header class="velo">
+          <h2 id="titulo-paleta">Paleta</h2>
+          <p class="texto-suave">Azul noche con un solo cian. Los trazos del fondo tienen un tope de opacidad: así el texto se lee aunque una línea pase por detrás.</p>
+        </header>
+        <div class="paleta velo">
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-fondo)"></div><strong>Noche</strong><code>--c-fondo #0a1330</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-superficie-2)"></div><strong>Pozo</strong><code>--c-superficie-2 #15234c</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-texto)"></div><strong>Texto</strong><code>--c-texto #eef3ff, 16,4:1</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-texto-suave)"></div><strong>Texto suave</strong><code>--c-texto-suave #b4c3e4, 10,3:1</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-acento)"></div><strong>Sinapsis</strong><code>--c-acento #4cc8ff, 9,5:1</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-trazo)"></div><strong>Hilo del fondo</strong><code>--c-trazo #6f8fd6 al 30 %</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-luz)"></div><strong>Luz</strong><code>--c-luz #8fe9ff al 50 %</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-borde-fuerte)"></div><strong>Contorno</strong><code>--c-borde-fuerte #5d77b8</code></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pantalla velo">
+    <p class="texto-suave">Guía visual, dirección A: Sinapsis. Compara las tres:</p>
+    <nav class="direcciones" aria-label="Direcciones visuales">
+      <a href="guia-visual-a.html" aria-current="page">A: Sinapsis</a>
+      <a href="guia-visual-b.html">B: Marea</a>
+      <a href="guia-visual-c.html">C: Faro</a>
+    </nav>
+  </footer>
+
+  <p class="solo-lector" aria-live="polite" id="anuncio-general"></p>
+  <script type="module">
+    import "@fontsource-variable/unbounded/index.css";
+    import "@fontsource-variable/bricolage-grotesque/standard.css";
+    import "./src/direcciones/comun.js";
+  </script>
+</body>
+</html>

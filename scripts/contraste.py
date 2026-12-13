@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Comprueba los contrastes de TáctilIA con la fórmula WCAG 2.x exacta.
+
+Lee los colores de src/estilos/tokens.css (así nunca se desincroniza) y
+calcula las celdas de la matriz con la misma mezcla que hace el navegador:
+color-mix(in oklab, texto v%, pozo), convertida de vuelta a sRGB.
+
+Uso: python3 scripts/contraste.py [archivo]   (sale con código 1 si algo no pasa)
+
+Sin argumento lee src/estilos/tokens.css. Con argumento lee los tokens de ese
+archivo (por ejemplo guia-visual-a.html, que los declara en su <style>).
+Si el archivo declara --alfa-velo, comprueba también el texto sobre el peor
+píxel que puede pintar el Canvas: --c-trazo o --c-luz a alfa 1, atenuado por
+el velo que lleva detrás el texto (ver el bloque «Fondo animado»).
+"""
+import pathlib
+import re
+import sys
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+ARCHIVO = RAIZ / (sys.argv[1] if len(sys.argv) > 1 else "src/estilos/tokens.css")
+TOKENS = ARCHIVO.read_text(encoding="utf-8")
+C = {m[0]: m[1] for m in re.findall(r"--c-([\w-]+):\s*#([0-9a-fA-F]{6})", TOKENS)}
+ALFA = {m[0]: float(m[1]) for m in re.findall(r"--alfa-([\w-]+):\s*([0-9.]+)", TOKENS)}
+
+
+def hex_rgb(h):
+    return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+
+
+def a_lineal(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def a_gamma(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def luminancia(rgb):
+    r, g, b = (a_lineal(x) for x in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contraste(a, b):
+    la, lb = luminancia(a), luminancia(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+# Matrices de Björn Ottosson (las que usa CSS Color 4 para oklab)
+def srgb_a_oklab(rgb):
+    r, g, b = (a_lineal(x) for x in rgb)
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+    l, m, s = (v ** (1 / 3) for v in (l, m, s))
+    return [
+        0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+    ]
+
+
+def oklab_a_srgb(lab):
+    L, a, b = lab
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    rgb = [
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+    ]
+    return [min(1, max(0, a_gamma(x))) for x in rgb]
+
+
+def mezcla_oklab(a, b, t):
+    """color-mix(in oklab, a t, b): t es la proporción de a (0 a 1)."""
+    la, lb = srgb_a_oklab(a), srgb_a_oklab(b)
+    return oklab_a_srgb([x * t + y * (1 - t) for x, y in zip(la, lb)])
+
+
+def col(nombre):
+    return hex_rgb(C[nombre])
+
+
+def a_hex(rgb):
+    return "#" + "".join(f"{round(x * 255):02x}" for x in rgb)
+
+
+TEXTO, NO_TEXTO = 4.5, 3.0
+filas = []
+
+
+def revisar(uso, frente, fondo, minimo, n_frente, n_fondo):
+    r = contraste(frente, fondo)
+    filas.append((uso, n_frente, n_fondo, r, minimo))
+
+
+# Texto sobre las tres superficies
+for f in ("fondo", "superficie", "superficie-2"):
+    revisar(f"Texto principal sobre {f}", col("texto"), col(f), TEXTO, "texto", f)
+    revisar(f"Texto suave sobre {f}", col("texto-suave"), col(f), TEXTO, "texto-suave", f)
+revisar("Ceros de la matriz", col("texto-tenue"), col("superficie-2"), TEXTO, "texto-tenue", "superficie-2")
+revisar("Enlace de acento sobre fondo", col("acento"), col("fondo"), TEXTO, "acento", "fondo")
+revisar("Enlace de acento sobre panel", col("acento"), col("superficie"), TEXTO, "acento", "superficie")
+revisar("Texto del botón de acento", col("sobre-acento"), col("acento"), TEXTO, "sobre-acento", "acento")
+if "acento-presionado" in C:
+    revisar("Texto del botón presionado", col("sobre-acento"), col("acento-presionado"), TEXTO, "sobre-acento", "acento-presionado")
+# Deshabilitado: WCAG no lo exige, pero aquí se pide que se siga leyendo
+revisar("Texto deshabilitado sobre fondo", col("texto-tenue"), col("fondo"), TEXTO, "texto-tenue", "fondo")
+
+# Contraste no textual (WCAG 1.4.11): contornos y partes de controles
+revisar("Botón de acento sobre panel", col("acento"), col("superficie"), NO_TEXTO, "acento", "superficie")
+revisar("Relleno del deslizador sobre pista", col("acento"), col("superficie-2"), NO_TEXTO, "acento", "superficie-2")
+for f in ("fondo", "superficie", "superficie-2"):
+    revisar(f"Borde de control sobre {f}", col("borde-fuerte"), col(f), NO_TEXTO, "borde-fuerte", f)
+# El anillo tiene outline-offset de 3 px: nunca toca el control, lo rodea la superficie
+for f in ("fondo", "superficie", "superficie-2"):
+    revisar(f"Anillo de foco sobre {f}", col("texto"), col(f), NO_TEXTO, "texto", f)
+revisar("Barra de probabilidad sobre pista", col("texto-suave"), col("superficie-2"), NO_TEXTO, "texto-suave", "superficie-2")
+revisar("Borde del aviso sobre pozo", col("texto-suave"), col("superficie-2"), NO_TEXTO, "texto-suave", "superficie-2")
+
+# Fondo animado. Cota del peor caso: el lienzo pinta su color (trazo o luz)
+# a alfa 1 (cubre núcleo del punto de luz, halo y cualquier apilado de
+# trazos), y el texto lleva detrás un velo del color de fondo con opacidad
+# --alfa-velo (clase .velo). Lo que llega del lienzo es, como mucho,
+# 1 − velo. Canvas compone en sRGB, así que la mezcla es lineal en gamma.
+# Supuestos que la página debe cumplir:
+#   - todo texto sobre el lienzo va dentro de un .velo
+#   - los controles con contorno llevan un halo de --c-fondo, y el anillo de
+#     foco también (base.css), así que esos se miden contra el fondo (arriba)
+if "velo" in ALFA:
+    a = 1 - ALFA["velo"]
+    for trazo in ("trazo", "luz"):
+        if trazo not in C:
+            continue
+        pico = [x * a + y * (1 - a) for x, y in zip(col(trazo), col("fondo"))]
+        nombre = f"pico {trazo} {a_hex(pico)}"
+        revisar(f"Texto principal sobre el pico de {trazo}", col("texto"), pico, TEXTO, "texto", nombre)
+        revisar(f"Texto suave sobre el pico de {trazo}", col("texto-suave"), pico, TEXTO, "texto-suave", nombre)
+        # Sobre el lienzo, el acento solo va en texto grande (logo, cifras de 27 px o más)
+        revisar(f"Acento grande sobre el pico de {trazo}", col("acento"), pico, NO_TEXTO, "acento", nombre)
+
+# Celdas de la matriz: mismas reglas que guia.js (es-clara desde UMBRAL)
+umbral = int(re.search(r"const UMBRAL_CLARA = (\d+)", (RAIZ / "src/guia.js").read_text(encoding="utf-8"))[1])
+for v in range(10):
+    # guia.js escribe --v con toFixed(2): se usa el mismo redondeo
+    fondo_celda = mezcla_oklab(col("texto"), col("superficie-2"), round(v / 9, 2))
+    if v == 0:
+        n = "texto-tenue"
+    elif v >= umbral:
+        n = "sobre-claro"
+    else:
+        n = "texto"
+    revisar(f"Matriz, valor {v}", col(n), fondo_celda, TEXTO, n, f"mezcla {a_hex(fondo_celda)}")
+
+print(f"Tokens de {ARCHIVO.relative_to(RAIZ)}\n")
+ancho = max(len(f[0]) for f in filas)
+print(f"{'Uso':<{ancho}}  {'Frente':<13} {'Fondo':<20} {'Ratio':>7}  {'Mín':>4}  Resultado")
+fallos = 0
+for uso, nf, nb, r, m in filas:
+    ok = r >= m
+    fallos += not ok
+    print(f"{uso:<{ancho}}  {nf:<13} {nb:<20} {r:>6.2f}:1  {m:>4}  {'pasa' if ok else 'NO PASA'}")
+print(f"\n{len(filas) - fallos} de {len(filas)} pasan.")
+sys.exit(1 if fallos else 0)

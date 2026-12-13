@@ -1,0 +1,162 @@
+/* TáctilIA · base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--c-fondo);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  color: var(--c-texto);
+  font-family: var(--f-texto);
+  font-size: var(--t-1);
+  line-height: var(--lh-cuerpo);
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+/* Títulos en la mono: la voz de la máquina */
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-weight: 700;
+  line-height: var(--lh-titulo);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h1 { font-size: var(--t-4); }
+h2 { font-size: var(--t-4); }
+h3 { font-size: var(--t-2); }
+
+p,
+figure {
+  margin: 0;
+}
+
+p {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none; /* las listas llevan role="list": VoiceOver las sigue anunciando */
+}
+
+strong { font-weight: 600; }
+
+svg { display: block; }
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.texto-suave {
+  color: var(--c-texto-suave);
+}
+
+/* Etiquetas, números y valores: mono con cifras tabulares */
+.mono {
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: var(--c-acento);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 2px;
+}
+
+/* Foco visible siempre. El halo del color de fondo bajo el anillo hace que
+   nunca quede sobre una línea o la luz del lienzo: se mide contra el fondo. */
+body :focus-visible {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px var(--c-fondo);
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Fondo animado ----------
+   Fijo, detrás de todo, alto de la vista más grande (no salta cuando se
+   esconde la barra del navegador). No recibe eventos: escucha en window. */
+canvas.fondo {
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  display: block;
+}
+
+/* Velo: el texto que va directo sobre el lienzo lleva detrás el color de
+   fondo con opacidad --alfa-velo y bordes difuminados. Atenúa los trazos que
+   pasan por debajo sin dibujar una caja. Va en cada bloque de texto, no en
+   secciones enteras, para que el fondo se vea vivo alrededor.
+   Regla: todo texto sobre el lienzo va en un .velo o en un fondo opaco. */
+.velo {
+  position: relative;
+  isolation: isolate;
+}
+
+.velo::before {
+  content: "";
+  position: absolute;
+  inset: -4px -8px;
+  z-index: -1;
+  background: var(--c-fondo);
+  opacity: var(--alfa-velo);
+  box-shadow: 0 0 32px 12px var(--c-fondo);
+  border-radius: 18px;
+  pointer-events: none;
+}
+
+/* Contador de fps (?fps en la dirección) */
+.medidor {
+  position: fixed;
+  left: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  z-index: 10;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #000;
+  color: #fff;
+  font: 14px/1.2 var(--f-mono);
+}
+
+/* Movimiento reducido (prefers-reduced-motion o ?motion=reduced) */
+:root[data-movimiento="reducido"] *,
+:root[data-movimiento="reducido"] *::before,
+:root[data-movimiento="reducido"] *::after {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+  animation-iteration-count: 1 !important;
+}

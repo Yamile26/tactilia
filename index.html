@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1033">
+  <meta name="description" content="Experimentos de inteligencia artificial que se tocan.">
+  <link rel="icon" href="/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>TáctilIA</title>
+  <script>
+    // Modo de movimiento antes de pintar (misma regla que src/lib/movimiento.ts):
+    // ?motion=on | ?motion=reduced lo fuerzan; si no, prefers-reduced-motion
+    (function () {
+      var m = new URLSearchParams(location.search).get("motion");
+      var r = m === "reduced" || (m !== "on" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      document.documentElement.dataset.movimiento = r ? "reducido" : "completo";
+    })();
+  </script>
+</head>
+<body>
+  <div id="raiz"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

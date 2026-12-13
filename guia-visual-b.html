@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es" data-fondo="ondas">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06182b">
+  <title>TáctilIA · Dirección B: Marea</title>
+  <link rel="stylesheet" href="src/direcciones/base.css">
+  <style>
+    /* Dirección B · Marea
+       Calma de horizonte: arriba, aire y un titular ligero; abajo, el mar de
+       líneas finas que se aparta al pasar el dedo. Una sola familia
+       (Geologica) que va de 250 a 600. Los módulos se deslizan en fila,
+       como olas que llegan. */
+    :root {
+      --c-fondo: #06182b;            /* océano de noche */
+      --c-superficie: #0b2238;
+      --c-superficie-2: #0f2b45;
+      --c-borde: #1c3d5c;
+      --c-borde-fuerte: #4f80a8;
+      --c-texto: #ecf6fb;
+      --c-texto-suave: #a9c3d4;
+      --c-texto-tenue: #8eaabd;
+      --c-acento: #5ee3ec;           /* aguamarina luminosa */
+      --c-acento-presionado: #34c3cf;
+      --c-sobre-acento: #02202a;
+      --c-sobre-claro: #000000;
+      --c-trazo: #7fa6c4;
+      --alfa-trazo: 0.32;
+      --c-luz: #9ff3f5;
+      --alfa-luz: 0.5;
+      --alfa-velo: 0.8;
+
+      --f: "Geologica Variable", ui-sans-serif, system-ui, sans-serif;
+      --t-0: 1rem;
+      --t-1: 1.0625rem;
+      --t-2: 1.25rem;
+      --t-3: 1.625rem;
+      --t-4: 2.125rem;
+      --t-5: clamp(2.75rem, 14vw, 5rem);
+      --lh-cuerpo: 1.6;
+
+      --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 80px;
+      --r-tarjeta: 28px;
+      --r-control: 16px;
+      --toque-min: 44px;
+      --toque-comodo: 56px;
+      --m-rapido: 110ms;
+      --m-salida: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    body {
+      font-family: var(--f);
+      font-weight: 350;
+    }
+
+    h1, h2, h3 { font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; }
+    strong, b { font-weight: 600; }
+
+    .texto-suave { color: var(--c-texto-suave); }
+
+    .pantalla {
+      width: min(100% - 2 * var(--e-5), 620px);
+      margin-inline: auto;
+    }
+
+    /* ---------- Inicio ---------- */
+    .inicio {
+      min-height: 100svh;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      padding-block: calc(var(--e-5) + env(safe-area-inset-top)) var(--e-6);
+    }
+
+    .barra {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .marca {
+      font-size: var(--t-1);
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .marca span { color: var(--c-acento); }
+
+    .horizonte {
+      align-self: center;
+      text-align: center;
+      display: grid;
+      justify-items: center;
+      gap: var(--e-4);
+      padding-block: var(--e-7) var(--e-6);
+    }
+
+    .horizonte h1 {
+      font-size: var(--t-5);
+      font-weight: 250;
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+    }
+
+    .horizonte p { font-size: var(--t-2); color: var(--c-texto-suave); max-width: 24ch; }
+
+    .modulos h2 {
+      font-size: var(--t-1);
+      font-weight: 500;
+      margin-bottom: var(--e-3);
+    }
+
+    /* Carrusel: la siguiente tarjeta asoma para invitar a deslizar */
+    .carrusel {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: min(74%, 280px);
+      gap: var(--e-3);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--e-5);
+      padding: 6px var(--e-5) var(--e-3);
+      margin-inline: calc(-1 * var(--e-5));
+      scrollbar-width: none;
+    }
+
+    .carrusel::-webkit-scrollbar { display: none; }
+    .carrusel > li { display: grid; scroll-snap-align: start; }
+
+    .ola {
+      scroll-snap-align: start;
+      position: relative;
+      display: grid;
+      align-content: space-between;
+      gap: var(--e-6);
+      min-height: 220px;
+      padding: var(--e-5);
+      border-radius: var(--r-tarjeta);
+      background: var(--c-superficie);
+      border: 0;
+      color: var(--c-texto);
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background-color var(--m-rapido) var(--m-salida), transform var(--m-rapido) var(--m-salida);
+    }
+
+    /* Cresta: un hilo de luz en el borde superior, nada más */
+    .ola::before {
+      content: "";
+      position: absolute;
+      inset: 0 var(--e-5) auto;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--c-acento), transparent);
+      opacity: 0.8;
+    }
+
+    .ola__texto { display: grid; gap: var(--e-2); }
+    .ola strong { font-size: var(--t-3); font-weight: 450; line-height: 1.1; letter-spacing: -0.02em; }
+    .ola__texto > span { color: var(--c-texto-suave); line-height: 1.45; }
+
+    .ola__firma {
+      width: 100%;
+      height: 36px;
+      stroke: var(--c-borde-fuerte);
+      fill: none;
+      stroke-width: 1.25;
+      stroke-linecap: round;
+      transition: stroke var(--m-rapido) var(--m-salida);
+    }
+
+    .ola:active,
+    .ola.es-presionado {
+      background: var(--c-superficie-2);
+      transform: translateY(2px);
+    }
+
+    .ola:active .ola__firma,
+    .ola.es-presionado .ola__firma { stroke: var(--c-acento); }
+
+    /* ---------- Módulo con cámara ---------- */
+    .modulo {
+      padding-block: var(--e-8) var(--e-7);
+    }
+
+    .barra-modulo {
+      display: grid;
+      grid-template-columns: var(--toque-min) 1fr var(--toque-min);
+      align-items: center;
+      gap: var(--e-3);
+      margin-bottom: var(--e-5);
+    }
+
+    .barra-modulo h2 { font-size: var(--t-2); text-align: center; }
+
+    .icono-plano {
+      width: var(--toque-min);
+      height: var(--toque-min);
+      display: grid;
+      place-items: center;
+      border-radius: var(--r-control);
+      color: var(--c-texto);
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+
+    .icono-plano svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .icono-plano:active { background: var(--c-superficie-2); }
+
+    /* Visor a sangre: ocupa el ancho del teléfono */
+    .visor {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      max-height: 60svh;
+      margin-inline: calc(-1 * var(--e-5));
+      background: var(--c-superficie-2);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .visor video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .visor__ejemplo { width: 56%; stroke: var(--c-texto-suave); fill: none; stroke-width: 1.25; }
+    .visor.con-video .visor__ejemplo,
+    .visor.con-video .visor__etiqueta { display: none; }
+
+    .visor__etiqueta {
+      position: absolute;
+      top: var(--e-4);
+      left: var(--e-5);
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--c-fondo);
+      font-size: var(--t-0);
+    }
+
+    /* Hoja inferior: resultados y controles sobre superficie opaca */
+    .hoja {
+      position: relative;
+      margin: -28px calc(-1 * var(--e-5)) 0;
+      padding: var(--e-5);
+      border-radius: var(--r-tarjeta) var(--r-tarjeta) 0 0;
+      background: var(--c-superficie);
+      display: grid;
+      gap: var(--e-5);
+    }
+
+    .hoja::before {
+      content: "";
+      justify-self: center;
+      width: 40px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--c-borde-fuerte);
+      margin-top: -8px;
+    }
+
+    .predicciones, .predicciones ol { display: grid; gap: var(--e-4); }
+    .predicciones h3 { font-size: var(--t-1); font-weight: 500; color: var(--c-texto-suave); }
+
+    .prediccion { display: grid; gap: 6px; }
+    .prediccion__fila { display: flex; justify-content: space-between; align-items: baseline; }
+    .prediccion__valor { font-variant-numeric: tabular-nums; }
+
+    .prediccion.es-ganadora .prediccion__fila { font-size: var(--t-3); font-weight: 450; letter-spacing: -0.02em; }
+
+    .prediccion__barra { height: 4px; border-radius: 2px; background: var(--c-superficie-2); }
+    .prediccion__barra span { display: block; height: 100%; width: var(--p); border-radius: 2px; background: var(--c-texto-suave); }
+    .prediccion.es-ganadora .prediccion__barra span { background: var(--c-acento); }
+
+    .controles { display: flex; gap: var(--e-3); }
+    .controles .boton:first-child { flex: 1; }
+
+    .aviso {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      gap: var(--e-3);
+      padding: var(--e-4);
+      border-radius: var(--r-control);
+      background: var(--c-superficie-2);
+      border: 1px solid var(--c-borde-fuerte);
+    }
+
+    .aviso svg { stroke: var(--c-acento); fill: none; stroke-width: 1.5; }
+    .aviso strong { display: block; }
+    .aviso span { color: var(--c-texto-suave); }
+
+    /* ---------- Botones ---------- */
+    .boton {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--e-2);
+      min-height: var(--toque-comodo);
+      padding-inline: var(--e-5);
+      border-radius: var(--r-control);
+      border: 1px solid transparent;
+      background: var(--c-acento);
+      color: var(--c-sobre-acento);
+      font-family: var(--f);
+      font-size: var(--t-1);
+      font-weight: 550;
+      cursor: pointer;
+      transition:
+        transform var(--m-rapido) var(--m-salida),
+        background-color var(--m-rapido) var(--m-salida),
+        box-shadow var(--m-rapido) var(--m-salida);
+    }
+
+    .boton svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Presionado: baja 2 px y aparece una línea de agua dentro del botón */
+    .boton:active:not(:disabled),
+    .boton.es-presionado {
+      transform: translateY(2px);
+      background: var(--c-acento-presionado);
+      box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--c-sobre-acento) 35%, transparent);
+    }
+
+    .boton--secundario {
+      background: transparent;
+      border-color: var(--c-borde-fuerte);
+      color: var(--c-texto);
+      box-shadow: 0 0 0 3px var(--c-fondo); /* el contorno se mide contra el fondo, no contra el lienzo */
+    }
+
+    .boton--secundario:active:not(:disabled),
+    .boton--secundario.es-presionado {
+      background: var(--c-superficie-2);
+      border-color: var(--c-acento);
+      box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--c-acento) 45%, transparent);
+    }
+
+    .boton--icono { width: var(--toque-comodo); padding: 0; }
+
+    /* Deshabilitado: plano, hundido en el fondo, sin borde */
+    .boton:disabled {
+      background: var(--c-superficie-2);
+      border-color: transparent;
+      color: var(--c-texto-tenue);
+      cursor: not-allowed;
+    }
+
+    /* ---------- Sistema ---------- */
+    .sistema { display: grid; gap: var(--e-8); padding-block: var(--e-7) var(--e-8); }
+    .bloque { display: grid; gap: var(--e-5); }
+    .bloque > header { display: grid; gap: var(--e-2); }
+    .bloque h2 { font-size: var(--t-4); font-weight: 300; letter-spacing: -0.03em; }
+
+    .estados { display: grid; gap: var(--e-6); }
+    .estados__fila { display: grid; gap: var(--e-3); }
+    .estados__fila h3 { font-size: var(--t-1); }
+    .estados__muestras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-3); }
+    .estados__muestras figure { display: grid; gap: var(--e-2); justify-items: start; }
+    .estados__muestras .boton:not(.boton--icono) { width: 100%; padding-inline: var(--e-3); }
+    .estados__muestras figcaption { color: var(--c-texto-suave); font-size: var(--t-0); }
+
+    .especimen { display: grid; gap: var(--e-4); }
+    .especimen__titulo { font-size: var(--t-5); font-weight: 250; letter-spacing: -0.045em; line-height: 0.98; }
+    .especimen__h2 { font-size: var(--t-3); font-weight: 450; letter-spacing: -0.02em; }
+    .especimen__numeros { font-size: var(--t-3); font-weight: 300; font-variant-numeric: tabular-nums; }
+    .nota { color: var(--c-texto-suave); font-size: var(--t-0); }
+
+    .paleta { display: grid; gap: var(--e-2); }
+
+    /* Paleta como franjas horizontales: estratos del mar */
+    .muestra {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: var(--e-4);
+      align-items: center;
+    }
+
+    .muestra__color { height: 44px; border-radius: 12px; border: 1px solid var(--c-borde-fuerte); }
+    .muestra code { font-family: inherit; color: var(--c-texto-suave); font-size: var(--t-0); display: block; }
+
+    footer.pantalla {
+      display: grid;
+      gap: var(--e-3);
+      padding-block: var(--e-6) calc(var(--e-7) + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--c-borde);
+    }
+
+    @media (min-width: 720px) {
+      .estados__muestras { grid-template-columns: repeat(3, max-content); }
+      .visor { margin-inline: 0; border-radius: var(--r-tarjeta) var(--r-tarjeta) 0 0; }
+      .hoja { margin-inline: 0; }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="fondo" aria-hidden="true"></canvas>
+
+  <main>
+    <!-- ===== Pantalla de inicio ===== -->
+    <section class="inicio pantalla" id="inicio" aria-labelledby="titulo-app">
+      <header class="horizonte velo">
+        <h1 id="titulo-app">TáctilIA</h1>
+        <p>Experimentos de inteligencia artificial que se tocan.</p>
+        <p class="texto-suave">Pasa el dedo por las líneas.</p>
+      </header>
+
+      <nav class="modulos velo" aria-labelledby="titulo-modulos">
+        <h2 id="titulo-modulos">Elige un experimento</h2>
+        <ul class="carrusel" role="list">
+          <li>
+            <button class="ola" type="button" data-modulo="Dibuja un número">
+              <span class="ola__texto"><strong>Dibuja un número</strong><span>El modelo adivina qué dígito trazaste.</span></span>
+              <svg class="ola__firma" viewBox="0 0 220 36" preserveAspectRatio="none" aria-hidden="true"><path d="M2 30C30 30 34 6 60 6s24 22 50 22 30-20 52-20 30 20 56 20"/></svg>
+            </button>
+          </li>
+          <li>
+            <a class="ola" href="#modulo-camara" data-modulo="¿Qué ve la cámara?">
+              <span class="ola__texto"><strong>¿Qué ve la cámara?</strong><span>Enséñale objetos y mira qué cree que son.</span></span>
+              <svg class="ola__firma" viewBox="0 0 220 36" preserveAspectRatio="none" aria-hidden="true"><path d="M2 18h40l8-14 10 28 10-28 10 28 8-14h130"/></svg>
+            </a>
+          </li>
+          <li>
+            <button class="ola" type="button" data-modulo="Entrena tu modelo">
+              <span class="ola__texto"><strong>Entrena tu modelo</strong><span>Con cinco fotos por grupo aprende a distinguirlos.</span></span>
+              <svg class="ola__firma" viewBox="0 0 220 36" preserveAspectRatio="none" aria-hidden="true"><path d="M2 32C40 32 50 30 70 24s40-20 70-20 50 0 78 0"/></svg>
+            </button>
+          </li>
+          <li>
+            <button class="ola" type="button" data-modulo="Ajusta la temperatura">
+              <span class="ola__texto"><strong>Ajusta la temperatura</strong><span>Así elige palabras un modelo de lenguaje.</span></span>
+              <svg class="ola__firma" viewBox="0 0 220 36" preserveAspectRatio="none" aria-hidden="true"><path d="M2 18c12 0 12-6 24-6s12 12 24 12 12-18 24-18 12 26 24 26 12-30 26-30 12 28 26 28 14-14 26-14 12 6 18 6"/></svg>
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </section>
+
+    <!-- ===== Pantalla de módulo con cámara ===== -->
+    <section class="modulo pantalla velo" id="modulo-camara" aria-labelledby="titulo-camara" data-fondo-sutil>
+      <header class="barra-modulo">
+        <a class="icono-plano" href="#inicio" aria-label="Volver al inicio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+        </a>
+        <h2 id="titulo-camara">¿Qué ve la cámara?</h2>
+        <button class="icono-plano" type="button" aria-label="Cómo funciona" data-modulo="Cómo funciona" data-anuncio="En la app real, aquí se explica cómo decide el modelo.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>
+        </button>
+      </header>
+
+      <div class="visor" data-visor>
+        <svg class="visor__ejemplo" viewBox="0 0 120 100" aria-hidden="true">
+          <path d="M28 30h56v34a20 20 0 0 1-20 20H48a20 20 0 0 1-20-20z"/>
+          <path d="M84 40h6a10 10 0 0 1 0 20h-6"/>
+          <path d="M46 14c-4 5 4 8 0 13M58 12c-4 5 4 8 0 13M70 14c-4 5 4 8 0 13"/>
+          <path d="M14 92h92"/>
+        </svg>
+        <span class="visor__etiqueta">Vista de ejemplo</span>
+      </div>
+
+      <div class="hoja">
+        <div class="predicciones">
+          <h3>Lo que cree que es</h3>
+          <ol role="list">
+            <li class="prediccion es-ganadora"><span class="prediccion__fila"><span>Taza<span class="solo-lector">, la más probable</span></span><span class="prediccion__valor">82 %</span></span><span class="prediccion__barra" aria-hidden="true"><span style="--p: 82%"></span></span></li>
+            <li class="prediccion"><span class="prediccion__fila"><span>Vaso</span><span class="prediccion__valor">11 %</span></span><span class="prediccion__barra" aria-hidden="true"><span style="--p: 11%"></span></span></li>
+            <li class="prediccion"><span class="prediccion__fila"><span>Lámpara</span><span class="prediccion__valor">4 %</span></span><span class="prediccion__barra" aria-hidden="true"><span style="--p: 4%"></span></span></li>
+          </ol>
+        </div>
+
+        <div class="controles">
+          <button class="boton" type="button" data-activar-camara>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg>
+            <span data-texto>Activar cámara</span>
+          </button>
+          <button class="boton boton--secundario boton--icono" type="button" aria-label="Cambiar a la cámara frontal" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg>
+          </button>
+        </div>
+
+        <div class="aviso" data-aviso-camara hidden>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></svg>
+          <p><strong></strong><span></span></p>
+        </div>
+
+        <p class="texto-suave">Las imágenes no salen de tu teléfono: el modelo corre aquí mismo.</p>
+      </div>
+    </section>
+
+    <!-- ===== Sistema ===== -->
+    <div class="sistema pantalla">
+      <section class="bloque" aria-labelledby="titulo-botones">
+        <header class="velo">
+          <h2 id="titulo-botones">Botones</h2>
+          <p class="texto-suave">Rectángulos suaves de 56 px. Al apretar bajan 2 px y aparece una línea de agua dentro. Deshabilitados, se hunden en el fondo y pierden el borde.</p>
+        </header>
+        <div class="estados velo">
+          <div class="estados__fila">
+            <h3>Principal</h3>
+            <div class="estados__muestras">
+              <figure><button class="boton" type="button">Probar</button><figcaption>Normal</figcaption></figure>
+              <figure aria-hidden="true"><button class="boton es-presionado" type="button" tabindex="-1">Probar</button><figcaption>Presionado</figcaption></figure>
+              <figure><button class="boton" type="button" disabled>Probar</button><figcaption>Deshabilitado</figcaption></figure>
+            </div>
+          </div>
+          <div class="estados__fila">
+            <h3>Secundario</h3>
+            <div class="estados__muestras">
+              <figure><button class="boton boton--secundario" type="button">Borrar</button><figcaption>Normal</figcaption></figure>
+              <figure aria-hidden="true"><button class="boton boton--secundario es-presionado" type="button" tabindex="-1">Borrar</button><figcaption>Presionado</figcaption></figure>
+              <figure><button class="boton boton--secundario" type="button" disabled>Borrar</button><figcaption>Deshabilitado</figcaption></figure>
+            </div>
+          </div>
+          <div class="estados__fila">
+            <h3>Icono</h3>
+            <div class="estados__muestras">
+              <figure><button class="boton boton--icono" type="button" aria-label="Tomar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Normal</figcaption></figure>
+              <figure aria-hidden="true"><button class="boton boton--icono es-presionado" type="button" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Presionado</figcaption></figure>
+              <figure><button class="boton boton--icono" type="button" aria-label="Tomar foto" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Deshabilitado</figcaption></figure>
+            </div>
+          </div>
+          <div class="estados__fila">
+            <h3>Tarjeta de módulo, presionada</h3>
+            <span class="ola es-presionado" aria-hidden="true" style="max-width: 280px">
+              <span class="ola__texto"><strong>Ajusta la temperatura</strong><span>Baja 2 px y su firma se enciende.</span></span>
+              <svg class="ola__firma" viewBox="0 0 220 36" preserveAspectRatio="none"><path d="M2 18c12 0 12-6 24-6s12 12 24 12 12-18 24-18 12 26 24 26 12-30 26-30 12 28 26 28 14-14 26-14 12 6 18 6"/></svg>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-tipo">
+        <header class="velo">
+          <h2 id="titulo-tipo">Tipografía</h2>
+          <p class="texto-suave">Una sola familia, Geologica, de 250 a 600. Los titulares van finos y grandes, como las líneas del fondo; el peso aparece solo donde hay que decidir. Nada baja de 16 px.</p>
+        </header>
+        <div class="especimen velo">
+          <p class="especimen__titulo">Toca el agua</p>
+          <p class="nota">Geologica 250, 44 a 80 px, interletra −4,5 %</p>
+          <p class="especimen__h2">¿Qué ve la cámara?</p>
+          <p class="nota">Geologica 450, 26 px</p>
+          <p>Un modelo de lenguaje elige la siguiente palabra entre muchas posibles. Con poca temperatura escoge casi siempre la más probable; con mucha, se arriesga.</p>
+          <p class="nota">Geologica 350, 17 px, interlineado 1,6</p>
+          <p class="especimen__numeros">82 %  11 %  4 %</p>
+          <p class="nota">Geologica 300, cifras tabulares</p>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-paleta">
+        <header class="velo">
+          <h2 id="titulo-paleta">Paleta</h2>
+          <p class="texto-suave">Del fondo del mar a la cresta: azules petróleo y una aguamarina que solo marca lo que se toca.</p>
+        </header>
+        <div class="paleta velo">
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-fondo)"></div><p><strong>Océano</strong><code>--c-fondo #06182b</code></p></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-superficie)"></div><p><strong>Tarjeta</strong><code>--c-superficie #0b2238</code></p></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-trazo)"></div><p><strong>Línea del fondo</strong><code>--c-trazo #7fa6c4 al 32 %</code></p></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-texto-suave)"></div><p><strong>Texto suave</strong><code>--c-texto-suave #a9c3d4, 9,7:1</code></p></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-texto)"></div><p><strong>Texto</strong><code>--c-texto #ecf6fb, 16,3:1</code></p></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-acento)"></div><p><strong>Aguamarina</strong><code>--c-acento #5ee3ec, 11,6:1</code></p></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-luz)"></div><p><strong>Cresta</strong><code>--c-luz #9ff3f5 al 50 %</code></p></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pantalla velo">
+    <p class="texto-suave">Guía visual, dirección B: Marea. Compara las tres:</p>
+    <nav class="direcciones" aria-label="Direcciones visuales">
+      <a href="guia-visual-a.html">A: Sinapsis</a>
+      <a href="guia-visual-b.html" aria-current="page">B: Marea</a>
+      <a href="guia-visual-c.html">C: Faro</a>
+    </nav>
+  </footer>
+
+  <p class="solo-lector" aria-live="polite" id="anuncio-general"></p>
+  <script type="module">
+    import "@fontsource-variable/geologica/index.css";
+    import "./src/direcciones/comun.js";
+  </script>
+</body>
+</html>

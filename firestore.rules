@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// TáctilIA · reglas de Firestore.
+// Todo está cerrado salvo lo que se abre aquí de forma explícita.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esDueno(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // users/{uid}: un documento por usuario anónimo, sin datos personales.
+    //   creadoEn      marca de tiempo del servidor, fija desde la creación
+    //   ultimaVisita  marca de tiempo del servidor, se actualiza al entrar
+    //   version       versión del formato del documento (hoy, 1)
+    match /users/{uid} {
+      allow read: if esDueno(uid);
+
+      allow create: if esDueno(uid)
+        && request.resource.data.keys().hasOnly(['creadoEn', 'ultimaVisita', 'version'])
+        && request.resource.data.creadoEn == request.time
+        && request.resource.data.ultimaVisita == request.time
+        && request.resource.data.version == 1;
+
+      // Solo se puede tocar ultimaVisita, y solo con la hora del servidor
+      allow update: if esDueno(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimaVisita'])
+        && request.resource.data.ultimaVisita == request.time;
+
+      allow delete: if false;
+    }
+
+    // Cualquier otra ruta: cerrada
+    match /{documento=**} {
+      allow read, write: if false;
+    }
+  }
+}

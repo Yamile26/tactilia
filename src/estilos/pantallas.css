@@ -1,0 +1,104 @@
+/* TáctilIA · maquetación de pantallas (inicio y módulo).
+   La usan la app (src/pantallas) y la guía visual (guia-visual.html). */
+
+.pantalla {
+  width: min(100% - 2 * var(--e-5), 640px);
+  margin-inline: auto;
+}
+
+/* ---------- Inicio ---------- */
+.inicio {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--e-6);
+  padding-block: calc(var(--e-4) + env(safe-area-inset-top)) var(--e-6);
+}
+
+.barra-inicio {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.boton--compacto {
+  min-height: var(--toque-min);
+  padding-inline: var(--e-4);
+  font-weight: 400;
+}
+
+.portada {
+  align-self: center;
+  display: grid;
+  gap: var(--e-5);
+  justify-items: start;
+}
+
+.portada p {
+  font-size: var(--t-2);
+  max-width: 26ch;
+}
+
+.modulos {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.modulos h2 {
+  font-size: var(--t-2);
+  justify-self: start;
+}
+
+/* ---------- Módulo con cámara ---------- */
+.modulo {
+  padding-block: var(--e-8);
+  display: grid;
+  gap: var(--e-5);
+}
+
+.barra-modulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+}
+
+.barra-modulo :is(h1, h2) {
+  font-size: var(--t-3);
+}
+
+.volver {
+  flex: none;
+  width: var(--toque-min);
+  height: var(--toque-min);
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-borde-fuerte);
+  box-shadow: var(--halo);
+  color: var(--c-texto);
+}
+
+.volver svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+
+.volver:active {
+  border-color: var(--c-luz);
+}
+
+.controles {
+  display: flex;
+  gap: var(--e-3);
+}
+
+.controles .boton:first-child {
+  flex: 1;
+}
+
+.modulo > p {
+  justify-self: start;
+}

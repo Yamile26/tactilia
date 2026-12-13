@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es" data-fondo="mixto">
+<head>
+  <script>
+    // Modo de movimiento antes de pintar (misma regla que src/lib/movimiento.js):
+    // ?motion=on | ?motion=reduced lo fuerzan; si no, prefers-reduced-motion
+    (function () {
+      var m = new URLSearchParams(location.search).get("motion");
+      var r = m === "reduced" || (m !== "on" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      document.documentElement.dataset.movimiento = r ? "reducido" : "completo";
+    })();
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1033">
+  <title>TáctilIA · Guía visual</title>
+  <link rel="stylesheet" href="src/estilos/tokens.css">
+  <link rel="stylesheet" href="src/estilos/base.css">
+  <link rel="stylesheet" href="src/estilos/componentes.css">
+  <link rel="stylesheet" href="src/estilos/pantallas.css">
+  <style>
+    /* Maquetación propia de esta guía. Los componentes están en componentes.css
+       y las pantallas de inicio y de módulo (compartidas con la app), en pantallas.css */
+    /* ---------- Sistema ---------- */
+    .sistema {
+      display: grid;
+      gap: var(--e-8);
+      padding-block: var(--e-7) var(--e-8);
+    }
+
+    .bloque {
+      display: grid;
+      gap: var(--e-5);
+    }
+
+    .bloque > header {
+      display: grid;
+      gap: var(--e-2);
+      justify-self: start;
+    }
+
+    .rejilla {
+      display: grid;
+      gap: var(--e-4);
+    }
+
+    .fila {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--e-3);
+      align-items: center;
+    }
+
+    .panel h3 {
+      font-size: var(--t-2);
+    }
+
+    .demo-dibujo {
+      display: grid;
+      gap: var(--e-5);
+    }
+
+    .demo-dibujo__lado {
+      display: grid;
+      gap: var(--e-3);
+      align-content: start;
+    }
+
+    .estados {
+      display: grid;
+      gap: var(--e-6);
+    }
+
+    .estados__fila {
+      display: grid;
+      gap: var(--e-3);
+    }
+
+    /* Tantas columnas como quepan: en 320 px, una; en un teléfono normal, dos o tres */
+    .estados__muestras {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+      gap: var(--e-4) var(--e-3);
+    }
+
+    .estados__muestras figure {
+      display: grid;
+      gap: var(--e-2);
+      justify-items: start;
+      align-content: start;
+    }
+
+    .estados__muestras .boton:not(.boton--icono) {
+      width: 100%;
+      padding-inline: var(--e-2);
+    }
+
+    .estados__muestras figcaption {
+      font-family: var(--f-mono);
+      font-size: var(--t-0);
+      color: var(--c-texto-suave);
+    }
+
+    .especimen {
+      gap: var(--e-3);
+    }
+
+    .especimen__logo {
+      font-size: clamp(2.25rem, 11vw, 4rem);
+    }
+
+    .especimen__nota {
+      font-family: var(--f-mono);
+      font-size: var(--t-0);
+      color: var(--c-texto-suave);
+      margin-bottom: var(--e-3);
+    }
+
+    .especimen__numeros {
+      font-family: var(--f-mono);
+      font-size: var(--t-3);
+      font-variant-numeric: tabular-nums;
+      word-spacing: -0.3em;
+    }
+
+    .paleta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--e-3);
+    }
+
+    .muestra {
+      display: grid;
+      gap: var(--e-2);
+      align-content: start;
+      padding: var(--e-3);
+      border-radius: var(--r-panel);
+      background: var(--c-superficie);
+    }
+
+    .muestra__color {
+      height: 56px;
+      border-radius: 14px;
+      border: 1px solid var(--c-borde-fuerte);
+    }
+
+    .muestra strong {
+      font-family: var(--f-mono);
+    }
+
+    .muestra code {
+      font-family: var(--f-mono);
+      font-size: var(--t-0);
+      color: var(--c-texto-suave);
+      overflow-wrap: anywhere;
+    }
+
+    .muestra--luz .muestra__color {
+      background: var(--degradado);
+      box-shadow: 0 0 24px -4px var(--c-luz);
+    }
+
+    footer.pantalla {
+      display: grid;
+      gap: var(--e-3);
+      justify-items: start;
+      padding-block: var(--e-6) calc(var(--e-7) + env(safe-area-inset-bottom));
+    }
+
+    .enlaces {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--e-2);
+    }
+
+    .enlaces a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--toque-min);
+      padding-inline: var(--e-4);
+      border-radius: var(--r-pastilla);
+      border: 1px solid var(--c-borde-fuerte);
+      background: var(--c-superficie);
+      box-shadow: var(--halo);
+      color: var(--c-texto);
+      font-family: var(--f-mono);
+      text-decoration: none;
+    }
+
+    @media (min-width: 720px) {
+      .rejilla--2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .demo-dibujo {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+
+      .paleta {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="fondo" aria-hidden="true"></canvas>
+
+  <!-- Símbolo del sol, reutilizado -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="sol" viewBox="0 0 28 28">
+      <circle cx="14" cy="14" r="4.5" style="fill: var(--sol-nucleo)"/>
+      <path d="M14 2v4M14 22v4M2 14h4M22 14h4M5.5 5.5l2.8 2.8M19.7 19.7l2.8 2.8M5.5 22.5l2.8-2.8M19.7 8.3l2.8-2.8" style="stroke: var(--c-luz); stroke-width: 1.5; stroke-linecap: round; opacity: var(--sol-rayos)"/>
+    </symbol>
+  </svg>
+
+  <main>
+    <!-- ===== Pantalla de inicio ===== -->
+    <section class="inicio pantalla" id="inicio" aria-labelledby="titulo-app">
+      <div class="barra-inicio">
+        <button class="boton boton--secundario boton--compacto boton-fondo" type="button" aria-pressed="false" data-pausar-fondo>
+          <svg class="boton-fondo__pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+          <svg class="boton-fondo__animar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+          Pausar fondo
+        </button>
+      </div>
+
+      <header class="portada">
+        <h1 class="logo velo" id="titulo-app"><span data-decodificar>TáctilIA</span><span class="logo__cursor" aria-hidden="true"></span></h1>
+        <p class="velo">Experimentos de inteligencia artificial que se tocan. Toca y la luz te sigue.</p>
+      </header>
+
+      <nav class="modulos" aria-labelledby="titulo-modulos">
+        <h2 id="titulo-modulos" class="velo">Elige un experimento</h2>
+        <ul class="rejilla-modulos" role="list">
+          <li>
+            <a class="tesela" href="#dibujo" data-modulo="Dibuja un número">
+              <svg class="sol" aria-hidden="true"><use href="#sol"/></svg>
+              <span class="tesela__texto">
+                <span class="tesela__concepto">convolución</span>
+                <strong data-decodificar>Dibuja un número</strong>
+                <span class="tesela__descripcion">El modelo adivina tu trazo.</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="tesela" href="#modulo-camara" data-modulo="¿Qué ve la cámara?">
+              <svg class="sol" aria-hidden="true"><use href="#sol"/></svg>
+              <span class="tesela__texto">
+                <span class="tesela__concepto">clasificación</span>
+                <strong data-decodificar>¿Qué ve la cámara?</strong>
+                <span class="tesela__descripcion">Enséñale objetos.</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <button class="tesela" type="button" data-modulo="Entrena tu modelo">
+              <svg class="sol" aria-hidden="true"><use href="#sol"/></svg>
+              <span class="tesela__texto">
+                <span class="tesela__concepto">transferencia</span>
+                <strong data-decodificar>Entrena tu modelo</strong>
+                <span class="tesela__descripcion">Cinco fotos por grupo.</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <a class="tesela" href="#ajustar" data-modulo="Ajusta la temperatura">
+              <svg class="sol" aria-hidden="true"><use href="#sol"/></svg>
+              <span class="tesela__texto">
+                <span class="tesela__concepto">muestreo</span>
+                <strong data-decodificar>Ajusta la temperatura</strong>
+                <span class="tesela__descripcion">Cómo elige palabras.</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </section>
+
+    <!-- ===== Pantalla de módulo con cámara: el fondo baja al 18 % ===== -->
+    <section class="modulo pantalla" id="modulo-camara" aria-labelledby="titulo-camara" data-fondo-sutil>
+      <header class="barra-modulo">
+        <a class="volver" href="#inicio" aria-label="Volver al inicio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+        </a>
+        <h2 id="titulo-camara" class="velo" data-decodificar="al-ver">¿Qué ve la cámara?</h2>
+      </header>
+
+      <div class="visor" data-visor>
+        <svg class="visor__ejemplo" viewBox="0 0 120 100" aria-hidden="true">
+          <path d="M28 30h56v34a20 20 0 0 1-20 20H48a20 20 0 0 1-20-20z"/>
+          <path d="M84 40h6a10 10 0 0 1 0 20h-6"/>
+          <path d="M46 14c-4 5 4 8 0 13M58 12c-4 5 4 8 0 13M70 14c-4 5 4 8 0 13"/>
+          <path d="M14 92h92"/>
+        </svg>
+        <span class="visor__etiqueta">Vista de ejemplo</span>
+        <svg class="sol sol--encendido" aria-hidden="true"><use href="#sol"/></svg>
+      </div>
+
+      <div class="veredicto velo" role="group" aria-labelledby="titulo-veredicto">
+        <p class="texto-suave" id="titulo-veredicto">Lo que cree que es</p>
+        <p class="veredicto__ganador"><strong>Taza</strong><span>82 %</span></p>
+        <p class="veredicto__otros">
+          <span class="ficha">Vaso <span class="mono">11 %</span></span>
+          <span class="ficha">Lámpara <span class="mono">4 %</span></span>
+        </p>
+      </div>
+
+      <div class="controles">
+        <button class="boton" type="button" data-activar-camara>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg>
+          <span data-texto>Activar cámara</span>
+        </button>
+        <button class="boton boton--secundario boton--icono" type="button" aria-label="Cambiar a la cámara frontal" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg>
+        </button>
+      </div>
+
+      <div class="aviso" data-aviso-camara hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></svg>
+        <p><strong></strong><span></span></p>
+      </div>
+
+      <p class="texto-suave velo">Las imágenes no salen de tu teléfono: el modelo corre aquí mismo.</p>
+    </section>
+
+    <!-- ===== Sistema ===== -->
+    <div class="sistema pantalla">
+      <section class="bloque" id="dibujo" aria-labelledby="titulo-dibujo">
+        <div class="panel">
+          <header>
+            <h2 id="titulo-dibujo">Dibuja un número</h2>
+            <p class="texto-suave">Un modelo no ve tu trazo: ve una cuadrícula de números. Dibuja con el dedo y mira cómo se llena.</p>
+          </header>
+          <div class="demo-dibujo">
+            <div class="demo-dibujo__lado">
+              <div class="pozo">
+                <canvas class="lienzo" id="lienzo" role="img" aria-label="Lienzo de dibujo. Dibuja un número con el dedo o el ratón, o usa el botón Dibujar un ejemplo."></canvas>
+              </div>
+              <div class="fila">
+                <button class="boton boton--secundario" id="ejemplo" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8a2 2 0 0 0-3-3L5 16zM14 7l3 3"/></svg>
+                  Dibujar un ejemplo
+                </button>
+                <button class="boton boton--secundario" id="borrar" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                  Borrar
+                </button>
+              </div>
+            </div>
+            <div class="demo-dibujo__lado">
+              <div class="matriz" id="matriz" aria-hidden="true"></div>
+              <p class="texto-suave">Cada casilla es la tinta media de su zona, de 0 (vacía) a 9 (llena). <span class="mono" id="resumen-matriz">0 de 64</span> casillas con tinta.</p>
+              <p class="solo-lector" aria-live="polite" id="anuncio-matriz"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-color">
+        <header class="velo">
+          <h2 id="titulo-color">Color</h2>
+          <p class="texto-suave">Noche índigo para que la luz destaque. El degradado de azul faro a cian solo aparece en la acción principal y en el canto del visor.</p>
+        </header>
+        <div class="paleta">
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-fondo)"></div><strong>Noche</strong><code>--c-fondo #0d1033</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-superficie)"></div><strong>Tesela</strong><code>--c-superficie #151a47</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-texto)"></div><strong>Texto</strong><code>--c-texto #f1f2ff 16,5:1</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-texto-suave)"></div><strong>Texto suave</strong><code>--c-texto-suave #bcc1ef 10,5:1</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-acento)"></div><strong>Azul faro</strong><code>--c-acento #5cb8ff 8,5:1</code></div>
+          <div class="muestra muestra--luz"><div class="muestra__color"></div><strong>Luz</strong><code>--c-luz #a6f0ff</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-trazo)"></div><strong>Hilo del fondo</strong><code>--c-trazo #7d86d6 al 42 %</code></div>
+          <div class="muestra"><div class="muestra__color" style="background: var(--c-borde-fuerte)"></div><strong>Contorno</strong><code>--c-borde-fuerte #6a75c6</code></div>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-tipo">
+        <header class="velo">
+          <h2 id="titulo-tipo">Tipografía</h2>
+          <p class="texto-suave">JetBrains Mono es la voz de la máquina: títulos, botones, etiquetas, números y nombres de módulo. IBM Plex Sans es la voz que explica: el texto largo. Nada baja de 16 px.</p>
+        </header>
+        <div class="panel especimen">
+          <p class="logo especimen__logo" aria-hidden="true">TáctilIA<span class="logo__cursor"></span></p>
+          <p class="especimen__nota">JetBrains Mono 700, logotipo con cursor</p>
+          <h3>¿Qué ve la cámara?</h3>
+          <p class="especimen__nota">JetBrains Mono 700, 20 a 30 px</p>
+          <p class="tesela__concepto">convolución</p>
+          <p class="especimen__nota">JetBrains Mono 400 en azul faro, concepto de cada módulo</p>
+          <p>Un modelo de lenguaje elige la siguiente palabra entre muchas posibles. Con poca temperatura escoge casi siempre la más probable; con mucha, se arriesga.</p>
+          <p class="especimen__nota">IBM Plex Sans 400, 17 px, interlineado 1,6</p>
+          <p class="especimen__numeros">0,82  0,11  0,04  0,03</p>
+          <p class="especimen__nota">JetBrains Mono 400, cifras tabulares</p>
+        </div>
+      </section>
+
+      <section class="bloque" id="controles" aria-labelledby="titulo-controles">
+        <header class="velo">
+          <h2 id="titulo-controles">Controles</h2>
+          <p class="texto-suave">Cada control mide al menos 44 px y los botones 56 px. El principal lleva la luz; al apretarlo se encoge y brilla alrededor. Deshabilitado, la luz se apaga y el contorno se corta.</p>
+        </header>
+        <div class="rejilla rejilla--2">
+          <div class="panel">
+            <h3>Botones</h3>
+            <div class="estados">
+              <div class="estados__fila">
+                <div class="estados__muestras">
+                  <figure><button class="boton" type="button">Probar</button><figcaption>Normal</figcaption></figure>
+                  <figure aria-hidden="true"><button class="boton es-presionado" type="button" tabindex="-1">Probar</button><figcaption>Presionado</figcaption></figure>
+                  <figure><button class="boton" type="button" disabled>Probar</button><figcaption>Deshabilitado</figcaption></figure>
+                </div>
+              </div>
+              <div class="estados__fila">
+                <div class="estados__muestras">
+                  <figure><button class="boton boton--secundario" type="button">Borrar</button><figcaption>Normal</figcaption></figure>
+                  <figure aria-hidden="true"><button class="boton boton--secundario es-presionado" type="button" tabindex="-1">Borrar</button><figcaption>Presionado</figcaption></figure>
+                  <figure><button class="boton boton--secundario" type="button" disabled>Borrar</button><figcaption>Deshabilitado</figcaption></figure>
+                </div>
+              </div>
+              <div class="estados__fila">
+                <div class="estados__muestras">
+                  <figure><button class="boton boton--icono" type="button" aria-label="Tomar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Normal</figcaption></figure>
+                  <figure aria-hidden="true"><button class="boton boton--icono es-presionado" type="button" tabindex="-1"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Presionado</figcaption></figure>
+                  <figure><button class="boton boton--icono" type="button" aria-label="Tomar foto" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l2-3h6l2 3h3v12H4z"/></svg></button><figcaption>Deshabilitado</figcaption></figure>
+                </div>
+              </div>
+            </div>
+            <div class="fila">
+              <button class="boton" type="button" disabled>Entrenar (añade 5 fotos)</button>
+            </div>
+          </div>
+          <div class="panel" id="ajustar">
+            <h3>Elegir y ajustar</h3>
+            <fieldset class="segmentado">
+              <legend class="solo-lector">Fuente de la imagen</legend>
+              <label><input type="radio" name="fuente" value="dibujo" checked>Dibujo</label>
+              <label><input type="radio" name="fuente" value="camara">Cámara</label>
+              <label><input type="radio" name="fuente" value="foto">Foto</label>
+            </fieldset>
+            <div class="deslizador">
+              <div class="deslizador__cabecera">
+                <label for="temperatura">Temperatura</label>
+                <output class="deslizador__valor" id="valor-temperatura" for="temperatura">0,8</output>
+              </div>
+              <input type="range" id="temperatura" min="0" max="2" step="0.1" value="0.8">
+              <div class="deslizador__extremos"><span>Predecible</span><span>Arriesgada</span></div>
+            </div>
+            <div class="tesela es-presionado" aria-hidden="true">
+              <svg class="sol"><use href="#sol"/></svg>
+              <span class="tesela__texto">
+                <span class="tesela__concepto">muestreo</span>
+                <strong>Tesela presionada</strong>
+                <span class="tesela__descripcion">El sol se enciende y la luz del fondo vuela hacia ella.</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-resultados">
+        <header class="velo">
+          <h2 id="titulo-resultados">Resultados y estados</h2>
+          <p class="texto-suave">Lo que responde el modelo, lo que tarda y lo que sale mal. La opción ganadora se marca con peso y con una señal escrita, no solo con color.</p>
+        </header>
+        <div class="rejilla rejilla--2">
+          <div class="panel">
+            <h3>¿Qué número es?</h3>
+            <ol class="probabilidades" role="list">
+              <li class="probabilidad es-ganadora"><span class="probabilidad__etiqueta">El 3<span class="solo-lector">, la más probable</span></span><span class="probabilidad__barra"><span style="--p: 82%"></span></span><span class="probabilidad__valor">82 %</span></li>
+              <li class="probabilidad"><span class="probabilidad__etiqueta">El 8</span><span class="probabilidad__barra"><span style="--p: 11%"></span></span><span class="probabilidad__valor">11 %</span></li>
+              <li class="probabilidad"><span class="probabilidad__etiqueta">El 5</span><span class="probabilidad__barra"><span style="--p: 4%"></span></span><span class="probabilidad__valor">4 %</span></li>
+            </ol>
+            <div class="fila">
+              <span class="ficha">temperatura <span class="mono">0,8</span></span>
+              <span class="ficha">capas <span class="mono">3</span></span>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Carga y avisos</h3>
+            <div class="carga" id="carga">
+              <div class="carga__fila"><span id="carga-texto">Modelo sin cargar</span><span class="mono" id="carga-pct">0 %</span></div>
+              <div class="carga__pista" role="progressbar" aria-labelledby="carga-texto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="carga-barra"><span></span></div>
+            </div>
+            <div class="fila">
+              <button class="boton boton--secundario" type="button" id="cargar">Cargar modelo</button>
+            </div>
+            <div class="carga carga--indefinida">
+              <div class="carga__fila"><span id="carga-camara">Preparando la cámara</span></div>
+              <div class="carga__pista" role="progressbar" aria-labelledby="carga-camara"><span></span></div>
+            </div>
+            <div class="aviso" role="status">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></svg>
+              <p><strong>La cámara está bloqueada</strong><span>Permite el acceso en los ajustes del navegador y vuelve a intentarlo.</span></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pantalla">
+    <p class="texto-suave velo">Guía visual, versión 1: dirección C, Faro. Propuestas anteriores:</p>
+    <nav class="enlaces" aria-label="Propuestas anteriores">
+      <a href="guia-visual-a.html">A: Sinapsis</a>
+      <a href="guia-visual-b.html">B: Marea</a>
+      <a href="guia-visual-c.html">C: Faro, primera versión</a>
+    </nav>
+  </footer>
+
+  <!-- Región viva que existe desde la carga: los avisos que se escriben aquí sí se anuncian -->
+  <p class="solo-lector" aria-live="polite" id="anuncio-general"></p>
+  <script type="module" src="src/guia.js"></script>
+  <script type="module" src="src/direcciones/comun.js"></script>
+</body>
+</html>
