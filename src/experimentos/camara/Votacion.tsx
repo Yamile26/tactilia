@@ -122,32 +122,35 @@ export function Vecinos({ votacion, filas }: PropsVecinos) {
       {votacion.empate && (
         <p className="knn__nota">Empate: gana la clase del vecino más cercano. Con k impar hay menos empates.</p>
       )}
-    <ol className="vecinos" role="list" aria-label={`Los ${votacion.k} vecinos más cercanos, del más parecido al menos`}>
-      {votacion.vecinos.map((v, i) => {
-        const fila = filas[v.indice];
-        if (!fila) return null;
-        const gana = v.clase === votacion.ganadora;
-        return (
-          <li key={fila.ejemplo.id} className="vecino" data-gana={gana || undefined}>
-            <span className="vecino__imagen">
-              <img src={fila.ejemplo.miniatura} alt="" width={48} height={48} />
-              <span className="clase__letra vecino__letra" aria-hidden="true">
-                {fila.clase.letra}
+      <ol
+        className="vecinos"
+        data-compacto={votacion.k > 4 || undefined}
+        role="list" aria-label={`Los ${votacion.k} vecinos más cercanos, del más parecido al menos`}>
+        {votacion.vecinos.map((v, i) => {
+          const fila = filas[v.indice];
+          if (!fila) return null;
+          const gana = v.clase === votacion.ganadora;
+          return (
+            <li key={fila.ejemplo.id} className="vecino" data-gana={gana || undefined}>
+              <span className="vecino__imagen">
+                <img src={fila.ejemplo.miniatura} alt="" width={48} height={48} />
+                <span className="clase__letra vecino__letra" aria-hidden="true">
+                  {fila.clase.letra}
+                </span>
               </span>
-            </span>
-            <span className="vecino__texto">
-              <span className="solo-lector">Vecino {i + 1}: </span>
-              <span className="vecino__clase">{nombreDe(fila.clase)}</span>
-              <span className="vecino__distancia mono">
-                <span aria-hidden="true">d = </span>
-                <span className="solo-lector">distancia </span>
-                {dec(Math.max(0, v.distancia))}
+              <span className="vecino__texto">
+                <span className="solo-lector">Vecino {i + 1}: </span>
+                <span className="vecino__clase">{nombreDe(fila.clase)}</span>
+                <span className="vecino__distancia mono">
+                  <span aria-hidden="true">d = </span>
+                  <span className="solo-lector">distancia </span>
+                  {dec(Math.max(0, v.distancia))}
+                </span>
               </span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+            </li>
+          );
+        })}
+      </ol>
     </>
   );
 }

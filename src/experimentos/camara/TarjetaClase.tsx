@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 export const MAX_EJEMPLOS = 30;
 /** Una pulsación más corta que esto no es «mantener»: lanza una ráfaga */
@@ -145,15 +145,7 @@ export function TarjetaClase({ clase, ensenando, disponible, puedeBorrar, alReno
             : "ejemplos. Unos 5 por segundo mientras mantienes pulsado (o la barra espaciadora). Un toque corto captura unos 2 segundos."}
       </p>
 
-      {n > 0 && (
-        <ul className="clase__miniaturas" aria-label={`${n} ejemplos de ${nombre}`}>
-          {clase.ejemplos.map((e) => (
-            <li key={e.id}>
-              <img src={e.miniatura} alt="" width={48} height={48} />
-            </li>
-          ))}
-        </ul>
-      )}
+      {n > 0 && <Miniaturas ejemplos={clase.ejemplos} etiqueta={`${n} ejemplos de ${nombre}`} />}
 
       {puedeBorrar && (
         <button className="boton boton--secundario boton--compacto clase__borrar" type="button" onClick={alBorrar}>
@@ -161,5 +153,48 @@ export function TarjetaClase({ clase, ensenando, disponible, puedeBorrar, alReno
         </button>
       )}
     </li>
+  );
+}
+
+const LADO_MINI = 48;
+const FILAS_MINI = 2;
+
+/**
+ * Las miniaturas, en dos filas como mucho: así «Mantén pulsado» y «Borrar»
+ * no se alejan con 30 ejemplos. Si no caben, se ven las más recientes y una
+ * casilla «+N más».
+ */
+function Miniaturas({ ejemplos, etiqueta }: { ejemplos: Ejemplo[]; etiqueta: string }) {
+  const lista = useRef<HTMLUListElement>(null);
+  const [columnas, setColumnas] = useState(0);
+  useEffect(() => {
+    const el = lista.current;
+    if (!el) return;
+    const medir = () => {
+      const hueco = parseFloat(getComputedStyle(el).columnGap) || 0;
+      setColumnas(Math.max(1, Math.floor((el.clientWidth + hueco) / (LADO_MINI + hueco))));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const caben = columnas ? columnas * FILAS_MINI : ejemplos.length;
+  const ocultas = ejemplos.length > caben ? ejemplos.length - (caben - 1) : 0;
+  const vistas = ocultas ? ejemplos.slice(ocultas) : ejemplos;
+  return (
+    <ul className="clase__miniaturas" ref={lista} aria-label={etiqueta}>
+      {ocultas > 0 && (
+        <li className="clase__mas" aria-hidden="true">
+          <span>+{ocultas}</span>
+          <span>más</span>
+        </li>
+      )}
+      {vistas.map((e) => (
+        <li key={e.id}>
+          <img src={e.miniatura} alt="" width={LADO_MINI} height={LADO_MINI} />
+        </li>
+      ))}
+    </ul>
   );
 }

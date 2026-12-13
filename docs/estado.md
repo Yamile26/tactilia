@@ -117,11 +117,19 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - **Empates:** gana la clase del vecino más cercano. En `predictClass()` gana la clase creada antes. Con empate, se avisa: «Con k impar hay menos empates».
 - **Texto** (3 frases): «te pareces a tus vecinos más cercanos», en un plegable «¿Qué es k-NN?» al final.
 - **Disposición** (la cámara y la predicción siempre a la vista):
-  - **Pantalla ancha (≥ 768 px):** dos columnas. A la izquierda, fija, la cámara con la ganadora encima (esquina inferior, fondo opaco) y debajo los votos. A la derecha «Enséñale», k y «Quién votó»: al desplazar solo se mueve esa columna. El video se achica para que la columna fija quepa entera.
-  - **Móvil (< 768 px):** una columna, con la cámara fija arriba al 36 % del alto, la ganadora sobre el video y los votos en una fila con la letra de cada clase.
+  - **Pantalla ancha (≥ 768 px):** dos columnas que empiezan a la misma altura.
+    - **Izquierda, fija:** la cámara con la ganadora encima (esquina inferior, fondo opaco), «Lo que cree que es», la ganadora con ✓ y las barras de votos, «Cambiar cámara» y los avisos (lentitud, WebGL, errores). El video se achica para que la columna quepa; si aun así no cabe, se desplaza ella sola, nunca se corta.
+    - **Derecha, la que se desplaza:** «Enséñale» (clases, «Añadir clase», «Borrar todo»), «Quién votó» (k y vecinos), «Siguiente: probar con un ejemplo difícil» y, al final, el plegable «¿Qué es k-NN?».
+  - **Móvil (< 768 px):** una columna. La cámara queda fija arriba (36 % del alto) con la ganadora encima y las barras debajo; siguen «Cambiar cámara» y los avisos, «Enséñale», «Quién votó» y «Siguiente».
     - Solo es fija si la pantalla mide 560 px de alto o más. Con el teclado en pantalla (al editar un nombre) deja de ser fija, para que el campo no quede tapado.
     - Lo enfocado queda por debajo de la franja (`scroll-margin-top` con su alto real).
-  - **Verificado** a 360, 414, 768, 1024 y 1440 px, con 0, 1 y 3 clases y «Quién votó» lleno (k = 10, nombre largo): sin desborde horizontal, texto cortado, solapes ni objetivos de menos de 44 px. Con cada «Enseñar», nombre, k y el plegable enfocados, la cámara se ve y el control no queda tapado. Con teclado simulado (55 % del alto) en 360 y 414, el campo se ve entero.
+  - **Miniaturas:** dos filas como mucho. Se ven las más recientes y una casilla «+N más» con las que no caben, así «Mantén pulsado» y «Borrar» no se alejan con 30 ejemplos.
+  - **«Quién votó» con k > 4:** filas bajas con miniatura, letra, nombre y distancia en una línea; una columna en el móvil y dos donde quepan (≥ 2 × 15rem).
+  - **Verificado** a 360, 414, 768, 1024 y 1440 px (y 1280×650), con 0, 1 y 3 clases, una clase en 30/30, k = 10, un nombre largo y dos cámaras («Cambiar cámara» visible). Los 18 casos dan 0 problemas:
+    - sin desborde horizontal, texto cortado, elementos tapados (comprobado con `elementFromPoint`), nada de la columna izquierda invadiendo la derecha, ni objetivos de menos de 44 px;
+    - columnas a la misma altura (±2 px) y miniaturas en 2 filas como mucho;
+    - con cada «Enseñar», «Borrar», nombre, k, −/+, «Siguiente» y el plegable enfocados, la cámara se ve y el control no queda tapado;
+    - con teclado simulado (55 % del alto) en 360 y 414, el campo se ve entero.
 - **Cierre:** el botón «Siguiente: probar con un ejemplo difícil» despliega un reto. Propone mostrar algo entre las dos primeras clases, con sus nombres, y comparar k = 1 con k = 10.
 - **Ciclo de vida:**
   - **Al ocultar la pestaña:** se apaga la cámara y se liberan el modelo y el clasificador (quedan 0 tensores y 0 bytes, medido).
@@ -142,7 +150,7 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - El foco va al título del laboratorio.
   - La ganadora se anuncia solo cuando cambia y se mantiene 1,5 s.
   - El efecto de k se anuncia: «k = 5: gana Mano con 4 de 5 votos».
-  - Contraste: 52 de 52.
+  - Contraste: 54 de 54.
 - **Revisión de accesibilidad y errores** (agente B, una ronda): 9 hallazgos, todos corregidos (`docs/review-knn.md`).
   - Borrar una clase con la predicción en marcha ya no rompe el bucle.
   - El efecto de k ahora sí se anuncia.

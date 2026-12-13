@@ -136,6 +136,8 @@ revisar("Ganador de los votos sobre fondo", col("texto"), col("fondo"), TEXTO, "
 revisar("Votos en la etiqueta sobre el video", col("texto-suave"), col("fondo"), TEXTO, "texto-suave", "fondo")
 revisar("Nota (lento, WebGL, reintento) en panel", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
 revisar("«¿Qué es k-NN?» plegable", col("texto"), col("superficie"), TEXTO, "texto", "superficie")
+revisar("«+N más» de las miniaturas", col("texto-suave"), col("superficie-2"), TEXTO, "texto-suave", "superficie-2")
+revisar("Borde de «+N más»", col("texto-suave"), col("superficie"), NO_TEXTO, "texto-suave", "superficie")
 
 # Fondo animado. Cota del peor caso: el lienzo pinta su color (trazo o luz)
 # a alfa 1 (cubre núcleo del punto de luz, halo y cualquier apilado de

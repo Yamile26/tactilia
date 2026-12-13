@@ -39,7 +39,7 @@
 }
 
 /* Avisos sobre el fondo animado: en un panel opaco, no sobre el lienzo */
-.knn__controles-columna > .knn__nota,
+.knn__estado > .knn__nota,
 .knn__avisos .knn__nota {
   padding: var(--e-3) var(--e-4);
   border: 1px solid var(--c-borde);
@@ -47,9 +47,15 @@
   background: var(--c-superficie);
 }
 
-.knn__avisos {
+.knn__avisos,
+.knn__estado {
   display: grid;
-  gap: var(--e-2);
+  gap: var(--e-3);
+  min-width: 0;
+}
+
+.knn__estado:empty {
+  display: none;
 }
 
 .knn__avisos:empty {
@@ -290,9 +296,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Dos filas como mucho (TarjetaClase cuenta cuántas caben) */
 .clase__miniaturas {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 48px);
   gap: var(--e-1);
   padding: 0;
   margin: 0;
@@ -380,6 +387,60 @@
   font-size: var(--t-0);
 }
 
+/* «+N más»: los ejemplos más antiguos que no caben en las dos filas */
+.clase__mas {
+  display: grid;
+  place-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-celda);
+  border: 1px dashed var(--c-texto-suave);
+  background: var(--c-superficie-2);
+  color: var(--c-texto);
+  font: 700 0.8125rem / 1.15 var(--f-mono);
+  text-align: center;
+}
+
+.clase__mas span + span {
+  font-weight: 400;
+  color: var(--c-texto-suave);
+}
+
+/* k alto: filas bajas (miniatura, nombre y distancia en una línea), en
+   cuadrícula: una columna en el móvil y dos donde quepan. La letra y la
+   distancia siguen a 14 px; el nombre pasa de línea, no se corta. */
+.vecinos[data-compacto] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--e-1) var(--e-2);
+}
+
+.vecinos[data-compacto] .vecino {
+  gap: var(--e-3);
+  padding: var(--e-1) var(--e-3) var(--e-1) var(--e-1);
+}
+
+.vecinos[data-compacto] .vecino__imagen img {
+  width: 32px;
+  height: 32px;
+}
+
+.vecinos[data-compacto] .vecino__letra {
+  width: 20px;
+  height: 20px;
+  font-size: 0.75rem;
+}
+
+.vecinos[data-compacto] .vecino__texto {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--e-3);
+}
+
+.vecinos[data-compacto] .vecino__distancia {
+  white-space: nowrap;
+}
+
 .vecino__clase {
   font-family: var(--f-mono);
   font-weight: 700;
@@ -455,6 +516,11 @@
 
 /* ---------- Móvil (< 768 px): una columna, cámara fija arriba ---------- */
 @media (max-width: 767.98px) {
+  /* Sin caja propia: la franja fija se pega a todo el laboratorio, no solo a esta columna */
+  .knn__izquierda {
+    display: contents;
+  }
+
   .knn__vista {
     /* La cámara ocupa ~36 % del alto: se ve siempre, y queda sitio para los botones */
     --lado-visor: 36svh;
@@ -517,22 +583,36 @@
 
   .knn__lab {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    align-items: start;
+    align-items: start; /* las dos columnas empiezan a la misma altura */
     gap: var(--e-6);
   }
 
   /* La columna de la cámara se queda quieta: al desplazar solo se mueve la de
-     los controles. Cabe entera en la pantalla: el video se achica si hace falta. */
-  .knn__vista {
-    /* Cabe entera desde el principio de la página: título (~150 px), barras
-       de 3 clases y ganadora (~260 px) y márgenes */
-    --lado-visor: clamp(200px, calc(100svh - 460px), 560px);
+     los controles. Cabe en la pantalla (el video se achica si hace falta); si
+     además hay avisos y no caben, se desplaza ella sola, nunca se corta. */
+  .knn__izquierda {
     position: sticky;
     top: var(--e-5);
+    z-index: 2;
+    display: grid;
+    gap: var(--e-4);
     max-height: calc(100svh - 2 * var(--e-5));
-    margin: 0;
-    padding: var(--e-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* el anillo de foco (3 px + 2 px de separación) no se recorta en el borde */
+    padding: 6px;
+    margin: -6px;
+    background: var(--c-fondo);
     border-radius: var(--r-panel);
+  }
+
+  .knn__vista {
+    /* Título de la página (~150 px), votos de 3 clases y ganadora (~260 px),
+       «Cambiar cámara» (~60 px) y márgenes */
+    --lado-visor: clamp(200px, calc(100svh - 520px), 560px);
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
     justify-items: stretch;
   }
 

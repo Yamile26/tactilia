@@ -529,120 +529,127 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
 
   return (
     <div className="knn__lab" hidden={!visible} ref={lab} data-teclado={teclado || undefined}>
-      <div className="knn__vista" ref={vista}>
-        <h2 className="solo-lector" tabIndex={-1} ref={tituloLab}>
-          Tu cámara y lo que cree que ve
-        </h2>
-        <div className="visor knn__visor" data-espejo={frontal || undefined}>
-          <video ref={video} muted playsInline aria-hidden="true" tabIndex={-1} />
-          {!camaraActiva && (
-            <span className="knn__visor-estado velo">{camara.estado === "pidiendo" ? "Encendiendo…" : "Cámara apagada"}</span>
-          )}
-          {/* La ganadora sobre el video, para verla sin apartar la vista (el lector la oye en el veredicto) */}
-          {votacion && ganadoraClase && (
-            <span className="knn__etiqueta" aria-hidden="true">
-              <span className="clase__letra">{ganadoraClase.letra}</span>
-              <span className="knn__etiqueta-nombre">{nombreDe(ganadoraClase)}</span>
-              <span className="knn__etiqueta-votos mono">
-                {votacion.votos[ganadoraClase.id]}/{votacion.k}
+      {/* Columna izquierda (fija en pantalla ancha): cámara, predicción, cambiar cámara y avisos */}
+      <div className="knn__izquierda">
+        <div className="knn__vista" ref={vista}>
+          <h2 className="solo-lector" tabIndex={-1} ref={tituloLab}>
+            Tu cámara y lo que cree que ve
+          </h2>
+          <div className="visor knn__visor" data-espejo={frontal || undefined}>
+            <video ref={video} muted playsInline aria-hidden="true" tabIndex={-1} />
+            {!camaraActiva && (
+              <span className="knn__visor-estado velo">{camara.estado === "pidiendo" ? "Encendiendo…" : "Cámara apagada"}</span>
+            )}
+            {/* La ganadora sobre el video, para verla sin apartar la vista (el lector la oye en el veredicto) */}
+            {votacion && ganadoraClase && (
+              <span className="knn__etiqueta" aria-hidden="true">
+                <span className="clase__letra">{ganadoraClase.letra}</span>
+                <span className="knn__etiqueta-nombre">{nombreDe(ganadoraClase)}</span>
+                <span className="knn__etiqueta-votos mono">
+                  {votacion.votos[ganadoraClase.id]}/{votacion.k}
+                </span>
               </span>
-            </span>
-          )}
+            )}
+          </div>
+          <div className="knn__resultado">
+            {votacion ? (
+              <Veredicto votacion={votacion} clases={clases} />
+            ) : (
+              <p className="knn__pista">
+                {preparando
+                  ? "Preparando el modelo…"
+                  : conEjemplos < 2
+                    ? "Enseña al menos dos clases para que empiece a adivinar."
+                    : "Mirando…"}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="knn__resultado">
-          {votacion ? (
-            <Veredicto votacion={votacion} clases={clases} />
-          ) : (
-            <p className="knn__pista">
-              {preparando
-                ? "Preparando el modelo…"
-                : conEjemplos < 2
-                  ? "Enseña al menos dos clases para que empiece a adivinar."
-                  : "Mirando…"}
-            </p>
+
+        <div className="knn__estado">
+          {camara.variasCamaras && (
+            <div className="knn__controles">
+              <button
+                className="boton boton--secundario boton--compacto"
+                type="button"
+                disabled={camara.estado === "pidiendo"}
+                onClick={() => void camara.cambiar()}
+              >
+                Cambiar cámara
+              </button>
+            </div>
           )}
+          {visible && (errorCamara || errorModelo) && (
+            <div className="knn__error">
+              {errorCamara && <AvisoCamara error={errorCamara} />}
+              {errorModelo && (
+                <div className="aviso" role="alert">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v6M12 16.5v.5" />
+                  </svg>
+                  <p>
+                    <strong>{TEXTO_FALLO[errorModelo][0]}</strong>
+                    <br />
+                    <span>{TEXTO_FALLO[errorModelo][1]}</span>
+                  </p>
+                </div>
+              )}
+              <div className="knn__controles">
+                {errorCamara && (
+                  <button
+                    className="boton boton--compacto"
+                    type="button"
+                    onClick={() => {
+                      tituloLab.current?.focus(); // el botón desaparece: el foco no cae al <body>
+                      alReintentarCamara();
+                    }}
+                  >
+                    Activar la cámara de nuevo
+                  </button>
+                )}
+                {errorModelo && (
+                  <button
+                    className="boton boton--compacto"
+                    type="button"
+                    onClick={() => {
+                      tituloLab.current?.focus();
+                      setFallo(null);
+                      setReintentando(false);
+                      motor.reintentar();
+                    }}
+                  >
+                    Reiniciar el modelo
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Avisos que no son errores: el lector los oye al aparecer */}
+          <div className="knn__avisos" role="status">
+            {reintentando && !errorModelo && (
+              <p className="knn__nota">El modelo está tardando más de lo normal. Lo intentamos de nuevo…</p>
+            )}
+            {motor.backend && motor.backend !== "webgl" && (
+              <p className="knn__nota">
+                Tu navegador no ofrece aceleración gráfica (WebGL): el modelo funciona, pero adivina más despacio.
+                <br />
+                Actívala en Ajustes del navegador &gt; Sistema &gt; Usar aceleración de hardware.
+              </p>
+            )}
+          </div>
+          {/* Fuera de la región viva: la cadencia puede variar y no debe anunciarse a cada rato */}
+          {cadenciaLenta !== null && (
+            <p className="knn__nota">Tu dispositivo va más lento: la predicción se actualiza {textoCadencia(cadenciaLenta)}.</p>
+          )}
+
+
         </div>
       </div>
 
+      {/* Columna derecha: enseñar, votación y siguiente paso */}
       <div className="knn__controles-columna">
-        {visible && (errorCamara || errorModelo) && (
-          <div className="knn__error">
-            {errorCamara && <AvisoCamara error={errorCamara} />}
-            {errorModelo && (
-              <div className="aviso" role="alert">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v6M12 16.5v.5" />
-                </svg>
-                <p>
-                  <strong>{TEXTO_FALLO[errorModelo][0]}</strong>
-                  <br />
-                  <span>{TEXTO_FALLO[errorModelo][1]}</span>
-                </p>
-              </div>
-            )}
-            <div className="knn__controles">
-              {errorCamara && (
-                <button
-                  className="boton boton--compacto"
-                  type="button"
-                  onClick={() => {
-                    tituloLab.current?.focus(); // el botón desaparece: el foco no cae al <body>
-                    alReintentarCamara();
-                  }}
-                >
-                  Activar la cámara de nuevo
-                </button>
-              )}
-              {errorModelo && (
-                <button
-                  className="boton boton--compacto"
-                  type="button"
-                  onClick={() => {
-                    tituloLab.current?.focus();
-                    setFallo(null);
-                    setReintentando(false);
-                    motor.reintentar();
-                  }}
-                >
-                  Reiniciar el modelo
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Avisos que no son errores: el lector los oye al aparecer */}
-        <div className="knn__avisos" role="status">
-          {reintentando && !errorModelo && (
-            <p className="knn__nota">El modelo está tardando más de lo normal. Lo intentamos de nuevo…</p>
-          )}
-          {motor.backend && motor.backend !== "webgl" && (
-            <p className="knn__nota">
-              Tu navegador no ofrece aceleración gráfica (WebGL): el modelo funciona, pero adivina más despacio.
-              <br />
-              Actívala en Ajustes del navegador &gt; Sistema &gt; Usar aceleración de hardware.
-            </p>
-          )}
-        </div>
-        {/* Fuera de la región viva: la cadencia puede variar y no debe anunciarse a cada rato */}
-        {cadenciaLenta !== null && (
-          <p className="knn__nota">Tu dispositivo va más lento: la predicción se actualiza {textoCadencia(cadenciaLenta)}.</p>
-        )}
-
-        {camara.variasCamaras && (
-          <div className="knn__controles">
-            <button
-              className="boton boton--secundario boton--compacto"
-              type="button"
-              disabled={camara.estado === "pidiendo"}
-              onClick={() => void camara.cambiar()}
-            >
-              Cambiar cámara
-            </button>
-          </div>
-        )}
-
         <section className="knn__clases" aria-labelledby="titulo-clases">
           <h2 id="titulo-clases" className="velo">
             Enséñale
@@ -713,15 +720,6 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
           )}
         </section>
 
-        <details className="panel knn__que-es">
-          <summary>¿Qué es k-NN?</summary>
-          <p>
-            k-NN es la idea de «te pareces a tus vecinos más cercanos». MobileNet convierte cada imagen en una lista de 256
-            números, y el cuadro de ahora se compara con los ejemplos que le enseñaste. Los k más parecidos votan y gana la
-            clase con más votos.
-          </p>
-        </details>
-
         <section className="panel siguiente" aria-labelledby="titulo-reto">
           <h2 id="titulo-reto" className="solo-lector">
             Y después
@@ -746,6 +744,15 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
             <p>Mira cómo se reparten los votos y cambia k: con k = 1 decide un solo vecino; con k = 10, la mayoría.</p>
           </div>
         </section>
+
+        <details className="panel knn__que-es">
+          <summary>¿Qué es k-NN?</summary>
+          <p>
+            k-NN es la idea de «te pareces a tus vecinos más cercanos». MobileNet convierte cada imagen en una lista de 256
+            números, y el cuadro de ahora se compara con los ejemplos que le enseñaste. Los k más parecidos votan y gana la
+            clase con más votos.
+          </p>
+        </details>
       </div>
     </div>
   );
