@@ -6,6 +6,7 @@ import { useAnunciar } from "../../componentes/Anunciador";
 import { TextoDecodificado } from "../../componentes/TextoDecodificado";
 import { useFondoSutil } from "../../fondo/useFondoSutil";
 import { useEnfocarAlEntrar } from "../../pantallas/useEnfocarAlEntrar";
+import { BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
 import { track } from "../../servicios/analytics";
 import type { Clasificador } from "./motor";
 import { PantallaCarga } from "./PantallaCarga";
@@ -27,8 +28,25 @@ const MIN_EJEMPLOS_COMPLETADO = 5;
 const claseNueva = (id: number, letra: string): Clase => ({ id: `c${id}`, letra, nombre: `Clase ${letra}`, ejemplos: [] });
 
 /** Módulo «¿Qué ve la cámara?»: MobileNet + k-NN con lo que tú le enseñes */
+const INTRO: ContenidoIntro = {
+  aprender: (
+    <>
+      Cómo una IA reconoce cosas comparándolas con ejemplos que tú le das. Se llama <span className="sin-corte">k-NN</span>: «te
+      pareces a tus vecinos más cercanos».
+    </>
+  ),
+  pasos: [
+    { icono: "camara", texto: "Activa la cámara." },
+    { icono: "etiqueta", texto: "Nombra dos grupos (clases), como «mano abierta» y «puño»." },
+    { icono: "toque", texto: "Mantén pulsado el botón de cada clase: de 10 a 15 ejemplos, moviéndote un poco." },
+    { icono: "mano", texto: "Muéstrale tu mano y mira qué adivina. Cambia k (cuántos vecinos votan) y mira quién votó." },
+  ],
+  meta: "Que acierte aunque cambies de posición o de fondo. Con una sola postura se confunde: varía los ejemplos.",
+};
+
 export default function ModuloCamara() {
   const titulo = useEnfocarAlEntrar<HTMLHeadingElement>();
+  const intro = useIntroduccion("knn");
   const video = useRef<HTMLVideoElement>(null);
   const camara = useCamara(video);
   const motor = useModelo();
@@ -66,33 +84,47 @@ export default function ModuloCamara() {
           <h1 className="velo" id="titulo-modulo" tabIndex={-1} ref={titulo}>
             <TextoDecodificado>¿Qué ve la cámara?</TextoDecodificado>
           </h1>
+          <BotonInstrucciones abierta={intro.abierta} alAbrir={intro.abrir} />
         </div>
 
-        {fase === "carga" && <PantallaCarga progreso={motor.progreso} error={motor.error} alReintentar={motor.reintentar} />}
-
-        {fase === "permiso" && (
-          <PantallaPermiso
-            privacidad="La imagen se procesa aquí, en tu dispositivo. Ni las fotos ni lo que el modelo aprende salen de él ni se guardan en ningún servidor; al salir, se borra."
-            error={error}
-            pidiendo={camara.estado === "pidiendo"}
-            alActivar={() => void activarCamara()}
-          >
-            <p>
-              Le vas a enseñar a la cámara a reconocer lo que tú quieras: tu mano, una taza, una cara seria. Después
-              adivina qué le muestras.
-            </p>
-          </PantallaPermiso>
+        {intro.abierta && (
+          <Introduccion
+            modulo="knn"
+            titulo="¿Qué ve la cámara?"
+            contenido={INTRO}
+            reabierta={intro.reabierta}
+            alCerrar={intro.cerrar}
+          />
         )}
 
-        {/* El video vive siempre: useCamara lo necesita al pedir el permiso. Nunca sale del dispositivo. */}
-        <Laboratorio
-          visible={fase === "lab"}
-          video={video}
-          camara={camara}
-          motor={motor}
-          inicio={inicio.current}
-          alReintentarCamara={() => void activarCamara()}
-        />
+        <div className="modulo__contenido" data-tras-intro={intro.abierta || undefined}>
+
+          {fase === "carga" && <PantallaCarga progreso={motor.progreso} error={motor.error} alReintentar={motor.reintentar} />}
+
+          {fase === "permiso" && (
+            <PantallaPermiso
+              privacidad="La imagen se procesa aquí, en tu dispositivo. Ni las fotos ni lo que el modelo aprende salen de él ni se guardan en ningún servidor; al salir, se borra."
+              error={error}
+              pidiendo={camara.estado === "pidiendo"}
+              alActivar={() => void activarCamara()}
+            >
+              <p>
+                Le vas a enseñar a la cámara a reconocer lo que tú quieras: tu mano, una taza, una cara seria. Después
+                adivina qué le muestras.
+              </p>
+            </PantallaPermiso>
+          )}
+
+          {/* El video vive siempre: useCamara lo necesita al pedir el permiso. Nunca sale del dispositivo. */}
+          <Laboratorio
+            visible={fase === "lab"}
+            video={video}
+            camara={camara}
+            motor={motor}
+            inicio={inicio.current}
+            alReintentarCamara={() => void activarCamara()}
+          />
+        </div>
       </section>
     </main>
   );

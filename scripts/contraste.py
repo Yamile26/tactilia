@@ -139,6 +139,12 @@ revisar("«¿Qué es k-NN?» plegable", col("texto"), col("superficie"), TEXTO, 
 revisar("«+N más» de las miniaturas", col("texto-suave"), col("superficie-2"), TEXTO, "texto-suave", "superficie-2")
 revisar("Borde de «+N más»", col("texto-suave"), col("superficie"), NO_TEXTO, "texto-suave", "superficie")
 
+# Introducción de los módulos
+revisar("Intro: texto de los bloques y pasos", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
+revisar("Intro: número de paso (fondo sobre texto)", col("fondo"), col("texto"), TEXTO, "fondo", "texto")
+revisar("Intro: iconos de los pasos", col("texto"), col("superficie"), NO_TEXTO, "texto", "superficie")
+revisar("Intro: «Tu meta» y su borde", col("texto"), col("superficie"), TEXTO, "texto", "superficie")
+
 # Fondo animado. Cota del peor caso: el lienzo pinta su color (trazo o luz)
 # a alfa 1 (cubre núcleo del punto de luz, halo y cualquier apilado de
 # trazos), y el texto lleva detrás un velo del color de fondo con opacidad

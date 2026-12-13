@@ -42,6 +42,8 @@ const nav = await chromium.launch({
 /** Abre el módulo con un backend y, si se pide, un script que sabotea cuadros */
 async function abrir(backend, sabotaje) {
   const ctx = await nav.newContext({ viewport: { width: 414, height: 896 }, permissions: ["camera"], serviceWorkers: "block" });
+  // La introducción ya se vio (tiene su propia prueba: intro.mjs)
+  await ctx.addInitScript(() => localStorage.setItem("tactilia-intro-vista-knn", "1"));
   if (sabotaje) await ctx.addInitScript(sabotaje);
   const pag = await ctx.newPage();
   const errores = [];

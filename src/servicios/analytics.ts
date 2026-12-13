@@ -39,6 +39,12 @@ export interface EventosTactilIA {
   examples_added: { total: number };
   /** k-NN: se cambió k (se envía tras 0,6 s sin cambios) */
   k_changed: { value: number };
+  /** Se mostró la introducción de un módulo (sola la primera vez, o al reabrirla) */
+  intro_viewed: { module: IdModuloAnalytics };
+  /** Se cerró la introducción con «Entendido, empezar» o Escape (seconds: tiempo abierta) */
+  intro_dismissed: { module: IdModuloAnalytics; seconds: number };
+  /** Se reabrió con «Ver instrucciones» */
+  intro_reopened: { module: IdModuloAnalytics };
 }
 
 export type IdModuloAnalytics = "convolution" | "knn";

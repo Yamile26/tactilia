@@ -34,6 +34,17 @@
   - Service worker con precaché de 1.021 KB (incluye Auth y Firestore). TensorFlow.js y los pesos de MobileNet no entran: se guardan en caché la primera vez que se usan (ver «¿Qué ve la cámara?»).
   - Funciona sin conexión.
 
+### Introducción de cada módulo (`src/componentes/Introduccion.tsx`)
+Usuarios reales no entendían qué se esperaba de cada experimento.
+- Tres bloques: «Qué vas a aprender», «Cómo se juega» (4 pasos numerados con iconos) y «Tu meta». Unas 92–94 palabras: unos 37–38 s de lectura a 150 palabras por minuto. Sin jerga sin explicar: «píxel», «clases» y «k» llevan su explicación entre paréntesis.
+- **Móvil (< 768 px):** tarjeta que ocupa la pantalla; el módulo queda oculto debajo. **Pantalla ancha:** panel arriba (tres columnas; dos entre 768 y 1023 px) con el módulo visible debajo.
+- Se abre sola solo la primera vez (`localStorage`, clave `tactilia-intro-vista-<módulo>`, con try/catch). Sin localStorage, se muestra en cada visita.
+- «Entendido, empezar» (botón principal, ≥ 44 px) recibe el foco al abrir, sin desplazar la página: la lectura empieza arriba. También cierra con Escape. Al cerrar, el foco va al título del módulo (primera vez) o vuelve a «Ver instrucciones».
+- **«Ver instrucciones»**, en la barra del módulo, siempre presente (también en la carga y en el laboratorio): la reabre. Si no cabe junto al título, baja a una segunda línea.
+- Entrada con un desplazamiento corto; con movimiento reducido no hay animación.
+- Eventos (solo con consentimiento): `intro_viewed`, `intro_dismissed(seconds)` e `intro_reopened`.
+- **Verificado** (`tests/e2e/intro.mjs`) en los dos módulos a 360, 414, 768, 1024 y 1440 px: sin desborde ni cortes, objetivos ≥ 44 px, foco al abrir, cierre, recordada al volver, reabrir, Escape y sin localStorage (se muestra otra vez, sin errores).
+
 ### Módulo «Filtros en vivo» (convolución), en `src/experimentos/filtros/`
 - **Carga diferida:** se carga solo al entrar (unos 7 KB comprimidos).
 - **Pantalla previa** (`src/camara/PantallaPermiso.tsx`, compartida):
@@ -150,7 +161,7 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - El foco va al título del laboratorio.
   - La ganadora se anuncia solo cuando cambia y se mantiene 1,5 s.
   - El efecto de k se anuncia: «k = 5: gana Mano con 4 de 5 votos».
-  - Contraste: 54 de 54.
+  - Contraste: 58 de 58 (con la introducción).
 - **Revisión de accesibilidad y errores** (agente B, una ronda): 9 hallazgos, todos corregidos (`docs/review-knn.md`).
   - Borrar una clase con la predicción en marcha ya no rompe el bucle.
   - El efecto de k ahora sí se anuncia.
@@ -312,6 +323,6 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
   - `?backend=wasm` o `?backend=cpu`, en «¿Qué ve la cámara?»: fuerza el backend.
 - `npm run build` incluye la comprobación de tipos con `tsc`.
 - `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN), con `node --test`.
-- `npm run test:e2e` (tras `npm run build`): k-NN de punta a punta en WebGL, wasm y cpu con la cámara falsa de Chromium. `npm run test:e2e -- wasm` prueba uno solo. Si no encuentra Chromium: `CHROMIUM=/ruta`.
+- `npm run test:e2e` (tras `npm run build`): la introducción de los módulos (`tests/e2e/intro.mjs`) y k-NN de punta a punta en WebGL, wasm y cpu con la cámara falsa de Chromium. `npm run test:e2e -- wasm` prueba uno solo. Si no encuentra Chromium: `CHROMIUM=/ruta`.
 - Para publicar las reglas: `npx firebase-tools deploy --only firestore:rules`.
 - Para regenerar los pesos de MobileNet: `python3 scripts/preparar-modelo.py`.

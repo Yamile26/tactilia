@@ -1,0 +1,150 @@
+/* Introducción de cada módulo (dirección C). Panel opaco: se lee sobre el
+   fondo animado. Números de paso en la mono; el azul faro, solo en el botón. */
+
+.intro {
+  gap: var(--e-5);
+  animation: intro-entra var(--m-medio) var(--m-salida);
+}
+
+@keyframes intro-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.intro__bloques {
+  display: grid;
+  gap: var(--e-5);
+}
+
+.intro__bloque {
+  display: grid;
+  gap: var(--e-3);
+  align-content: start;
+  align-self: start; /* el borde de «Tu meta» mide lo que su texto */
+}
+
+.sin-corte {
+  white-space: nowrap;
+}
+
+.intro__titulo {
+  font-size: var(--t-2);
+}
+
+.intro p {
+  color: var(--c-texto-suave);
+}
+
+.intro__pasos {
+  display: grid;
+  gap: var(--e-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.intro__paso {
+  display: grid;
+  grid-template-columns: 28px 28px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--e-3);
+  color: var(--c-texto-suave);
+}
+
+/* Número: como la letra de las clases (texto de fondo sobre claro) */
+.intro__numero {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-celda);
+  background: var(--c-texto);
+  color: var(--c-fondo);
+  font-weight: 700;
+}
+
+.intro__icono {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  color: var(--c-texto);
+}
+
+.intro__icono svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.intro__paso > span:last-child {
+  padding-top: 2px; /* alinea la primera línea con el número */
+}
+
+/* La meta, destacada: borde claro a la izquierda y texto pleno */
+.intro__bloque--meta {
+  padding-left: var(--e-4);
+  border-left: 3px solid var(--c-texto);
+}
+
+.intro__bloque--meta p {
+  color: var(--c-texto);
+}
+
+.intro__acciones {
+  display: flex;
+}
+
+/* Botón «Ver instrucciones» de la barra del módulo: a la derecha; si no
+   cabe junto al título, baja a una segunda línea (no se recorta) */
+.barra-modulo:has(.boton-instrucciones) {
+  flex-wrap: wrap;
+  row-gap: var(--e-3);
+}
+
+.barra-modulo .boton-instrucciones {
+  margin-left: auto;
+  flex: none;
+}
+
+/* ---------- Móvil: ocupa la pantalla, el módulo espera debajo ---------- */
+@media (max-width: 767.98px) {
+  /* Alto de la pantalla menos la barra del módulo (44 px) y los márgenes de la página */
+  .intro {
+    min-height: calc(100svh - 44px - 3 * var(--e-6)); /* aprox.: si la barra ocupa dos líneas, se desplaza un poco */
+    align-content: space-between;
+  }
+
+  .intro__acciones .boton {
+    flex: 1;
+  }
+
+  .modulo__contenido[data-tras-intro] {
+    display: none;
+  }
+}
+
+/* ---------- Pantalla ancha: panel arriba, tres columnas ---------- */
+@media (min-width: 768px) {
+  .intro__bloques {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
+    gap: var(--e-6);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  /* Dos columnas: aprender y meta a la izquierda, los pasos a la derecha */
+  .intro__bloques {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .intro__bloque:nth-child(2) {
+    grid-row: span 2;
+    grid-column: 2;
+  }
+}

@@ -114,3 +114,9 @@
 .modulo > p {
   justify-self: start;
 }
+
+/* Contenido del módulo bajo la barra: sin caja propia (sigue la rejilla de
+   .modulo). En el móvil se oculta mientras la introducción ocupa la pantalla. */
+.modulo__contenido {
+  display: contents;
+}

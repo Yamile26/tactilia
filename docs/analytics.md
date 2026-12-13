@@ -20,6 +20,9 @@
 | `examples_added` | `total`: ejemplos guardados entre todas las clases | k-NN: se suelta «Mantén pulsado para enseñar» (o termina la ráfaga) |
 | `k_changed` | `value`: k, de 1 a 10 | k-NN: se cambia k. Se envía tras 0,6 s sin cambios, no uno por paso del deslizador |
 | `module_completed` | `module`, `seconds` desde que se entró | Una vez por visita. Convolución: editar la cuadrícula y usar un filtro listo. k-NN: dos clases con 5 ejemplos o más y una predicción vista |
+| `intro_viewed` | `module`: `convolution` o `knn` | Se muestra la introducción del módulo: sola la primera vez (o en cada visita sin localStorage) o al reabrirla |
+| `intro_dismissed` | `module`, `seconds` que estuvo abierta | Se cierra con «Entendido, empezar» o Escape |
+| `intro_reopened` | `module` | Se pulsa «Ver instrucciones» (si ya estaba abierta, no cuenta) |
 
 Para añadir un evento, decláralo en la interfaz `EventosTactilIA`, que tipa sus datos.
 

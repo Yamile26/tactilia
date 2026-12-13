@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
 import { AvisoCamara, PantallaPermiso } from "../../camara/PantallaPermiso";
+import { BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
 import { useCamara } from "../../camara/useCamara";
 import { useAnunciar } from "../../componentes/Anunciador";
 import { TextoDecodificado } from "../../componentes/TextoDecodificado";
@@ -24,8 +25,25 @@ declare global {
 type Fuente = "ninguna" | "camara" | "ejemplo";
 
 /** Módulo «Filtros en vivo»: convolución 3×3 sobre la cámara */
+const INTRO: ContenidoIntro = {
+  aprender: (
+    <>
+      Cómo «ve» una computadora: una imagen es una tabla de números. Un filtro de 3×3 mezcla cada punto (píxel) con sus
+      vecinos: resalta bordes, desenfoca o da relieve. Así empieza una IA que reconoce imágenes.
+    </>
+  ),
+  pasos: [
+    { icono: "camara", texto: "Activa la cámara: el video no sale de tu equipo." },
+    { icono: "lista", texto: "Elige un filtro de ejemplo." },
+    { icono: "cuadricula", texto: "Cambia los números de la cuadrícula y mira tu imagen." },
+    { icono: "toque", texto: "Congela la imagen y toca un píxel para ver la cuenta." },
+  ],
+  meta: "Un filtro que resalte solo los bordes de tu cara o de tu mano.",
+};
+
 export default function ModuloFiltros() {
   useFondoSutil();
+  const intro = useIntroduccion("convolution");
   const titulo = useEnfocarAlEntrar<HTMLHeadingElement>();
   const video = useRef<HTMLVideoElement>(null);
   const camara = useCamara(video);
@@ -93,32 +111,45 @@ export default function ModuloFiltros() {
           <h1 className="velo" id="titulo-modulo" tabIndex={-1} ref={titulo}>
             <TextoDecodificado>Filtros en vivo</TextoDecodificado>
           </h1>
+          <BotonInstrucciones abierta={intro.abierta} alAbrir={intro.abrir} />
         </div>
 
-        {enLaboratorio ? (
-          <Laboratorio
-            video={video}
-            fuente={fuente}
-            camara={camara}
-            alUsarCamara={activarCamara}
-            alUsarEjemplo={usarEjemplo}
-            alEditar={alEditar}
-            alPreset={alPreset}
+        {intro.abierta && (
+          <Introduccion
+            modulo="convolution"
+            titulo="Filtros en vivo"
+            contenido={INTRO}
+            reabierta={intro.reabierta}
+            alCerrar={intro.cerrar}
           />
-        ) : (
-          <PantallaPermiso
-            privacidad="El video se procesa aquí, en tu dispositivo. No se graba ni se envía a ningún lado."
-            error={error}
-            pidiendo={pidiendo}
-            alActivar={() => void activarCamara()}
-            alternativa={{ texto: "Probar sin cámara", alUsar: usarEjemplo }}
-          >
-            <p>
-              Vas a ver tu cámara en blanco y negro y, al lado, la misma imagen pasada por un filtro de 9 números que tú
-              controlas.
-            </p>
-          </PantallaPermiso>
         )}
+
+        <div className="modulo__contenido" data-tras-intro={intro.abierta || undefined}>
+          {enLaboratorio ? (
+            <Laboratorio
+              video={video}
+              fuente={fuente}
+              camara={camara}
+              alUsarCamara={activarCamara}
+              alUsarEjemplo={usarEjemplo}
+              alEditar={alEditar}
+              alPreset={alPreset}
+            />
+          ) : (
+            <PantallaPermiso
+              privacidad="El video se procesa aquí, en tu dispositivo. No se graba ni se envía a ningún lado."
+              error={error}
+              pidiendo={pidiendo}
+              alActivar={() => void activarCamara()}
+              alternativa={{ texto: "Probar sin cámara", alUsar: usarEjemplo }}
+            >
+              <p>
+                Vas a ver tu cámara en blanco y negro y, al lado, la misma imagen pasada por un filtro de 9 números que tú
+                controlas.
+              </p>
+            </PantallaPermiso>
+          )}
+        </div>
       </section>
     </main>
   );
