@@ -133,6 +133,9 @@ revisar("Nombre de clase vacío (placeholder)", col("texto-tenue"), col("superfi
 revisar("Borde de vecino de la ganadora", col("texto-suave"), col("superficie"), NO_TEXTO, "texto-suave", "superficie")
 revisar("Clase que se está enseñando (borde luz)", col("luz"), col("superficie"), NO_TEXTO, "luz", "superficie")
 revisar("Ganador de los votos sobre fondo", col("texto"), col("fondo"), TEXTO, "texto", "fondo")
+revisar("Votos en la etiqueta sobre el video", col("texto-suave"), col("fondo"), TEXTO, "texto-suave", "fondo")
+revisar("Nota (lento, WebGL, reintento) en panel", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
+revisar("«¿Qué es k-NN?» plegable", col("texto"), col("superficie"), TEXTO, "texto", "superficie")
 
 # Fondo animado. Cota del peor caso: el lienzo pinta su color (trazo o luz)
 # a alfa 1 (cubre núcleo del punto de luz, halo y cualquier apilado de

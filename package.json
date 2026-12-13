@@ -9,7 +9,9 @@
     "iconos": "node scripts/generar-iconos.mjs",
     "build": "tsc && vite build",
     "typecheck": "tsc",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/unit/*.test.ts",
+    "test:e2e": "node tests/e2e/knn-backends.mjs"
   },
   "devDependencies": {
     "@types/d3": "^7.4.3",
@@ -17,6 +19,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.66.0",
     "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

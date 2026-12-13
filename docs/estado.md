@@ -85,7 +85,7 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - Los pesos se descargan en paralelo con las bibliotecas, con progreso por bytes.
   - **Pantalla de carga:** «Descargando el modelo, una sola vez», con barra (`role="progressbar"`) y fases: modelo, TensorFlow.js y «Preparando el modelo en tu dispositivo».
 - **Backend:** WebGL. Si no hay, wasm: los binarios salen de nuestro dominio y se descargan solo si hace falta (chunk `tf-wasm-*`, 33 KB más 139 KB del `.wasm` con SIMD, con gzip). Como último recurso, cpu.
-  - Sin WebGL se muestra un aviso: «adivina más despacio».
+  - Sin WebGL se muestra un aviso: «adivina más despacio», y cómo activarla: «Ajustes del navegador > Sistema > Usar aceleración de hardware».
   - Para probar: `?backend=wasm` o `?backend=cpu`.
 - **PWA:**
   - `tf-*.js`, los `.wasm` y `/modelos/` no van al precaché. El service worker los guarda la primera vez que se usan, con CacheFirst (cachés `tactilia-tf` y `tactilia-modelos`).
@@ -103,9 +103,10 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Predicción en vivo:**
   - Recorte cuadrado del centro, en espejo con la cámara frontal (como se ve).
   - Muestra la clase ganadora y barras de votos por clase («3/5»).
-  - **Ritmo:** como mucho 10 inferencias por segundo, y baja solo si no llegan.
-    - Con WebGL, el intervalo es la duración media × 1,3.
-    - Con wasm o cpu, que corren en el hilo de la interfaz, es × 3: la inferencia ocupa como mucho un tercio del hilo. El tope es 2,5 s.
+  - **Ritmo** (`ritmo.ts`, funciones puras con pruebas):
+    - Con WebGL rápido: como mucho 10 por segundo; el intervalo es la duración media × 1,3.
+    - **Lento** (wasm o cpu, que corren en el hilo de la interfaz, o una GPU de más de 250 ms): de 1 a 3 predicciones por segundo. El intervalo es la media × 1,5, como mínimo 333 ms y como máximo 2,5 s. Se muestra «Tu dispositivo va más lento: la predicción se actualiza unas 3 veces por segundo» (o «cada ~1,5 s»).
+    - La primera inferencia (calentamiento: compila shaders o wasm) no entra en la media.
   - Cada cuadro espera su resultado. Sin eso, en una GPU lenta los cuadros se encolaban sin terminar: era un bug, corregido.
   - Todo va en `tf.tidy` o `dispose`.
 - **El toque, k de 1 a 10:**
@@ -114,7 +115,13 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - Se ven los k vecinos más cercanos, cada uno con su miniatura, su clase, su letra y la distancia (1 − similitud coseno).
   - **Cómo se calcula:** `votacion.ts` usa las similitudes de `knn-classifier` y cuenta los votos igual que `predictClass()`. En 1.000 pruebas aleatorias coincidió en las 906 sin empate.
   - **Empates:** gana la clase del vecino más cercano. En `predictClass()` gana la clase creada antes. Con empate, se avisa: «Con k impar hay menos empates».
-- **Texto** (3 frases): «te pareces a tus vecinos más cercanos».
+- **Texto** (3 frases): «te pareces a tus vecinos más cercanos», en un plegable «¿Qué es k-NN?» al final.
+- **Disposición** (la cámara y la predicción siempre a la vista):
+  - **Pantalla ancha (≥ 768 px):** dos columnas. A la izquierda, fija, la cámara con la ganadora encima (esquina inferior, fondo opaco) y debajo los votos. A la derecha «Enséñale», k y «Quién votó»: al desplazar solo se mueve esa columna. El video se achica para que la columna fija quepa entera.
+  - **Móvil (< 768 px):** una columna, con la cámara fija arriba al 36 % del alto, la ganadora sobre el video y los votos en una fila con la letra de cada clase.
+    - Solo es fija si la pantalla mide 560 px de alto o más. Con el teclado en pantalla (al editar un nombre) deja de ser fija, para que el campo no quede tapado.
+    - Lo enfocado queda por debajo de la franja (`scroll-margin-top` con su alto real).
+  - **Verificado** a 360, 414, 768, 1024 y 1440 px, con 0, 1 y 3 clases y «Quién votó» lleno (k = 10, nombre largo): sin desborde horizontal, texto cortado, solapes ni objetivos de menos de 44 px. Con cada «Enseñar», nombre, k y el plegable enfocados, la cámara se ve y el control no queda tapado. Con teclado simulado (55 % del alto) en 360 y 414, el campo se ve entero.
 - **Cierre:** el botón «Siguiente: probar con un ejemplo difícil» despliega un reto. Propone mostrar algo entre las dos primeras clases, con sus nombres, y comparar k = 1 con k = 10.
 - **Ciclo de vida:**
   - **Al ocultar la pestaña:** se apaga la cámara y se liberan el modelo y el clasificador (quedan 0 tensores y 0 bytes, medido).
@@ -124,13 +131,18 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - Descarga fallida: «Reintentar», con el foco en él, y «Recargar la página».
   - Sin WebGL: wasm, y si no, cpu.
   - Ningún backend disponible: aviso.
-  - El modelo deja de responder: «Reiniciar el modelo», sin perder lo enseñado.
+  - **Vigilante del bucle de predicción** (corrige el aviso falso «El modelo dejó de responder»):
+    - Límite por cuadro según el backend y lo medido: 8 × la inferencia típica, con un mínimo de 5 s (WebGL), 15 s (wasm) o 20 s (cpu). Durante el calentamiento no hay límite.
+    - Un fallo o un cuadro sin respuesta: se descarta el cuadro y se reintenta solo, una vez («El modelo está tardando más de lo normal…»). Lo que llegue tarde del cuadro descartado se ignora.
+    - El aviso sale solo si falla también el reintento, y dice qué pasó y qué hacer: «no responde» (colgado), «tuvo un error» o, solo si el error es de memoria, «se quedó sin memoria» (cierra otras pestañas o apps). Botón «Reiniciar el modelo», sin perder lo enseñado.
+    - Al volver a la pestaña, rehacer el modelo también se reintenta una vez antes de avisar.
+    - **Siempre a la consola,** también en producción: `[knn] falló la inferencia (backend …, intento N)` con el error, y `window.__knn.ultimoError`. Antes la causa solo se registraba en desarrollo.
 - **Eventos** (solo con consentimiento): `module_started(knn)`, `camera_permission`, `class_added`, `examples_added(total)`, `k_changed(value)` y `module_completed(knn, seconds)`. El catálogo está en `docs/analytics.md`.
 - **Accesibilidad:**
   - El foco va al título del laboratorio.
   - La ganadora se anuncia solo cuando cambia y se mantiene 1,5 s.
   - El efecto de k se anuncia: «k = 5: gana Mano con 4 de 5 votos».
-  - Contraste: 49 de 49.
+  - Contraste: 52 de 52.
 - **Revisión de accesibilidad y errores** (agente B, una ronda): 9 hallazgos, todos corregidos (`docs/review-knn.md`).
   - Borrar una clase con la predicción en marcha ya no rompe el bucle.
   - El efecto de k ahora sí se anuncia.
@@ -191,7 +203,8 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **App Check (reCAPTCHA Enterprise),** para que solo la app pueda escribir en Firestore.
 - **Limpieza de usuarios anónimos inactivos:** hoy se acumulan sin límite. Se puede activar en Identity Platform o con una tarea programada.
 - **Privacidad con menores:** revisar con el colegio la política de privacidad y el consentimiento de madres, padres o tutores para estudiantes menores de edad. En Perú aplica la Ley 29733 de protección de datos personales.
-- **Pruebas automáticas en el repo:** las verificaciones con Playwright (fondo, texto, consentimiento, PWA) se corrieron fuera del repositorio. Conviene pasarlas a `tests/` y a CI.
+- **Pruebas automáticas:** ya están en `tests/` las de k-NN (`npm test` y `npm run test:e2e`). Faltan las de fondo, texto, consentimiento y PWA, y llevarlas a CI.
+- **k-NN en móvil apaisado de poco alto** (p. ej. 740×360): la franja no es fija, así que al enseñar la cámara puede salir de la vista.
 - **og:image absoluta:** hoy es relativa. En Vercel se completa sola con el dominio de producción; si no, definir `VITE_SITIO_URL`.
 - **Publicación en Vercel:** `vercel.json` ya está listo (ver «Despliegue»). Falta crear el proyecto en Vercel, cargar las variables `VITE_FIREBASE_*` y añadir el dominio final a la restricción de la clave web.
 
@@ -261,7 +274,19 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
 | Baja (CPU ×6) | cpu | 0,4 | 984 | 34 fps |
 
 - **\* WebGL** aquí es SwiftShader, una GPU por software que corre en otro proceso. La emulación de CPU no la frena y comparte procesador con todo lo demás, así que estos números varían entre corridas y no representan la GPU de un teléfono real. Hay que medirlo en teléfonos reales.
-- **wasm y cpu,** antes del ajuste al ritmo (× 3), llevaban la interfaz a 37 y 22 fps (wasm) y a 17 y 4 fps (cpu).
+- **wasm y cpu,** antes del ajuste al ritmo (× 3), llevaban la interfaz a 37 y 22 fps (wasm) y a 17 y 4 fps (cpu). Esta tabla es de antes del ritmo de 1–3 por segundo; ver la siguiente.
+
+**¿Qué ve la cámara?: prueba de regresión del vigilante** (`npm run test:e2e`, móvil de 414×896 sin limitar la CPU; 3 clases × 30 ejemplos, k cambiado 6 veces, luego se borra una clase y sigue 10 s con 2 × 30):
+
+| Backend | Calentamiento | ms por inferencia (3 / 2 clases) | Predicciones/s | Enseñar 30 | Error |
+|---|---|---|---|---|---|
+| WebGL* | 684 ms | 66 / 141 | 10,3 → 6,9 | 8,6–17,2 s | ninguno |
+| wasm | 101 ms | 42 / 24 | 3,1 → 3,0 | 9,9–11,3 s | ninguno |
+| cpu | 278 ms | 162 / 153 | 3,1 → 3,0 | 7,6–9,3 s | ninguno |
+| cpu, CPU ×6 (otra corrida) | 1.110 ms | 900–970 | 0,7 (cada ~1,4 s) | 46 s | ninguno en 93 s enseñando + 39 s prediciendo |
+
+- En los tres backends, además, se sabotean cuadros: uno de 4 s no da error; un fallo suelto se reintenta sin aviso; dos seguidos muestran «El modelo tuvo un error… Pulsa «Reiniciar el modelo»», que lo recupera. 62 tensores al final.
+- **El aviso original no se pudo reproducir** (sin WebGL, con wasm y cpu, CPU ×6, 3 × 30, borrando clases, cambiando k, ocultando la pestaña). Antes salía ante cualquier excepción de un solo cuadro, sin reintento, culpaba siempre a la memoria, y la causa solo iba a la consola en desarrollo. Ahora la causa queda siempre en la consola: si vuelve a salir, el mensaje `[knn] …` dirá cuál es.
 - **Memoria:**
   - 62 tensores, constantes durante 60 s: el modelo y los ejemplos, unos 1,8 MB.
   - El heap de JS, tras forzar la recolección de basura, varía de +0,2 a +0,7 MB en 60 s, que es ruido.
@@ -278,5 +303,7 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
   - `window.__knn`, dentro de «¿Qué ve la cámara?»: backend, inferencias por segundo, ms por inferencia, tensores y bytes.
   - `?backend=wasm` o `?backend=cpu`, en «¿Qué ve la cámara?»: fuerza el backend.
 - `npm run build` incluye la comprobación de tipos con `tsc`.
+- `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN), con `node --test`.
+- `npm run test:e2e` (tras `npm run build`): k-NN de punta a punta en WebGL, wasm y cpu con la cámara falsa de Chromium. `npm run test:e2e -- wasm` prueba uno solo. Si no encuentra Chromium: `CHROMIUM=/ruta`.
 - Para publicar las reglas: `npx firebase-tools deploy --only firestore:rules`.
 - Para regenerar los pesos de MobileNet: `python3 scripts/preparar-modelo.py`.

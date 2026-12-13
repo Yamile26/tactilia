@@ -26,7 +26,11 @@ export function Veredicto({ votacion, clases }: { votacion: Votacion; clases: Cl
           return (
             <li key={c.id} className={`probabilidad${gana ? " es-ganadora" : ""}`}>
               <span className="probabilidad__etiqueta">
-                {nombreDe(c)}
+                {/* En la franja del móvil se ve la letra; el nombre queda para el lector */}
+                <span className="clase__letra probabilidad__letra" aria-hidden="true">
+                  {c.letra}
+                </span>
+                <span className="probabilidad__nombre">{nombreDe(c)}</span>
                 {gana && <span className="solo-lector">, la ganadora</span>}
               </span>
               <span className="probabilidad__barra" aria-hidden="true">
@@ -40,9 +44,6 @@ export function Veredicto({ votacion, clases }: { votacion: Votacion; clases: Cl
           );
         })}
       </ol>
-      {votacion.empate && (
-        <p className="knn__nota">Empate: gana la clase del vecino más cercano. Con k impar hay menos empates.</p>
-      )}
     </div>
   );
 }
@@ -117,6 +118,10 @@ interface PropsVecinos {
 /** Los k vecinos más cercanos, del más parecido al menos: quién votó */
 export function Vecinos({ votacion, filas }: PropsVecinos) {
   return (
+    <>
+      {votacion.empate && (
+        <p className="knn__nota">Empate: gana la clase del vecino más cercano. Con k impar hay menos empates.</p>
+      )}
     <ol className="vecinos" role="list" aria-label={`Los ${votacion.k} vecinos más cercanos, del más parecido al menos`}>
       {votacion.vecinos.map((v, i) => {
         const fila = filas[v.indice];
@@ -143,5 +148,6 @@ export function Vecinos({ votacion, filas }: PropsVecinos) {
         );
       })}
     </ol>
+    </>
   );
 }

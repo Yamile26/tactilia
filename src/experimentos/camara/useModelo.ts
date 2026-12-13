@@ -100,7 +100,7 @@ export function useModelo() {
             m = await crearModelo(l, a);
             break;
           } catch (e) {
-            if (import.meta.env.DEV) console.warn(`[modelo] MobileNet falló en ${b}`, e);
+            console.error(`[modelo] MobileNet falló en ${b}`, e); // siempre: es la pista de la causa
             fallidos.push(b);
           }
         }
@@ -118,7 +118,7 @@ export function useModelo() {
         window.__knn = { ...(window.__knn ?? {}), backend: b, cargaMs: Math.round(performance.now() - t0) };
       } catch (e) {
         if (control.signal.aborted) return;
-        if (import.meta.env.DEV) console.warn("[modelo] falló la carga", e);
+        console.error("[modelo] falló la carga", e);
         setError(e instanceof ErrorDeMotor ? e.tipo : "descarga");
         setEstado("error");
       }
@@ -151,7 +151,14 @@ export function useModelo() {
       const mia = generacion;
       creando = true;
       try {
-        const m = await crearModelo(libs, artefactos.current);
+        let m;
+        try {
+          m = await crearModelo(libs, artefactos.current);
+        } catch (e) {
+          // Un reintento antes de rendirse (igual que en el bucle de predicción)
+          console.error("[modelo] no se pudo rehacer el modelo; se reintenta", e);
+          m = await crearModelo(libs, artefactos.current);
+        }
         if (cancelado || mia !== generacion || document.hidden || !vivo.current || actual.current) {
           m.liberar();
           // Se volvió a mostrar mientras se creaba: ahora sí, de nuevo
@@ -164,7 +171,8 @@ export function useModelo() {
         actual.current = m;
         setModelo(m);
         setEstado("listo");
-      } catch {
+      } catch (e) {
+        console.error("[modelo] no se pudo rehacer el modelo tras el reintento", e);
         setError("sin_backend");
         setEstado("error");
       } finally {

@@ -9,6 +9,7 @@
 
 .knn__lab {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* la columna no crece con el contenido */
   gap: var(--e-5);
 }
 
@@ -16,9 +17,18 @@
   display: none;
 }
 
-.knn__intro {
-  justify-self: start;
-  max-width: 60ch;
+.knn__controles-columna,
+.knn__clases,
+.knn__lista-clases,
+.clase,
+.knn__votacion {
+  grid-template-columns: minmax(0, 1fr); /* las columnas no crecen con el contenido */
+}
+
+.knn__controles-columna {
+  display: grid;
+  gap: var(--e-5);
+  min-width: 0;
 }
 
 .knn__nota,
@@ -28,17 +38,32 @@
   font-size: var(--t-0);
 }
 
-.knn__nota.velo {
-  justify-self: start;
+/* Avisos sobre el fondo animado: en un panel opaco, no sobre el lienzo */
+.knn__controles-columna > .knn__nota,
+.knn__avisos .knn__nota {
+  padding: var(--e-3) var(--e-4);
+  border: 1px solid var(--c-borde);
+  border-radius: var(--r-control);
+  background: var(--c-superficie);
 }
 
-/* ---------- Cámara + veredicto: fijos arriba si hay alto suficiente ---------- */
+.knn__avisos {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.knn__avisos:empty {
+  display: none;
+}
+
+/* ---------- Vista: la cámara y lo que cree que ve ----------
+   --lado-visor: lado del video cuadrado; cambia por pantalla (abajo) */
 .knn__vista {
+  --lado-visor: 100%;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  align-items: center;
-  gap: var(--e-4);
+  justify-items: center;
+  gap: var(--e-3);
   padding-block: var(--e-3);
   margin-inline: calc(-1 * var(--e-2));
   padding-inline: var(--e-2);
@@ -48,7 +73,8 @@
 
 .knn__visor {
   aspect-ratio: 1;
-  width: 100%;
+  width: min(100%, var(--lado-visor));
+  margin: 0;
   border-radius: var(--r-control);
 }
 
@@ -63,7 +89,42 @@
   color: var(--c-texto-suave);
 }
 
+/* La ganadora sobre el video (esquina inferior). Fondo opaco: se lee sobre
+   cualquier imagen. No está en espejo aunque el video sí. */
+.knn__etiqueta {
+  position: absolute;
+  left: var(--e-2);
+  bottom: var(--e-2);
+  max-width: calc(100% - 2 * var(--e-2));
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-1) var(--e-3) var(--e-1) var(--e-1);
+  border-radius: var(--r-control);
+  background: var(--c-fondo);
+  box-shadow: 0 0 0 1px var(--c-borde-fuerte);
+  color: var(--c-texto);
+  font: 700 var(--t-0) / 1.2 var(--f-mono);
+}
+
+.knn__etiqueta .clase__letra {
+  width: 28px;
+  height: 28px;
+}
+
+.knn__etiqueta-nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.knn__etiqueta-votos {
+  flex: none;
+  color: var(--c-texto-suave);
+  font-weight: 400;
+}
+
 .knn__resultado {
+  width: 100%;
   min-width: 0;
 }
 
@@ -72,8 +133,7 @@
   overflow-wrap: anywhere;
 }
 
-/* En la franja de arriba hay poco ancho: nombre y votos en una línea, la
-   barra debajo a todo el ancho (los nombres no se cortan) */
+/* Nombre y votos en una línea, la barra debajo a todo el ancho (los nombres no se cortan) */
 .knn__veredicto .probabilidades {
   gap: var(--e-2);
 }
@@ -86,7 +146,22 @@
 
 .knn__veredicto .probabilidad__etiqueta {
   grid-area: etiqueta;
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* La letra de la clase junto a su barra (en el móvil, en lugar del nombre) */
+.knn__veredicto .probabilidad__letra {
+  width: 24px;
+  height: 24px;
+  font-size: 0.8125rem;
+}
+
+.probabilidad__nombre {
+  min-width: 0;
 }
 
 .knn__veredicto .probabilidad__barra {
@@ -308,9 +383,7 @@
 .vecino__clase {
   font-family: var(--f-mono);
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; /* los nombres largos pasan de línea, no se cortan */
 }
 
 .vecino__distancia {
@@ -333,53 +406,137 @@
   border-radius: var(--r-celda);
 }
 
-@media (min-height: 640px) {
+/* ---------- «¿Qué es k-NN?»: plegable, al final ---------- */
+.knn__que-es {
+  gap: var(--e-3);
+}
+
+.knn__que-es summary {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--toque-min);
+  margin: calc(-1 * var(--e-2)) 0;
+  font: 700 var(--t-1) / 1.2 var(--f-mono);
+  cursor: pointer;
+  list-style: none;
+}
+
+.knn__que-es summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Flecha propia (la del navegador no sigue el estilo): gira al abrir */
+.knn__que-es summary::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline: 4px 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--m-medio) var(--m-salida);
+}
+
+.knn__que-es[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.knn__que-es summary:focus-visible {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 2px;
+  border-radius: var(--r-celda);
+}
+
+.knn__que-es p {
+  max-width: 60ch;
+}
+
+/* ---------- Móvil (< 768 px): una columna, cámara fija arriba ---------- */
+@media (max-width: 767.98px) {
+  .knn__vista {
+    /* La cámara ocupa ~36 % del alto: se ve siempre, y queda sitio para los botones */
+    --lado-visor: 36svh;
+  }
+
+  /* La ganadora ya va sobre el video: aquí solo las barras, en una fila
+     (el título y el nombre siguen para el lector de pantalla) */
+  .knn__veredicto > p:first-child,
+  .knn__veredicto .veredicto__ganador {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .knn__veredicto .probabilidades {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--e-3);
+  }
+
+  /* En la fila de barras, solo la letra: el nombre de la ganadora va sobre
+     el video y todos están en sus tarjetas (el lector oye el nombre) */
+  .knn__veredicto .probabilidad__nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Fija solo si hay alto para ella y para los controles; con el teclado en
+   pantalla deja de estar fija (el campo no queda tapado) */
+@media (max-width: 767.98px) and (min-height: 560px) {
   .knn__vista {
     position: sticky;
     top: 0;
   }
-}
 
-/* Con la vista fija arriba, lo enfocado no debe quedar debajo de ella */
-@media (min-height: 640px) and (max-width: 899px) {
+  .knn__lab[data-teclado] .knn__vista {
+    position: static;
+  }
+
+  /* Lo que recibe el foco o se desplaza a la vista no queda debajo de la franja */
   .knn__lab :focus,
-  .knn__lab :is(button, input, .panel) {
-    scroll-margin-top: calc(var(--alto-vista, 40vw) + var(--e-4));
+  .knn__lab :is(button, input, summary, .panel) {
+    scroll-margin-top: calc(var(--alto-vista, 50svh) + var(--e-4));
   }
 }
 
-/* ---------- Pantallas anchas: cámara a la izquierda, controles a la derecha ---------- */
-@media (min-width: 900px) {
+/* ---------- Pantalla ancha (≥ 768 px): cámara a la izquierda, controles a la derecha ---------- */
+@media (min-width: 768px) {
   .knn.pantalla {
-    width: min(100% - 2 * var(--e-5), 1080px);
+    width: min(100% - 2 * var(--e-5), 1200px);
   }
 
   .knn__lab {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     align-items: start;
+    gap: var(--e-6);
   }
 
-  .knn__intro,
-  .knn__lab > .knn__nota,
-  .knn__lab > .knn__error,
-  .knn__lab > .knn__controles {
-    grid-column: 1 / -1;
-  }
-
+  /* La columna de la cámara se queda quieta: al desplazar solo se mueve la de
+     los controles. Cabe entera en la pantalla: el video se achica si hace falta. */
   .knn__vista {
-    grid-column: 1;
-    grid-row: span 3;
-    grid-template-columns: minmax(0, 1fr);
+    /* Cabe entera desde el principio de la página: título (~150 px), barras
+       de 3 clases y ganadora (~260 px) y márgenes */
+    --lado-visor: clamp(200px, calc(100svh - 460px), 560px);
+    position: sticky;
     top: var(--e-5);
+    max-height: calc(100svh - 2 * var(--e-5));
+    margin: 0;
+    padding: var(--e-4);
+    border-radius: var(--r-panel);
+    justify-items: stretch;
   }
 
   .knn__visor {
-    max-width: 440px;
-  }
-
-  .knn__clases,
-  .knn__votacion,
-  .knn__lab > .siguiente {
-    grid-column: 2;
+    justify-self: center;
   }
 }

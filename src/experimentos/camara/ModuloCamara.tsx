@@ -12,6 +12,7 @@ import { PantallaCarga } from "./PantallaCarga";
 import { MAX_EJEMPLOS, nombreDe, TarjetaClase, type Clase, type Ejemplo } from "./TarjetaClase";
 import { useModelo } from "./useModelo";
 import { ControlK, Vecinos, Veredicto } from "./Votacion";
+import { actualizarMedia, esLento, intervaloMs, limiteVigilanteMs, textoCadencia, tipoDeError, type Fallo } from "./ritmo";
 import { votar } from "./votacion";
 import "./camara-knn.css";
 
@@ -19,7 +20,6 @@ const LETRAS = ["A", "B", "C"];
 const LADO = 224; // entrada de MobileNet
 const LADO_MINIATURA = 96; // se ve a 48 px: nítida en pantallas de densidad 2
 const INTERVALO_MIN = 100; // ~10 fps como mucho
-const INTERVALO_MAX = 2500;
 const CAPTURA_MS = 200; // ~5 ejemplos por segundo
 const RAFAGA_MS = 2400; // clic sin mantener: ~12 ejemplos
 const MIN_EJEMPLOS_COMPLETADO = 5;
@@ -235,12 +235,17 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
 
   // ---------- Bucle: un cuadro → vector → (captura) → similitudes ----------
   const [resultado, setResultado] = useState<Resultado | null>(null);
-  const [fallo, setFallo] = useState(false);
+  /** null: todo bien. Si no, por qué se detuvo (tras un reintento automático). */
+  const [fallo, setFallo] = useState<Fallo | null>(null);
+  /** El vigilante saltó una vez y se está reintentando */
+  const [reintentando, setReintentando] = useState(false);
+  /** Cadencia real si el dispositivo es lento (wasm, cpu o GPU lenta); null si va fluido */
+  const [cadenciaLenta, setCadenciaLenta] = useState<number | null>(null);
   const camaraActiva = camara.estado === "activa";
   const frontal = camara.frontal;
 
   useEffect(() => {
-    if (!libs || !modelo || !camaraActiva || fallo) return;
+    if (!libs || !modelo || !camaraActiva || fallo || !motor.backend) return;
     const { tf } = libs;
     const backend = motor.backend;
     const entrada = document.createElement("canvas");
@@ -252,43 +257,94 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
 
     let cancelado = false;
     let temporizador = 0;
-    let media = 0; // ms por inferencia (media móvil)
+    let vigilante = 0;
+    let media = 0; // ms por inferencia (media móvil), sin contar el calentamiento
+    let muestras = 0;
+    let calentado = false; // la primera inferencia (compilación de shaders o wasm) no cuenta
+    let generacion = 0; // cada cuadro descartado por el vigilante sube la generación
+    let reintentos = 0; // fallos seguidos; con el segundo se muestra el error
     let intervalo = INTERVALO_MIN;
     let ultimaCaptura = -Infinity;
     let cuadros = 0;
     let desde = performance.now();
 
+    const publicar = (extra: Record<string, unknown> = {}) => {
+      const m = tf.memory();
+      window.__knn = {
+        ...(window.__knn ?? {}),
+        msInferencia: Math.round(media * 10) / 10,
+        intervaloMs: Math.round(intervalo),
+        tensores: m.numTensors,
+        bytesTensores: m.numBytes,
+        backend,
+        ...extra,
+      };
+    };
+
     const medir = (ms: number) => {
-      media = media ? media * 0.8 + ms * 0.2 : ms;
-      // Si el móvil no llega, el ritmo baja solo. Con WebGL la red corre en la
-      // GPU: basta un 30 % de aire. Con wasm o cpu corre en el hilo de la
-      // interfaz: la inferencia ocupa como mucho un tercio, para que tocar y
-      // desplazar sigan fluidos.
-      intervalo = Math.min(INTERVALO_MAX, Math.max(INTERVALO_MIN, media * (backend === "webgl" ? 1.3 : 3)));
+      if (!calentado) {
+        calentado = true; // calentamiento: no entra en la media ni en el vigilante
+        window.__knn = { ...(window.__knn ?? {}), calentamientoMs: Math.round(ms) };
+      } else {
+        media = actualizarMedia(media, muestras, ms);
+        muestras++;
+      }
+      intervalo = intervaloMs(backend, muestras ? media : ms, Boolean(ensenando.current));
+      setCadenciaLenta(muestras >= 3 && esLento(backend, media) ? intervaloMs(backend, media, false) : null);
       cuadros++;
       const ahora = performance.now();
       if (ahora - desde >= 1000) {
-        const m = tf.memory();
-        window.__knn = {
-          ...(window.__knn ?? {}),
-          fps: Math.round((cuadros * 1000) / (ahora - desde) * 10) / 10,
-          msInferencia: Math.round(media * 10) / 10,
-          intervaloMs: Math.round(intervalo),
-          tensores: m.numTensors,
-          bytesTensores: m.numBytes,
-          backend,
-        };
+        publicar({ fps: Math.round(((cuadros * 1000) / (ahora - desde)) * 10) / 10 });
         cuadros = 0;
         desde = ahora;
       }
     };
 
+    const programar = (espera: number) => {
+      if (cancelado) return;
+      clearTimeout(temporizador);
+      temporizador = window.setTimeout(() => void tick(), Math.max(0, espera));
+    };
+
+    /** Un fallo (excepción o cuadro colgado): se descarta el cuadro y se reintenta una vez */
+    const fallar = (tipo: Fallo, causa: unknown) => {
+      if (cancelado) return;
+      generacion++; // lo que llegue tarde de este cuadro se ignora
+      reintentos++;
+      // Siempre a la consola, también en producción: es la única pista de la causa real
+      console.error(`[knn] ${tipo === "colgado" ? "inferencia colgada" : "falló la inferencia"} (backend ${backend}, intento ${reintentos})`, causa);
+      publicar({ ultimoError: causa instanceof Error ? `${causa.name}: ${causa.message}` : String(causa), reintentos });
+      if (reintentos >= 2) {
+        setFallo(tipo);
+        return;
+      }
+      if (tipo === "colgado") setReintentando(true);
+      programar(intervalo);
+    };
+
     const tick = async () => {
       if (cancelado) return;
+      const mia = ++generacion;
+      const descartado = () => cancelado || mia !== generacion;
       const t0 = performance.now();
       const v = video.current;
       const c = clasificador.current;
-      if (v && c && v.readyState >= 2 && v.videoWidth) {
+      if (!v || !c || v.readyState < 2 || !v.videoWidth) {
+        programar(intervalo);
+        return;
+      }
+      // Vigilante: solo si ya hay medidas; con un límite relativo a este dispositivo
+      // (cada cuadro limpia solo el suyo: uno descartado que termina tarde no toca el del siguiente)
+      const limite = limiteVigilanteMs(backend, media, muestras);
+      clearTimeout(vigilante);
+      const miVigilante = Number.isFinite(limite)
+        ? window.setTimeout(() => {
+            if (!descartado()) fallar("colgado", new Error(`sin respuesta en ${Math.round(limite)} ms (típico: ${Math.round(media)} ms)`));
+          }, limite)
+        : 0;
+      vigilante = miVigilante;
+      let vector: ReturnType<typeof modelo.mobilenet.infer> | null = null;
+      try {
         // Recorte cuadrado del centro, en espejo con la frontal (como se ve)
         const lado = Math.min(v.videoWidth, v.videoHeight);
         ctx.save();
@@ -299,19 +355,17 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
         ctx.drawImage(v, (v.videoWidth - lado) / 2, (v.videoHeight - lado) / 2, lado, lado, 0, 0, LADO, LADO);
         ctx.restore();
 
-        const vector = tf.tidy(() => modelo.mobilenet.infer(entrada, true));
-        try {
-          // Se espera siempre al resultado: sin esto, en una GPU lenta los
-          // cuadros se encolan sin terminar y la cola crece sin límite
-          const datos = (await vector.data()) as Float32Array;
-          if (cancelado) return;
-          // Mientras se esperaba a la GPU se pudo borrar una clase: el
-          // clasificador de este cuadro ya está liberado. Se salta el cuadro.
-          const vigente = () => c === clasificador.current;
-          const e = ensenando.current;
-          if (!vigente()) {
-            /* cuadro descartado */
-          } else if (e && t0 > e.hasta) terminarEnsenanza();
+        vector = tf.tidy(() => modelo.mobilenet.infer(entrada, true));
+        // Se espera siempre al resultado: sin esto, en una GPU lenta los
+        // cuadros se encolan sin terminar y la cola crece sin límite
+        const datos = (await vector.data()) as Float32Array;
+        if (descartado()) return void clearTimeout(miVigilante);
+        // Mientras se esperaba se pudo borrar una clase: el clasificador de
+        // este cuadro ya está liberado. Se salta el cuadro (no es un fallo).
+        const vigente = () => c === clasificador.current;
+        const e = ensenando.current;
+        if (vigente()) {
+          if (e && t0 > e.hasta) terminarEnsenanza();
           else if (e && t0 - ultimaCaptura >= CAPTURA_MS) {
             const clase = almacen.current.find((x) => x.id === e.id);
             if (clase && clase.ejemplos.length < MAX_EJEMPLOS) {
@@ -322,33 +376,38 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
             }
           }
           const conEjemplos = almacen.current.filter((x) => x.ejemplos.length > 0).length;
-          if (!vigente()) {
-            /* cuadro descartado */
-          } else if (conEjemplos >= 2) {
+          if (conEjemplos >= 2) {
             const filas = filasActuales();
             // similarities() es privada en los tipos, pública en el código: la usa predictClass()
             const s = (c as unknown as { similarities(t: unknown): { data(): Promise<Float32Array>; dispose(): void } }).similarities(vector);
             const similitudes = await s.data();
             s.dispose();
-            if (!cancelado && vigente() && similitudes.length === filas.length) setResultado({ similitudes, filas });
-          } else if (!cancelado) setResultado(null);
-        } finally {
-          vector.dispose();
+            if (descartado()) return void clearTimeout(miVigilante);
+            if (vigente() && similitudes.length === filas.length) setResultado({ similitudes, filas });
+          } else setResultado(null);
         }
-        medir(performance.now() - t0);
+      } catch (error) {
+        clearTimeout(miVigilante);
+        if (!descartado()) fallar(tipoDeError(error), error);
+        return;
+      } finally {
+        vector?.dispose();
       }
-      if (cancelado) return;
-      temporizador = window.setTimeout(() => void tick().catch(alFallar), Math.max(0, intervalo - (performance.now() - t0)));
+      clearTimeout(miVigilante);
+      if (descartado()) return;
+      // Respondió: se acabó cualquier reintento
+      if (reintentos) {
+        reintentos = 0;
+        setReintentando(false);
+      }
+      medir(performance.now() - t0);
+      programar(intervalo - (performance.now() - t0));
     };
-    const alFallar = (e: unknown) => {
-      if (cancelado) return;
-      if (import.meta.env.DEV) console.warn("[knn] falló la inferencia", e);
-      setFallo(true);
-    };
-    void tick().catch(alFallar);
+    void tick();
     return () => {
       cancelado = true;
       clearTimeout(temporizador);
+      clearTimeout(vigilante);
     };
   }, [libs, modelo, camaraActiva, frontal, fallo, motor.backend, video, filasActuales, agregarEjemplo, terminarEnsenanza]);
 
@@ -440,28 +499,36 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
   // La franja fija de arriba cambia de alto (votos de 2 o 3 clases): lo
   // enfocado debe quedar por debajo de ella (scroll-margin-top en el CSS)
   const vista = useRef<HTMLDivElement>(null);
+  const lab = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = vista.current;
-    const lab = el?.parentElement;
-    if (!el || !lab) return;
-    const ro = new ResizeObserver(() => lab.style.setProperty("--alto-vista", `${el.offsetHeight}px`));
+    const raiz = lab.current;
+    if (!el || !raiz) return;
+    const ro = new ResizeObserver(() => raiz.style.setProperty("--alto-vista", `${el.offsetHeight}px`));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
+  // Teclado en pantalla (al editar un nombre): la franja deja de estar fija,
+  // para que el campo no quede tapado entre ella y el teclado
+  const [teclado, setTeclado] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const revisar = () => setTeclado(window.innerHeight - vv.height > 150);
+    vv.addEventListener("resize", revisar);
+    return () => vv.removeEventListener("resize", revisar);
+  }, []);
+
   const errorCamara = camara.estado === "error" ? camara.error : null;
+  const errorModelo = fallo ?? (motor.estado === "error" ? "rehacer" : null);
   const listo = Boolean(modelo && camaraActiva && !fallo);
   const preparando = !modelo && motor.estado !== "error";
   const conEjemplos = clases.filter((c) => c.ejemplos.length > 0).length;
+  const ganadoraClase = votacion ? clases.find((c) => c.id === votacion.ganadora) : undefined;
 
   return (
-    <div className="knn__lab" hidden={!visible}>
-      <p className="velo knn__intro">
-        k-NN es la idea de «te pareces a tus vecinos más cercanos». MobileNet convierte cada imagen en una lista de 256
-        números, y el cuadro de ahora se compara con los ejemplos que le enseñaste. Los k más parecidos votan y gana la
-        clase con más votos.
-      </p>
-
+    <div className="knn__lab" hidden={!visible} ref={lab} data-teclado={teclado || undefined}>
       <div className="knn__vista" ref={vista}>
         <h2 className="solo-lector" tabIndex={-1} ref={tituloLab}>
           Tu cámara y lo que cree que ve
@@ -471,8 +538,18 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
           {!camaraActiva && (
             <span className="knn__visor-estado velo">{camara.estado === "pidiendo" ? "Encendiendo…" : "Cámara apagada"}</span>
           )}
+          {/* La ganadora sobre el video, para verla sin apartar la vista (el lector la oye en el veredicto) */}
+          {votacion && ganadoraClase && (
+            <span className="knn__etiqueta" aria-hidden="true">
+              <span className="clase__letra">{ganadoraClase.letra}</span>
+              <span className="knn__etiqueta-nombre">{nombreDe(ganadoraClase)}</span>
+              <span className="knn__etiqueta-votos mono">
+                {votacion.votos[ganadoraClase.id]}/{votacion.k}
+              </span>
+            </span>
+          )}
         </div>
-        <div className="knn__resultado" aria-live="off">
+        <div className="knn__resultado">
           {votacion ? (
             <Veredicto votacion={votacion} clases={clases} />
           ) : (
@@ -487,165 +564,208 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
         </div>
       </div>
 
-      {visible && (errorCamara || fallo || motor.estado === "error") && (
-        <div className="knn__error">
-          {errorCamara && <AvisoCamara error={errorCamara} />}
-          {(fallo || motor.estado === "error") && (
-            <div className="aviso" role="alert">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v6M12 16.5v.5" />
-              </svg>
-              <p>
-                <strong>El modelo dejó de responder</strong>
-                <br />
-                <span>Puede pasar si el teléfono se queda sin memoria. Lo que enseñaste se conserva.</span>
-              </p>
-            </div>
-          )}
-          <div className="knn__controles">
-            {errorCamara && (
-              <button
-                className="boton boton--compacto"
-                type="button"
-                onClick={() => {
-                  tituloLab.current?.focus(); // el botón desaparece: el foco no cae al <body>
-                  alReintentarCamara();
-                }}
-              >
-                Activar la cámara de nuevo
-              </button>
+      <div className="knn__controles-columna">
+        {visible && (errorCamara || errorModelo) && (
+          <div className="knn__error">
+            {errorCamara && <AvisoCamara error={errorCamara} />}
+            {errorModelo && (
+              <div className="aviso" role="alert">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v6M12 16.5v.5" />
+                </svg>
+                <p>
+                  <strong>{TEXTO_FALLO[errorModelo][0]}</strong>
+                  <br />
+                  <span>{TEXTO_FALLO[errorModelo][1]}</span>
+                </p>
+              </div>
             )}
-            {(fallo || motor.estado === "error") && (
-              <button
-                className="boton boton--compacto"
-                type="button"
-                onClick={() => {
-                  tituloLab.current?.focus();
-                  setFallo(false);
-                  motor.reintentar();
-                }}
-              >
-                Reiniciar el modelo
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {camara.variasCamaras && (
-        <div className="knn__controles">
-          <button
-            className="boton boton--secundario boton--compacto"
-            type="button"
-            disabled={camara.estado === "pidiendo"}
-            onClick={() => void camara.cambiar()}
-          >
-            Cambiar cámara
-          </button>
-        </div>
-      )}
-
-      {motor.backend && motor.backend !== "webgl" && (
-        <p className="knn__nota velo">
-          Tu navegador no ofrece aceleración gráfica (WebGL): el modelo funciona, pero adivina más despacio.
-        </p>
-      )}
-
-      <section className="knn__clases" aria-labelledby="titulo-clases">
-        <h2 id="titulo-clases" className="velo">
-          Enséñale
-        </h2>
-        <ul className="knn__lista-clases" role="list">
-          {clases.map((c) => (
-            <TarjetaClase
-              key={c.id}
-              clase={c}
-              ensenando={claseEnsenando === c.id}
-              disponible={listo}
-              puedeBorrar={clases.length > 1}
-              alRenombrar={(n) => renombrar(c.id, n)}
-              alEmpezar={(rafaga) => empezarEnsenanza(c.id, rafaga)}
-              alTerminar={terminarEnsenanza}
-              alBorrar={() => borrarClase(c.id)}
-            />
-          ))}
-        </ul>
-        <div className="knn__controles">
-          {clases.length < LETRAS.length && (
-            <button ref={botonAnadir} className="boton boton--secundario boton--compacto" type="button" onClick={anadirClase}>
-              Añadir clase
-            </button>
-          )}
-          {totalEjemplos > 0 &&
-            (confirmarBorrado ? (
-              <span className="knn__confirmar" role="group" aria-label="¿Borrar todos los ejemplos?">
-                <button className="boton boton--compacto" type="button" onClick={borrarTodo} autoFocus>
-                  Sí, borrar todo
-                </button>
+            <div className="knn__controles">
+              {errorCamara && (
                 <button
-                  className="boton boton--secundario boton--compacto"
+                  className="boton boton--compacto"
                   type="button"
                   onClick={() => {
-                    setConfirmarBorrado(false);
-                    requestAnimationFrame(() => document.getElementById("boton-borrar-todo")?.focus());
+                    tituloLab.current?.focus(); // el botón desaparece: el foco no cae al <body>
+                    alReintentarCamara();
                   }}
                 >
-                  Cancelar
+                  Activar la cámara de nuevo
                 </button>
-              </span>
-            ) : (
-              <button
-                id="boton-borrar-todo"
-                className="boton boton--secundario boton--compacto"
-                type="button"
-                onClick={() => setConfirmarBorrado(true)}
-              >
-                Borrar todo
-              </button>
-            ))}
-        </div>
-      </section>
-
-      <section className="panel knn__votacion" aria-labelledby="titulo-votacion">
-        <h2 id="titulo-votacion">Quién votó</h2>
-        <ControlK k={k} ejemplos={totalEjemplos} alCambiar={cambiarK} />
-        {votacion ? (
-          <>
-            <p className="knn__ayuda">
-              Los {votacion.k} ejemplos más parecidos al cuadro de ahora. d es la distancia: 0 es idéntico.
-            </p>
-            <Vecinos votacion={votacion} clases={clases} filas={filas} />
-          </>
-        ) : (
-          <p className="knn__ayuda">Cuando haya dos clases con ejemplos, aquí verás los vecinos que votan.</p>
+              )}
+              {errorModelo && (
+                <button
+                  className="boton boton--compacto"
+                  type="button"
+                  onClick={() => {
+                    tituloLab.current?.focus();
+                    setFallo(null);
+                    setReintentando(false);
+                    motor.reintentar();
+                  }}
+                >
+                  Reiniciar el modelo
+                </button>
+              )}
+            </div>
+          </div>
         )}
-      </section>
 
-      <section className="panel siguiente" aria-labelledby="titulo-reto">
-        <h2 id="titulo-reto" className="solo-lector">
-          Y después
-        </h2>
-        <button
-          className="boton"
-          type="button"
-          aria-expanded={reto}
-          aria-controls="panel-reto"
-          onClick={() => setReto((r) => !r)}
-        >
-          Siguiente: probar con un ejemplo difícil
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={reto ? "M5 9l7 7 7-7" : "M9 5l7 7-7 7"} />
-          </svg>
-        </button>
-        <div id="panel-reto" className="knn__reto" hidden={!reto} tabIndex={-1} ref={panelReto}>
-          <p>
-            Muéstrale algo que esté entre {a ? `«${nombreDe(a)}»` : "una clase"} y {b ? `«${nombreDe(b)}»` : "otra"}: medio
-            objeto tapado, los dos a la vez o algo parecido a ambos.
-          </p>
-          <p>Mira cómo se reparten los votos y cambia k: con k = 1 decide un solo vecino; con k = 10, la mayoría.</p>
+        {/* Avisos que no son errores: el lector los oye al aparecer */}
+        <div className="knn__avisos" role="status">
+          {reintentando && !errorModelo && (
+            <p className="knn__nota">El modelo está tardando más de lo normal. Lo intentamos de nuevo…</p>
+          )}
+          {motor.backend && motor.backend !== "webgl" && (
+            <p className="knn__nota">
+              Tu navegador no ofrece aceleración gráfica (WebGL): el modelo funciona, pero adivina más despacio.
+              <br />
+              Actívala en Ajustes del navegador &gt; Sistema &gt; Usar aceleración de hardware.
+            </p>
+          )}
         </div>
-      </section>
+        {/* Fuera de la región viva: la cadencia puede variar y no debe anunciarse a cada rato */}
+        {cadenciaLenta !== null && (
+          <p className="knn__nota">Tu dispositivo va más lento: la predicción se actualiza {textoCadencia(cadenciaLenta)}.</p>
+        )}
+
+        {camara.variasCamaras && (
+          <div className="knn__controles">
+            <button
+              className="boton boton--secundario boton--compacto"
+              type="button"
+              disabled={camara.estado === "pidiendo"}
+              onClick={() => void camara.cambiar()}
+            >
+              Cambiar cámara
+            </button>
+          </div>
+        )}
+
+        <section className="knn__clases" aria-labelledby="titulo-clases">
+          <h2 id="titulo-clases" className="velo">
+            Enséñale
+          </h2>
+          <ul className="knn__lista-clases" role="list">
+            {clases.map((c) => (
+              <TarjetaClase
+                key={c.id}
+                clase={c}
+                ensenando={claseEnsenando === c.id}
+                disponible={listo}
+                puedeBorrar={clases.length > 1}
+                alRenombrar={(n) => renombrar(c.id, n)}
+                alEmpezar={(rafaga) => empezarEnsenanza(c.id, rafaga)}
+                alTerminar={terminarEnsenanza}
+                alBorrar={() => borrarClase(c.id)}
+              />
+            ))}
+          </ul>
+          <div className="knn__controles">
+            {clases.length < LETRAS.length && (
+              <button ref={botonAnadir} className="boton boton--secundario boton--compacto" type="button" onClick={anadirClase}>
+                Añadir clase
+              </button>
+            )}
+            {totalEjemplos > 0 &&
+              (confirmarBorrado ? (
+                <span className="knn__confirmar" role="group" aria-label="¿Borrar todos los ejemplos?">
+                  <button className="boton boton--compacto" type="button" onClick={borrarTodo} autoFocus>
+                    Sí, borrar todo
+                  </button>
+                  <button
+                    className="boton boton--secundario boton--compacto"
+                    type="button"
+                    onClick={() => {
+                      setConfirmarBorrado(false);
+                      requestAnimationFrame(() => document.getElementById("boton-borrar-todo")?.focus());
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                </span>
+              ) : (
+                <button
+                  id="boton-borrar-todo"
+                  className="boton boton--secundario boton--compacto"
+                  type="button"
+                  onClick={() => setConfirmarBorrado(true)}
+                >
+                  Borrar todo
+                </button>
+              ))}
+          </div>
+        </section>
+
+        <section className="panel knn__votacion" aria-labelledby="titulo-votacion">
+          <h2 id="titulo-votacion">Quién votó</h2>
+          <ControlK k={k} ejemplos={totalEjemplos} alCambiar={cambiarK} />
+          {votacion ? (
+            <>
+              <p className="knn__ayuda">
+                Los {votacion.k} ejemplos más parecidos al cuadro de ahora. d es la distancia: 0 es idéntico.
+              </p>
+              <Vecinos votacion={votacion} clases={clases} filas={filas} />
+            </>
+          ) : (
+            <p className="knn__ayuda">Cuando haya dos clases con ejemplos, aquí verás los vecinos que votan.</p>
+          )}
+        </section>
+
+        <details className="panel knn__que-es">
+          <summary>¿Qué es k-NN?</summary>
+          <p>
+            k-NN es la idea de «te pareces a tus vecinos más cercanos». MobileNet convierte cada imagen en una lista de 256
+            números, y el cuadro de ahora se compara con los ejemplos que le enseñaste. Los k más parecidos votan y gana la
+            clase con más votos.
+          </p>
+        </details>
+
+        <section className="panel siguiente" aria-labelledby="titulo-reto">
+          <h2 id="titulo-reto" className="solo-lector">
+            Y después
+          </h2>
+          <button
+            className="boton"
+            type="button"
+            aria-expanded={reto}
+            aria-controls="panel-reto"
+            onClick={() => setReto((r) => !r)}
+          >
+            Siguiente: probar con un ejemplo difícil
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={reto ? "M5 9l7 7 7-7" : "M9 5l7 7-7 7"} />
+            </svg>
+          </button>
+          <div id="panel-reto" className="knn__reto" hidden={!reto} tabIndex={-1} ref={panelReto}>
+            <p>
+              Muéstrale algo que esté entre {a ? `«${nombreDe(a)}»` : "una clase"} y {b ? `«${nombreDe(b)}»` : "otra"}: medio
+              objeto tapado, los dos a la vez o algo parecido a ambos.
+            </p>
+            <p>Mira cómo se reparten los votos y cambia k: con k = 1 decide un solo vecino; con k = 10, la mayoría.</p>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
+
+const TEXTO_FALLO: Record<Fallo | "rehacer", [string, string]> = {
+  colgado: [
+    "El modelo no responde",
+    "No contestó dos veces seguidas. Pulsa «Reiniciar el modelo»: lo que enseñaste se conserva. Si vuelve a pasar, recarga la página.",
+  ],
+  error: [
+    "El modelo tuvo un error",
+    "Pulsa «Reiniciar el modelo»: lo que enseñaste se conserva. Si se repite, recarga la página o prueba con otro navegador.",
+  ],
+  memoria: [
+    "El dispositivo se quedó sin memoria para el modelo",
+    "Cierra otras pestañas o apps y pulsa «Reiniciar el modelo». Lo que enseñaste se conserva.",
+  ],
+  rehacer: [
+    "No se pudo preparar el modelo otra vez",
+    "Pulsa «Reiniciar el modelo»: lo que enseñaste se conserva. Si se repite, recarga la página.",
+  ],
+};
