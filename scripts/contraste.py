@@ -101,6 +101,12 @@ for f in ("fondo", "superficie", "superficie-2"):
     revisar(f"Texto principal sobre {f}", col("texto"), col(f), TEXTO, "texto", f)
     revisar(f"Texto suave sobre {f}", col("texto-suave"), col(f), TEXTO, "texto-suave", f)
 revisar("Ceros de la matriz", col("texto-tenue"), col("superficie-2"), TEXTO, "texto-tenue", "superficie-2")
+# Módulo de filtros y teselas «Próximamente»
+revisar("Concepto de tesela «Próximamente»", col("texto-tenue"), col("superficie"), TEXTO, "texto-tenue", "superficie")
+revisar("Ceros del kernel y texto tenue sobre panel", col("texto-tenue"), col("superficie-2"), TEXTO, "texto-tenue", "superficie-2")
+revisar("Marca del píxel elegido sobre fondo", col("luz"), col("fondo"), NO_TEXTO, "luz", "fondo")
+revisar("Barra de valor negativo del kernel", col("texto-suave"), col("superficie-2"), NO_TEXTO, "texto-suave", "superficie-2")
+revisar("Barra de valor positivo del kernel", col("acento"), col("superficie-2"), NO_TEXTO, "acento", "superficie-2")
 revisar("Enlace de acento sobre fondo", col("acento"), col("fondo"), TEXTO, "acento", "fondo")
 revisar("Enlace de acento sobre panel", col("acento"), col("superficie"), TEXTO, "acento", "superficie")
 revisar("Texto del botón de acento", col("sobre-acento"), col("acento"), TEXTO, "sobre-acento", "acento")

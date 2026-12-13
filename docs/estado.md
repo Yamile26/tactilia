@@ -16,7 +16,7 @@
   - `tokens.css`, `base.css`, `componentes.css` y `pantallas.css`.
   - La guía completa es `guia-visual.html`.
   - Las propuestas A, B y C quedan archivadas.
-- **Contraste:** `scripts/contraste.py`, 38 de 38.
+- **Contraste:** `scripts/contraste.py`, 43 de 43.
 
 ### App
 - **`<FondoAnimado />`:**
@@ -26,11 +26,49 @@
   - Herramientas: `?fps` y `?motion=on|reduced`.
   - Botón «Pausar fondo», que se recuerda entre visitas.
 - **`<TextoDecodificado />`:** el texto real va en sr-only y no hay saltos de maquetación.
-- **Portada:** las cuatro tarjetas de módulo. `/modulo/:id` es un marcador «en construcción».
+- **Portada:** cinco tarjetas. «Filtros en vivo» es la única disponible. Las otras cuatro se ven como «Próximamente»: no son enlaces y no reciben foco. Una dirección `/modulo/…` sin módulo lleva a la portada, así que no hay rutas rotas.
+- **«Dibuja un número»** ahora se etiqueta «red neuronal», para no repetir «convolución».
 - **PWA:**
   - Manifiesto e íconos.
   - Service worker con precache de 954 KB (incluye Auth y Firestore).
   - Funciona sin conexión.
+
+### Módulo «Filtros en vivo» (convolución), en `src/experimentos/filtros/`
+- **Carga diferida:** se carga solo al entrar (unos 7 KB comprimidos).
+- **Pantalla previa:**
+  - Explica qué hace el módulo y que el video se procesa en el dispositivo, sin grabarse ni enviarse.
+  - Botón «Activar cámara».
+  - Errores con su aviso: permiso denegado, sin cámara, cámara ocupada, cámara cortada y navegador no compatible (por ejemplo, sin https).
+  - «Probar sin cámara» usa una imagen de ejemplo, para quien no puede o no quiere usar la cámara.
+- **Cámara (`useCamara.ts`):**
+  - Usa la frontal por defecto, en espejo.
+  - «Cambiar cámara» aparece solo si hay más de una.
+  - Se apaga al salir del módulo y al ocultar la pestaña; al volver a la pestaña se reactiva.
+  - Si el permiso llega después de salir, ese flujo se apaga en el acto.
+- **Procesado (`procesador.ts`):**
+  - Lienzo de 160×120 en grises.
+  - Convolución 3×3 con arreglos tipados; los bordes se replican.
+  - Tope de 30 fps. Usa `requestVideoFrameCallback` cuando existe.
+  - A la izquierda va el original y a la derecha el resultado. Se queda fijo arriba al desplazarse.
+- **Cuadrícula editable (`CuadriculaKernel.tsx`):**
+  - Arrastrar hacia arriba o hacia abajo cambia el número, en pasos de 0,25 entre −2 y 2.
+  - Botones − y + de 44 px; teclado con flechas, Re Pág/Av Pág e Inicio/Fin (`role="slider"`).
+  - «Restablecer» y la suma de los números, con lo que significa.
+- **Filtros listos:** Identidad, Desenfoque, Nitidez, Bordes y Relieve, cada uno con una frase. Si el usuario los edita: «Filtro personalizado».
+- **Congelar y tocar un píxel:**
+  - Muestra el vecindario 3×3, cada vecino por su número, la suma y el valor que se ve (recortado a 0–255).
+  - El vecindario se marca en las dos imágenes.
+  - Con teclado: flechas, y Mayúsculas para saltar de 10 en 10. La cuenta se anuncia al lector de pantalla.
+- **Eventos** (solo con consentimiento): `module_started`, `camera_permission` (granted, denied, no_camera, in_use, unsupported, error), `preset_used` y `module_completed`. Este último se envía una vez, tras editar la cuadrícula y usar un filtro listo.
+- **Fondo:** sutil, y dibujado a 12 fps en las pantallas con cámara para dejarle la CPU al procesado.
+- **Revisión de accesibilidad y errores** (una ronda, 7 hallazgos, todos corregidos):
+  - la cámara ya no se enciende si la pestaña se oculta mientras se espera el permiso;
+  - los errores de cámara se muestran dentro del laboratorio, con el foco en «Intentar de nuevo», sin perder el filtro editado;
+  - un permiso que llega tarde ya no saca de la imagen de ejemplo;
+  - − y + no pierden el foco al llegar al límite;
+  - las imágenes solo quedan fijas arriba si la pantalla tiene alto suficiente;
+  - congelar ya no se anuncia dos veces.
+- **Probar en el teléfono:** `npm run dev:https`. El certificado es propio, así que el navegador avisa una vez. La cámara exige https fuera de localhost.
 
 ### Firebase (verificado en el proyecto real)
 - **`src/servicios/firebase.ts`:** lee `VITE_FIREBASE_*` de `.env.local`, que no se sube al repositorio. Sin configuración, la app funciona sin Firebase.
@@ -52,7 +90,8 @@
 - **Modo tester** (`?tester=1` / `?tester=0`): propiedad de usuario `tester` y `traffic_type: "internal"`. Cómo filtrarlo: `docs/analytics.md`.
 
 ## Falta
-- **Pantallas de los módulos:** Dibuja un número (convolución), ¿Qué ve la cámara? (MobileNet), Entrena tu modelo (KNN) y Ajusta la temperatura (muestreo).
+- **Pantallas de los módulos:** ¿Qué ve la cámara? (k-NN con MobileNet, el siguiente), Entrena tu modelo (transferencia), Dibuja un número (red neuronal) y Ajusta la temperatura (muestreo).
+- **Filtros en vivo:** probarlo en teléfonos reales, de gama media y baja. Las mediciones son en un móvil emulado.
   - Al entrar en las de cámara, usar `useFondoSutil()`.
 - **Activar el filtro de tráfico interno** en GA4 (opción A de `docs/analytics.md`).
 - **Restringir la clave web** a los dominios permitidos (Google Cloud → Credenciales).
@@ -89,6 +128,18 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
 - El modo reducido ya dibujaba a 30 fps, así que no cambia; las diferencias que se ven son ruido de la medición.
 - Con CPU ×20, el modo ligero entra solo y la interfaz vuelve a unos 57 fps.
 
+**Filtros en vivo** (cámara simulada a 30 fps, filtro aplicado; «Proceso» es lo que tarda un cuadro):
+
+| Gama | Filtro | Filtro en vivo | UI | Proceso por cuadro | CPU |
+|---|---|---|---|---|---|
+| Media (CPU ×4) | Identidad | 28 fps | 60 fps | 6,6 ms | 52 % |
+| Media (CPU ×4) | Bordes | 30 fps | 60 fps | 8,0 ms | 49 % |
+| Baja (CPU ×6) | Identidad | 25 fps | 60 fps | 11,3 ms | 64 % |
+| Baja (CPU ×6) | Bordes | 25 fps | 60 fps | 11,7 ms | 66 % |
+
+- Con el fondo a 30 fps, la gama baja ocupaba el 94–98 % de la CPU y la UI caía a 45–55 fps. Por eso, en el módulo el fondo dibuja a 12 fps.
+- Con el fondo en pausa, la gama baja llega a 29–30 fps de filtro, con un 55 % de CPU.
+
 ## Cómo verlo
 - `npm run dev -- --host` abre la app en `/` y la guía en `/guia-visual.html`.
 - Herramientas de prueba en la dirección:
@@ -96,5 +147,6 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
   - `?motion=on` y `?motion=reduced`: fuerzan el modo de movimiento.
   - `?nivel=N`: fuerza un nivel de calidad del fondo.
   - `?tester=1`: marca tus visitas como de prueba.
+  - `window.__filtros`, dentro del módulo: los fps y los ms por cuadro del filtro.
 - `npm run build` incluye la comprobación de tipos con `tsc`.
 - Para publicar las reglas: `npx firebase-tools deploy --only firestore:rules`.

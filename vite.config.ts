@@ -1,9 +1,13 @@
+import basicSsl from "@vitejs/plugin-basic-ssl";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
-export default defineConfig({
+// `npm run dev:https`: https con certificado propio, para probar la cámara
+// desde el teléfono en la red local (getUserMedia exige contexto seguro)
+export default defineConfig(({ mode }) => ({
   plugins: [
+    ...(mode === "https" ? [basicSsl()] : []),
     react(),
     VitePWA({
       registerType: "autoUpdate", // sin aviso: la nueva versión entra en la siguiente visita
@@ -60,4 +64,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

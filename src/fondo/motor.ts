@@ -15,8 +15,8 @@
  * Movimiento propio: los nodos derivan y oscilan (las líneas se estiran y
  * acortan) y las ondas respiran, cada una con su fase. No hace falta tocar.
  *
- * Rendimiento: el fondo se dibuja siempre a 30 fps (también con movimiento
- * reducido); la interfaz sigue a la frecuencia de la pantalla (60 fps o más).
+ * Rendimiento: el fondo se dibuja a 30 fps (también con movimiento reducido)
+ * y a 12 fps en las pantallas con cámara (setIntensidad sutil); la interfaz sigue a la frecuencia de la pantalla (60 fps o más).
  * Mide los fps de la interfaz (cada requestAnimationFrame, se dibuje o no)
  * en ventanas de 1 s: si quedan por debajo de 40 durante 2 s, pasa al modo
  * ligero (mitad de nodos y líneas); si tampoco llega, baja la resolución.
@@ -74,6 +74,8 @@ const LENTO = 0.15;
 
 /** Cuadros por segundo del dibujo del fondo, en todos los modos y niveles */
 const FPS_FONDO = 30;
+/** En pantallas con cámara (intensidad sutil) basta con menos: deja la CPU al procesado */
+const FPS_SUTIL = 12;
 /** Por debajo de estos fps de la interfaz durante 2 s, baja un nivel */
 const FPS_UI_MINIMO = 40;
 
@@ -560,7 +562,7 @@ export function crearFondo(lienzo: HTMLCanvasElement, { modo = "red" }: { modo?:
     // Fps de la interfaz: cuenta cada cuadro de la pantalla, se dibuje o no
     adaptar(ahora - ultimoRaf);
     ultimoRaf = ahora;
-    const objetivo = 1000 / FPS_FONDO;
+    const objetivo = 1000 / (intensidadMeta < 0.5 ? FPS_SUTIL : FPS_FONDO);
     // Tope de 30 fps a cualquier frecuencia de pantalla (60 a 144 Hz):
     // calendario de cuadros ideales cada `objetivo` ms, con un 25 % de
     // tolerancia, así no cae a 20 o 15. Si se queda atrás más de un cuadro,

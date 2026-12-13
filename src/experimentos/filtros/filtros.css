@@ -1,0 +1,354 @@
+/* Filtros en vivo · estilos del módulo (dirección C).
+   Todo texto va sobre paneles opacos o con .velo: el fondo animado no le resta
+   contraste. Las imágenes se ven pixeladas a propósito: cada cuadrito es un
+   píxel de la cuenta. */
+
+/* El video no se muestra (se procesa en los lienzos), pero sigue en el DOM:
+   algunos navegadores dejan de entregar cuadros si está en display: none. */
+.filtros__video {
+  position: fixed;
+  width: 2px;
+  height: 2px;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.filtros {
+  padding-bottom: var(--e-8);
+}
+
+.filtros__permiso {
+  max-width: 34rem;
+}
+
+.filtros__privacidad {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--e-3);
+  align-items: start;
+  color: var(--c-texto-suave);
+}
+
+.filtros__privacidad svg {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--c-luz);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.filtros__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
+
+.filtros__acciones .boton {
+  flex: 1 1 12rem;
+}
+
+.filtros__nota,
+.filtros__ayuda,
+.filtros__pista {
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+}
+
+.filtros__pista.velo {
+  justify-self: start;
+}
+
+/* ---------- Laboratorio ---------- */
+.filtros__lab {
+  display: grid;
+  gap: var(--e-5);
+}
+
+.filtros__intro {
+  justify-self: start;
+  max-width: 60ch;
+}
+
+/* Las imágenes se quedan arriba al desplazarse (ver más abajo, solo si hay
+   alto suficiente): se ve el efecto mientras se edita */
+.filtros__vista {
+  z-index: 2;
+  display: grid;
+  gap: var(--e-3);
+  padding-block: var(--e-3);
+  margin-inline: calc(-1 * var(--e-2));
+  padding-inline: var(--e-2);
+  background: var(--c-fondo);
+  border-radius: 0 0 var(--r-control) var(--r-control);
+}
+
+.filtros__imagenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e-3);
+}
+
+.filtros__figura {
+  display: grid;
+  gap: var(--e-1);
+  margin: 0;
+}
+
+.filtros__figura figcaption {
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  color: var(--c-texto-suave);
+}
+
+.filtros__imagen {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--r-control);
+  border: 1px solid var(--c-borde-fuerte);
+  background: var(--c-superficie-2);
+}
+
+.filtros__imagen canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* Imagen quieta: se puede elegir un píxel tocando (sin desplazar la página) */
+.filtros__imagen[data-elegible] {
+  cursor: crosshair;
+  touch-action: none;
+  border-color: var(--c-luz);
+}
+
+/* Vecindario 3×3 del píxel elegido */
+.filtros__marca {
+  position: absolute;
+  min-width: 6px;
+  min-height: 6px;
+  outline: 2px solid var(--c-luz);
+  box-shadow: 0 0 0 4px var(--c-fondo);
+  pointer-events: none;
+}
+
+.filtros__controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.filtros .boton[aria-pressed="true"] {
+  border-color: var(--c-luz);
+  background: var(--c-superficie);
+  box-shadow: var(--halo), 0 0 0 5px var(--c-luz);
+}
+
+/* ---------- Cuadrícula del kernel ---------- */
+.kernel {
+  display: grid;
+  gap: var(--e-4);
+  justify-items: start;
+}
+
+.kernel__rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(64px, 88px));
+  gap: var(--e-2);
+}
+
+.kernel__celda {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--c-borde-fuerte);
+  background: var(--c-superficie-2);
+  color: var(--c-texto);
+  cursor: ns-resize;
+  touch-action: none; /* el arrastre cambia el valor, no desplaza la página */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kernel__celda[data-seleccionada] {
+  border-color: var(--c-luz);
+  box-shadow: 0 0 0 1px var(--c-luz);
+}
+
+.kernel__celda[data-signo="cero"] .kernel__valor {
+  color: var(--c-texto-tenue);
+}
+
+.kernel__valor {
+  font-family: var(--f-mono);
+  font-size: var(--t-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barra de magnitud: a la derecha del centro si es positivo, a la izquierda si es negativo */
+.kernel__barra {
+  position: absolute;
+  bottom: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c-acento);
+}
+
+.kernel__celda[data-signo="negativo"] .kernel__barra {
+  background: var(--c-texto-suave);
+}
+
+.kernel__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.kernel__paso {
+  min-height: var(--toque-min);
+  font-size: var(--t-3);
+  font-family: var(--f-mono);
+}
+
+.kernel__elegida {
+  min-width: 11ch;
+  text-align: center;
+  color: var(--c-texto-suave);
+}
+
+.kernel__elegida strong {
+  color: var(--c-texto);
+}
+
+.filtros__suma {
+  color: var(--c-texto-suave);
+}
+
+.filtros__suma strong {
+  color: var(--c-texto);
+}
+
+/* ---------- Filtros listos ---------- */
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.filtros .preset[aria-pressed="true"] {
+  background: var(--c-acento);
+  border-color: var(--c-acento);
+  color: var(--c-sobre-acento);
+  box-shadow: var(--halo);
+}
+
+.filtros__explicacion {
+  color: var(--c-texto-suave);
+  min-height: 3em;
+}
+
+.filtros__explicacion strong {
+  color: var(--c-texto);
+}
+
+/* ---------- Inspector de píxel ---------- */
+.inspector {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.inspector__posicion,
+.inspector__total {
+  color: var(--c-texto-suave);
+}
+
+.inspector__total strong {
+  color: var(--c-texto);
+  font-size: var(--t-2);
+}
+
+.inspector__rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.inspector__celda {
+  display: grid;
+  gap: 2px;
+  padding: var(--e-2);
+  border-radius: var(--r-celda);
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-borde);
+  font-size: var(--t-0);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.inspector__celda[data-centro] {
+  border-color: var(--c-luz);
+}
+
+.inspector__muestra {
+  width: 100%;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--c-borde-fuerte);
+}
+
+.inspector__producto {
+  color: var(--c-texto-suave);
+}
+
+@media (min-height: 600px) {
+  .filtros__vista {
+    position: sticky;
+    top: 0;
+  }
+}
+
+/* Con el bloque fijo arriba, lo que recibe el foco no debe quedar debajo de él
+   (las imágenes miden ~37vw de alto, más pie y botones) */
+@media (min-height: 600px) and (max-width: 899px) {
+  .filtros__lab > .panel :focus,
+  .filtros__lab > .panel {
+    scroll-margin-top: calc(38vw + 130px);
+  }
+}
+
+.filtros__error {
+  display: grid;
+  gap: var(--e-3);
+}
+
+/* ---------- Pantallas anchas: imágenes a la izquierda, controles a la derecha ---------- */
+@media (min-width: 900px) {
+  .filtros.pantalla {
+    width: min(100% - 2 * var(--e-5), 1080px);
+  }
+
+  .filtros__lab {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .filtros__intro {
+    grid-column: 1 / -1;
+  }
+
+  .filtros__vista {
+    grid-row: 2 / span 4;
+    top: var(--e-5);
+  }
+}

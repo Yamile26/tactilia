@@ -806,3 +806,42 @@
   text-decoration-thickness: 2px;
   cursor: pointer;
 }
+
+/* ---------- Tesela «Próximamente» ----------
+   Sin enlace ni foco. Borde discontinuo como los controles deshabilitados;
+   textos más tenues pero con contraste AA (ver scripts/contraste.py). */
+.tesela--pronto {
+  cursor: default;
+  border: 1px dashed var(--c-borde-fuerte);
+  box-shadow: var(--halo);
+}
+
+.tesela--pronto .tesela__concepto {
+  color: var(--c-texto-tenue);
+}
+
+.tesela--pronto strong {
+  color: var(--c-texto-suave);
+}
+
+.tesela--pronto:active {
+  background: var(--c-superficie);
+  border-color: var(--c-borde-fuerte);
+  box-shadow: var(--halo);
+}
+
+.tesela--pronto:active .sol {
+  --sol-nucleo: var(--c-borde-fuerte);
+  --sol-rayos: 0;
+}
+
+.tesela__pronto {
+  justify-self: start;
+  margin-top: var(--e-1);
+  padding: 2px var(--e-3);
+  border: 1px solid var(--c-borde-fuerte);
+  border-radius: var(--r-pastilla);
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  color: var(--c-texto-suave);
+}

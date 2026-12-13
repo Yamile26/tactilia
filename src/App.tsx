@@ -1,10 +1,13 @@
-import { Route, Routes } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { ProveedorAnuncios } from "./componentes/Anunciador";
 import { DefinicionSol } from "./componentes/Sol";
 import { FondoAnimado } from "./fondo/FondoAnimado";
 import { ProveedorFondo } from "./fondo/ProveedorFondo";
 import { Inicio } from "./pantallas/Inicio";
-import { ModuloPendiente } from "./pantallas/ModuloPendiente";
+
+// Cada módulo se carga solo al entrar: la portada no paga su peso
+const ModuloFiltros = lazy(() => import("./experimentos/filtros/ModuloFiltros"));
 
 export function App() {
   return (
@@ -13,11 +16,14 @@ export function App() {
         {/* El fondo vive fuera de las rutas: no se reinicia al cambiar de pantalla */}
         <FondoAnimado modo="mixto" />
         <DefinicionSol />
-        <Routes>
-          <Route path="/" element={<Inicio />} />
-          <Route path="/modulo/:id" element={<ModuloPendiente />} />
-          <Route path="*" element={<Inicio />} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/" element={<Inicio />} />
+            <Route path="/modulo/filtros" element={<ModuloFiltros />} />
+            {/* Módulos «Próximamente» o inexistentes: a la portada, nunca una ruta rota */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </ProveedorAnuncios>
     </ProveedorFondo>
   );

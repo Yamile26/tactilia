@@ -24,7 +24,18 @@ export interface EventosTactilIA {
   modulo_abierto: { modulo: string };
   /** Se pausó o reanudó el fondo animado */
   fondo_pausado: { pausado: boolean };
+  /** Se entró a un módulo */
+  module_started: { module: IdModuloAnalytics };
+  /** Resultado de pedir la cámara */
+  camera_permission: { result: ResultadoCamara };
+  /** Se aplicó un filtro listo */
+  preset_used: { preset: string };
+  /** Se completó la actividad del módulo (en convolución: editar la cuadrícula y usar un filtro listo) */
+  module_completed: { module: IdModuloAnalytics; seconds: number };
 }
+
+export type IdModuloAnalytics = "convolution";
+export type ResultadoCamara = "granted" | "denied" | "no_camera" | "unsupported" | "in_use" | "error";
 
 export type NombreEvento = keyof EventosTactilIA;
 
