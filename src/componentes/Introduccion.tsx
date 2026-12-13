@@ -39,11 +39,14 @@ function marcarVista(modulo: IdModuloAnalytics) {
 export function useIntroduccion(modulo: IdModuloAnalytics) {
   const [abierta, setAbierta] = useState(() => !yaVista(modulo));
   const [reabierta, setReabierta] = useState(false);
+  /** Botón que la reabrió («Ver instrucciones» o el «?» del video): al cerrar, el foco vuelve a él */
+  const origen = useRef<HTMLElement | null>(null);
   const abrir = useCallback(() => {
     // Ya abierta: solo se lleva el foco a ella (no cuenta como reabrir)
     const ya = document.getElementById("boton-entendido");
     if (ya) return ya.focus();
     track("intro_reopened", { module: modulo });
+    origen.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setReabierta(true);
     setAbierta(true);
   }, [modulo]);
@@ -51,7 +54,7 @@ export function useIntroduccion(modulo: IdModuloAnalytics) {
     marcarVista(modulo);
     setAbierta(false);
   }, [modulo]);
-  return { abierta, reabierta, abrir, cerrar };
+  return { abierta, reabierta, origen, abrir, cerrar };
 }
 
 /** Botón de la barra del módulo, siempre presente: reabre la introducción */
@@ -74,16 +77,34 @@ export function BotonInstrucciones({ alAbrir, abierta }: { alAbrir(): void; abie
   );
 }
 
+/** «?» en la esquina superior del video, dentro del laboratorio: reabre la introducción */
+export function BotonAyudaVideo({ alAbrir }: { alAbrir(): void }) {
+  return (
+    <button
+      className="ayuda-video"
+      type="button"
+      aria-label="Ver instrucciones"
+      title="Ver instrucciones"
+      onClick={alAbrir}
+      // Sobre la imagen: que el toque no llegue a ella (elegir píxel, etc.)
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <span aria-hidden="true">?</span>
+    </button>
+  );
+}
+
 interface Props {
   modulo: IdModuloAnalytics;
   titulo: string;
   contenido: ContenidoIntro;
-  /** La primera vez el foco va después al título del módulo; al reabrir, vuelve al botón */
+  /** La primera vez el foco va después al título del módulo; al reabrir, vuelve al botón que la abrió */
   reabierta: boolean;
+  origen?: React.RefObject<HTMLElement | null>;
   alCerrar(): void;
 }
 
-export function Introduccion({ modulo, titulo, contenido, reabierta, alCerrar }: Props) {
+export function Introduccion({ modulo, titulo, contenido, reabierta, origen, alCerrar }: Props) {
   const boton = useRef<HTMLButtonElement>(null);
   const desde = useRef(performance.now());
   const contado = useRef(false);
@@ -108,9 +129,10 @@ export function Introduccion({ modulo, titulo, contenido, reabierta, alCerrar }:
     track("intro_dismissed", { module: modulo, seconds: Math.round((performance.now() - desde.current) / 1000) });
     alCerrar();
     // El panel desaparece: el foco no cae al <body>
-    requestAnimationFrame(() =>
-      (reabierta ? document.getElementById("boton-instrucciones") : document.getElementById("titulo-modulo"))?.focus(),
-    );
+    requestAnimationFrame(() => {
+      const volver = reabierta ? origen?.current : null;
+      (volver?.isConnected ? volver : document.getElementById("titulo-modulo"))?.focus();
+    });
   };
 
   return (

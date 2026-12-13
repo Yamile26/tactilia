@@ -112,12 +112,130 @@
   flex: none;
 }
 
-/* ---------- Móvil: ocupa la pantalla, el módulo espera debajo ---------- */
+/* «?» sobre el video, arriba a la derecha. Se ve un círculo de 32 px; el área
+   que se toca mide 44 (el botón es transparente alrededor). Fondo opaco: se
+   lee sobre cualquier imagen. No sigue el espejo del video. */
+.ayuda-video {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: var(--toque-min);
+  height: var(--toque-min);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ayuda-video span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--c-fondo);
+  box-shadow: 0 0 0 1px var(--c-borde-fuerte);
+  color: var(--c-texto);
+  font: 700 1rem / 1 var(--f-mono);
+}
+
+.ayuda-video:hover span {
+  box-shadow: 0 0 0 1px var(--c-texto-suave);
+}
+
+.ayuda-video:active span {
+  box-shadow: 0 0 0 2px var(--c-luz);
+}
+
+.ayuda-video:focus-visible {
+  outline: none;
+}
+
+.ayuda-video:focus-visible span {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 2px;
+}
+
+/* En Filtros va en la esquina de la imagen «Original» (la figura la contiene) */
+.filtros__figura {
+  position: relative;
+}
+
+/* ---------- Móvil: tarjeta compacta, «Entendido, empezar» fijo al pie ---------- */
 @media (max-width: 767.98px) {
-  /* Alto de la pantalla menos la barra del módulo (44 px) y los márgenes de la página */
   .intro {
-    min-height: calc(100svh - 44px - 3 * var(--e-6)); /* aprox.: si la barra ocupa dos líneas, se desplaza un poco */
+    /* Ocupa la pantalla bajo la barra del módulo */
+    min-height: calc(100svh - 150px);
     align-content: space-between;
+    gap: var(--e-4);
+    padding: var(--e-4) var(--e-4) 0;
+  }
+
+  .intro p,
+  .intro__paso {
+    font-size: var(--t-0);
+    line-height: 1.45;
+  }
+
+  .intro__bloques {
+    gap: var(--e-4);
+  }
+
+  .intro__bloque {
+    gap: var(--e-2);
+  }
+
+  .intro__titulo {
+    font-size: var(--t-1);
+  }
+
+  .intro__pasos {
+    gap: var(--e-2);
+  }
+
+  .intro__paso {
+    grid-template-columns: 22px 20px minmax(0, 1fr);
+    gap: var(--e-2);
+  }
+
+  .intro__numero {
+    width: 22px;
+    height: 22px;
+    font-size: 0.8125rem;
+  }
+
+  .intro__icono {
+    height: 22px;
+  }
+
+  .intro__icono svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .intro__paso > span:last-child {
+    padding-top: 0;
+  }
+
+  .intro__bloque--meta {
+    padding-left: var(--e-3);
+  }
+
+  /* Fijo al pie de la pantalla mientras la tarjeta sigue debajo; el texto se
+     desplaza por detrás. Fondo opaco y una línea que lo separa. */
+  .intro__acciones {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-inline: calc(-1 * var(--e-4));
+    padding: var(--e-3) var(--e-4) calc(var(--e-4) + env(safe-area-inset-bottom));
+    background: var(--c-superficie);
+    border-top: 1px solid var(--c-borde-fuerte); /* 3,9:1 sobre la tarjeta */
+    border-radius: 0 0 var(--r-panel) var(--r-panel);
   }
 
   .intro__acciones .boton {
@@ -126,6 +244,34 @@
 
   .modulo__contenido[data-tras-intro] {
     display: none;
+  }
+}
+
+/* Pantallas angostas: en la barra, «Ver instrucciones» queda como icono de
+   44 px (el nombre sigue para el lector) y no ocupa una segunda línea */
+@media (max-width: 479.98px) {
+  .barra-modulo:has(.boton-instrucciones) {
+    flex-wrap: nowrap;
+  }
+
+  /* El título pasa a dos líneas si hace falta, en lugar de empujar el botón */
+  .barra-modulo:has(.boton-instrucciones) h1 {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .barra-modulo .boton-instrucciones {
+    width: var(--toque-min);
+    padding: 0;
+  }
+
+  .barra-modulo .boton-instrucciones span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

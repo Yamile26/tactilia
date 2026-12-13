@@ -35,7 +35,10 @@ await new Promise((ok, mal) => {
   servidor.stdout.on("data", (d) => String(d).includes(String(PUERTO)) && ok());
   servidor.on("exit", () => mal(new Error("vite preview no arrancó (¿falta npm run build?)")));
 });
-const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+const nav = await chromium.launch({
+  executablePath: process.env.CHROMIUM || undefined,
+  args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+});
 
 const enfocado = (pag) => pag.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.id);
 
@@ -54,7 +57,19 @@ const medir = () => {
     if (b.height < 43.5 || b.width < 43.5) p.push(`pequeño: ${el.textContent.trim() || el.className} ${Math.round(b.width)}×${Math.round(b.height)}`);
   }
   const boton = document.getElementById("boton-entendido").getBoundingClientRect();
-  return { p, arriba: Math.round(intro.getBoundingClientRect().top), alto: Math.round(intro.getBoundingClientRect().height), botonAbajo: Math.round(boton.bottom), contenidoOculto: getComputedStyle(document.querySelector(".modulo__contenido")).display === "none" };
+  // Móvil: «Entendido» fijo al pie y a la vista; la barra del módulo en una sola línea
+  const acciones = document.querySelector(".intro__acciones").getBoundingClientRect();
+  if (innerWidth < 768 && boton.bottom > innerHeight + 1) p.push(`«Entendido» fuera de la vista (${Math.round(boton.bottom)})`);
+  const barra = [...document.querySelector(".barra-modulo").children].map((e) => Math.round(e.getBoundingClientRect().top));
+  if (innerWidth < 480 && Math.max(...barra) - Math.min(...barra) > 24) p.push(`la barra ocupa dos líneas`);
+  // Al final, nada del texto queda detrás del botón fijo
+  const ini = scrollY;
+  scrollTo(0, document.documentElement.scrollHeight);
+  const ultimo = intro.querySelector(".intro__bloque--meta p").getBoundingClientRect();
+  const pie = document.querySelector(".intro__acciones").getBoundingClientRect();
+  if (ultimo.bottom > pie.top + 1) p.push(`«Tu meta» queda detrás del botón fijo`);
+  scrollTo(0, ini);
+  return { p, pantallas: Math.round((intro.getBoundingClientRect().bottom + scrollY) / innerHeight * 100) / 100, acciones: Math.round(acciones.height), arriba: Math.round(intro.getBoundingClientRect().top), alto: Math.round(intro.getBoundingClientRect().height), botonAbajo: Math.round(boton.bottom), contenidoOculto: getComputedStyle(document.querySelector(".modulo__contenido")).display === "none" };
 };
 
 for (const m of MODULOS) {
@@ -72,8 +87,15 @@ for (const m of MODULOS) {
     // La lectura empieza arriba: el foco no desplaza la página hasta el botón
     comprobar(r.arriba >= 0 && r.arriba < h / 3, `${w}: el principio de la intro a la vista (empieza en ${r.arriba})`);
     comprobar(r.contenidoOculto === w < 768, `${w}: el módulo ${w < 768 ? "se oculta (pantalla completa)" : "sigue debajo (panel arriba)"}`);
-    await pag.screenshot({ path: `${process.env.CAPTURAS || "/tmp"}/intro-${m.id}-${w}.png`, fullPage: true });
-    console.log(`  ${w}×${h}: intro desde ${r.arriba} px, ${r.alto} px de alto, botón abajo en ${r.botonAbajo}${r.botonAbajo > h ? " (se llega desplazando)" : ""}, ${r.p.length ? "PROBLEMAS" : "ok"}`);
+    // Capturas del tamaño de la pantalla (fullPage cambia el alto de la ventana y descoloca lo fijo)
+    const dir = process.env.CAPTURAS || "/tmp";
+    await pag.screenshot({ path: `${dir}/intro-${m.id}-${w}.png` });
+    if (w < 768) {
+      await pag.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await pag.screenshot({ path: `${dir}/intro-${m.id}-${w}-final.png` });
+      await pag.evaluate(() => scrollTo(0, 0));
+    }
+    console.log(`  ${w}×${h}: intro desde ${r.arriba} px, ${r.alto} px de alto; la página mide ${r.pantallas} pantallas; botón abajo en ${r.botonAbajo}, ${r.p.length ? "PROBLEMAS" : "ok"}`);
 
     if (w === 360 || w === 1440) {
       // 2. «Entendido, empezar»: se cierra, el foco va al título y el módulo está a mano
@@ -113,6 +135,32 @@ for (const m of MODULOS) {
   await pag.locator(".intro").waitFor({ timeout: 5000 }).catch(() => {});
   comprobar((await pag.locator(".intro").count()) === 1, "sin localStorage: se muestra otra vez al volver");
   comprobar(errores.length === 0, `sin localStorage: sin errores (${errores.join(" | ")})`);
+  await ctx.close();
+}
+
+// 6. El «?» del laboratorio de Filtros: 44 px, con teclado abre la intro y el foco vuelve a él
+for (const [w, h] of ANCHOS) {
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block" });
+  await ctx.addInitScript(() => localStorage.setItem("tactilia-intro-vista-convolution", "1"));
+  const pag = await ctx.newPage();
+  await pag.goto(`http://localhost:${PUERTO}/modulo/filtros`);
+  await pag.getByRole("button", { name: "Probar sin cámara" }).click();
+  const ayuda = pag.locator(".ayuda-video");
+  await ayuda.waitFor();
+  const caja = await ayuda.boundingBox();
+  const imagen = await pag.locator(".filtros__imagen").first().boundingBox();
+  comprobar(caja.width >= 44 && caja.height >= 44, `Filtros ${w}: «?» de ${caja.width}×${caja.height}`);
+  comprobar(Math.abs(caja.x + caja.width - (imagen.x + imagen.width)) < 2 && Math.abs(caja.y - imagen.y) < 2, `Filtros ${w}: «?» en la esquina superior derecha de la imagen`);
+  comprobar((await ayuda.getAttribute("aria-label")) === "Ver instrucciones", "«?» con etiqueta para lector");
+  comprobar(await pag.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Filtros ${w}: sin desborde horizontal`);
+  await ayuda.focus();
+  await pag.keyboard.press("Enter");
+  await pag.waitForTimeout(200);
+  comprobar((await pag.locator(".intro").count()) === 1 && (await enfocado(pag)) === "Entendido, empezar", `Filtros ${w}: Enter en «?» abre la intro con el foco en «Entendido»`);
+  await pag.keyboard.press("Escape");
+  await pag.waitForTimeout(200);
+  comprobar(await pag.evaluate(() => document.activeElement?.classList.contains("ayuda-video")), `Filtros ${w}: al cerrar, el foco vuelve al «?»`);
+  console.log(`  Filtros ${w}: «?» ${caja.width}×${caja.height} en la esquina de la imagen de ${Math.round(imagen.width)}×${Math.round(imagen.height)}`);
   await ctx.close();
 }
 

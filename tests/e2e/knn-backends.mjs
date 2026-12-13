@@ -95,6 +95,23 @@ async function probarBackend(backend) {
   comprobar(vecinos3 === 3, `k cambiado 6 veces; con k = 3 votan ${vecinos3} vecinos`);
   const m3 = await estado(pag);
 
+  // El «?» del video: 44 px, arriba a la derecha, sin tocar la etiqueta de la ganadora
+  const geo = await pag.evaluate(() => {
+    const a = document.querySelector(".ayuda-video").getBoundingClientRect();
+    const e = document.querySelector(".knn__etiqueta").getBoundingClientRect();
+    const v = document.querySelector(".knn__visor").getBoundingClientRect();
+    const cruzan = a.left < e.right && e.left < a.right && a.top < e.bottom && e.top < a.bottom;
+    return { lado: Math.round(a.width), alto: Math.round(a.height), cruzan, esquina: Math.abs(a.right - v.right) < 2 && Math.abs(a.top - v.top) < 2 };
+  });
+  comprobar(geo.lado >= 44 && geo.alto >= 44 && geo.esquina && !geo.cruzan, `«?» de ${geo.lado}×${geo.alto} en la esquina superior derecha, sin tocar la etiqueta de la ganadora`);
+  await pag.locator(".ayuda-video").focus();
+  await pag.keyboard.press("Enter");
+  await pag.waitForTimeout(200);
+  const abierta = (await pag.locator(".intro").count()) === 1;
+  await pag.keyboard.press("Escape");
+  await pag.waitForTimeout(200);
+  comprobar(abierta && (await pag.evaluate(() => document.activeElement?.classList.contains("ayuda-video"))), "con teclado, «?» abre la intro y al cerrarla el foco vuelve a él");
+
   // Borrar una clase en plena predicción y seguir 10 s con 2 clases × 30
   await pag.getByRole("button", { name: "Borrar Clase C" }).click();
   const fpsAntes = (await estado(pag)).fps;

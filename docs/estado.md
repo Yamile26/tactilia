@@ -37,13 +37,16 @@
 ### Introducción de cada módulo (`src/componentes/Introduccion.tsx`)
 Usuarios reales no entendían qué se esperaba de cada experimento.
 - Tres bloques: «Qué vas a aprender», «Cómo se juega» (4 pasos numerados con iconos) y «Tu meta». Unas 92–94 palabras: unos 37–38 s de lectura a 150 palabras por minuto. Sin jerga sin explicar: «píxel», «clases» y «k» llevan su explicación entre paréntesis.
-- **Móvil (< 768 px):** tarjeta que ocupa la pantalla; el módulo queda oculto debajo. **Pantalla ancha:** panel arriba (tres columnas; dos entre 768 y 1023 px) con el módulo visible debajo.
+- **Móvil (< 768 px):** tarjeta que ocupa la pantalla; el módulo queda oculto debajo. Versión compacta (iconos de 20 px, números de 22 px, pasos en lista apretada, texto de 16 px). «Entendido, empezar» va fijo al pie de la pantalla, con fondo opaco, y el texto se desplaza por detrás. A 360×740 la página mide 1,03 pantallas en Filtros y 1,19 en k-NN; a 414×896, 1,0.
+- **Pantalla ancha:** panel arriba (tres columnas; dos entre 768 y 1023 px) con el módulo visible debajo.
 - Se abre sola solo la primera vez (`localStorage`, clave `tactilia-intro-vista-<módulo>`, con try/catch). Sin localStorage, se muestra en cada visita.
 - «Entendido, empezar» (botón principal, ≥ 44 px) recibe el foco al abrir, sin desplazar la página: la lectura empieza arriba. También cierra con Escape. Al cerrar, el foco va al título del módulo (primera vez) o vuelve a «Ver instrucciones».
-- **«Ver instrucciones»**, en la barra del módulo, siempre presente (también en la carga y en el laboratorio): la reabre. Si no cabe junto al título, baja a una segunda línea.
+- **«Ver instrucciones»**, en la barra del módulo, siempre presente (también en la carga y en el laboratorio): la reabre. En pantallas de menos de 480 px queda como icono de 44 px (con su nombre para el lector) y el título pasa a dos líneas si hace falta.
+- **«?» sobre el video, en el laboratorio de los dos módulos:** círculo de 32 px con área táctil de 44 px, arriba a la derecha (en Filtros, sobre la imagen «Original»; tocarlo no elige un píxel). Etiqueta «Ver instrucciones» para lector, alcanzable con el teclado. En k-NN no toca la etiqueta de la ganadora (abajo a la izquierda) y va dentro del video, sin añadir alto a la franja fija.
+- Al cerrar una intro reabierta, el foco vuelve al botón que la abrió («Ver instrucciones» o «?»).
 - Entrada con un desplazamiento corto; con movimiento reducido no hay animación.
 - Eventos (solo con consentimiento): `intro_viewed`, `intro_dismissed(seconds)` e `intro_reopened`.
-- **Verificado** (`tests/e2e/intro.mjs`) en los dos módulos a 360, 414, 768, 1024 y 1440 px: sin desborde ni cortes, objetivos ≥ 44 px, foco al abrir, cierre, recordada al volver, reabrir, Escape y sin localStorage (se muestra otra vez, sin errores).
+- **Verificado** (`tests/e2e/intro.mjs`) en los dos módulos a 360, 414, 768, 1024 y 1440 px: sin desborde ni cortes, objetivos ≥ 44 px, foco al abrir, «Entendido» a la vista sin desplazar en el móvil, «Tu meta» nunca queda detrás del pie fijo, barra en una línea, cierre, recordada al volver, reabrir, Escape y sin localStorage (se muestra otra vez, sin errores). El «?» de Filtros (5 anchos) y de k-NN (`knn-backends.mjs`, 3 backends): 44×44 en la esquina superior derecha, sin tocar la etiqueta de la ganadora; Enter lo abre y al cerrar el foco vuelve a él.
 
 ### Módulo «Filtros en vivo» (convolución), en `src/experimentos/filtros/`
 - **Carga diferida:** se carga solo al entrar (unos 7 KB comprimidos).
@@ -161,7 +164,7 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - El foco va al título del laboratorio.
   - La ganadora se anuncia solo cuando cambia y se mantiene 1,5 s.
   - El efecto de k se anuncia: «k = 5: gana Mano con 4 de 5 votos».
-  - Contraste: 58 de 58 (con la introducción).
+  - Contraste: 60 de 60 (con la introducción y el «?»).
 - **Revisión de accesibilidad y errores** (agente B, una ronda): 9 hallazgos, todos corregidos (`docs/review-knn.md`).
   - Borrar una clase con la predicción en marcha ya no rompe el bucle.
   - El efecto de k ahora sí se anuncia.

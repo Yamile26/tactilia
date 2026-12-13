@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
 import { AvisoCamara, PantallaPermiso } from "../../camara/PantallaPermiso";
-import { BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
+import { BotonAyudaVideo, BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
 import { useCamara } from "../../camara/useCamara";
 import { useAnunciar } from "../../componentes/Anunciador";
 import { TextoDecodificado } from "../../componentes/TextoDecodificado";
@@ -120,6 +120,7 @@ export default function ModuloFiltros() {
             titulo="Filtros en vivo"
             contenido={INTRO}
             reabierta={intro.reabierta}
+            origen={intro.origen}
             alCerrar={intro.cerrar}
           />
         )}
@@ -134,6 +135,7 @@ export default function ModuloFiltros() {
               alUsarEjemplo={usarEjemplo}
               alEditar={alEditar}
               alPreset={alPreset}
+              alAyuda={intro.abrir}
             />
           ) : (
             <PantallaPermiso
@@ -163,9 +165,11 @@ interface PropsLaboratorio {
   alUsarEjemplo(): void;
   alEditar(): void;
   alPreset(id: string): void;
+  /** Reabre la introducción (el «?» sobre la imagen) */
+  alAyuda(): void;
 }
 
-function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEditar, alPreset }: PropsLaboratorio) {
+function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEditar, alPreset, alAyuda }: PropsLaboratorio) {
   const anunciar = useAnunciar();
   const lienzoOriginal = useRef<HTMLCanvasElement>(null);
   const lienzoResultado = useRef<HTMLCanvasElement>(null);
@@ -335,6 +339,8 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEdi
               <canvas ref={lienzoOriginal} aria-hidden="true" />
               {marca}
             </div>
+            {/* Fuera de la imagen (hermano, no hijo): tocarlo no elige un píxel */}
+            <BotonAyudaVideo alAbrir={alAyuda} />
             <figcaption>Original</figcaption>
           </figure>
           <figure className="filtros__figura">

@@ -144,6 +144,8 @@ revisar("Intro: texto de los bloques y pasos", col("texto-suave"), col("superfic
 revisar("Intro: número de paso (fondo sobre texto)", col("fondo"), col("texto"), TEXTO, "fondo", "texto")
 revisar("Intro: iconos de los pasos", col("texto"), col("superficie"), NO_TEXTO, "texto", "superficie")
 revisar("Intro: «Tu meta» y su borde", col("texto"), col("superficie"), TEXTO, "texto", "superficie")
+revisar("«?» sobre el video (círculo opaco)", col("texto"), col("fondo"), TEXTO, "texto", "fondo")
+revisar("Pie fijo de la intro: separador", col("borde-fuerte"), col("superficie"), NO_TEXTO, "borde-fuerte", "superficie")
 
 # Fondo animado. Cota del peor caso: el lienzo pinta su color (trazo o luz)
 # a alfa 1 (cubre núcleo del punto de luz, halo y cualquier apilado de

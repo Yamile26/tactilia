@@ -6,7 +6,7 @@ import { useAnunciar } from "../../componentes/Anunciador";
 import { TextoDecodificado } from "../../componentes/TextoDecodificado";
 import { useFondoSutil } from "../../fondo/useFondoSutil";
 import { useEnfocarAlEntrar } from "../../pantallas/useEnfocarAlEntrar";
-import { BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
+import { BotonAyudaVideo, BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
 import { track } from "../../servicios/analytics";
 import type { Clasificador } from "./motor";
 import { PantallaCarga } from "./PantallaCarga";
@@ -93,6 +93,7 @@ export default function ModuloCamara() {
             titulo="¿Qué ve la cámara?"
             contenido={INTRO}
             reabierta={intro.reabierta}
+            origen={intro.origen}
             alCerrar={intro.cerrar}
           />
         )}
@@ -123,6 +124,7 @@ export default function ModuloCamara() {
             motor={motor}
             inicio={inicio.current}
             alReintentarCamara={() => void activarCamara()}
+            alAyuda={intro.abrir}
           />
         </div>
       </section>
@@ -137,6 +139,8 @@ interface PropsLab {
   motor: ReturnType<typeof useModelo>;
   inicio: number;
   alReintentarCamara(): void;
+  /** Reabre la introducción (el «?» sobre el video) */
+  alAyuda(): void;
 }
 
 interface Resultado {
@@ -144,7 +148,7 @@ interface Resultado {
   filas: { clase: Clase; ejemplo: Ejemplo }[];
 }
 
-function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara }: PropsLab) {
+function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara, alAyuda }: PropsLab) {
   const anunciar = useAnunciar();
   const { libs, modelo } = motor;
 
@@ -569,6 +573,8 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
           </h2>
           <div className="visor knn__visor" data-espejo={frontal || undefined}>
             <video ref={video} muted playsInline aria-hidden="true" tabIndex={-1} />
+            {/* Arriba a la derecha: la ganadora va abajo a la izquierda */}
+            <BotonAyudaVideo alAbrir={alAyuda} />
             {!camaraActiva && (
               <span className="knn__visor-estado velo">{camara.estado === "pidiendo" ? "Encendiendo…" : "Cámara apagada"}</span>
             )}
