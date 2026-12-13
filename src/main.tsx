@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
+import { registrarOrigen } from "./servicios/origen";
 import { iniciarSesion } from "./servicios/sesion";
 import "./lib/movimiento"; // fija <html data-movimiento> y lo sigue
 import "./estilos/tokens.css";
@@ -20,6 +21,9 @@ document.addEventListener("click", (e) => {
 
 // Sesión anónima y users/{uid}: en segundo plano, sin bloquear la portada
 void iniciarSesion();
+
+// ?utm_source=… → app_open(source), con consentimiento
+registrarOrigen();
 
 createRoot(document.getElementById("raiz")!).render(
   <StrictMode>

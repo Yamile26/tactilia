@@ -24,6 +24,7 @@ const comprobar = (ok, texto) => {
 const servidor = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PUERTO), "--strictPort"], {
   stdio: "pipe",
 });
+process.on("exit", () => servidor.kill()); // también si la prueba se cae
 await new Promise((ok, mal) => {
   servidor.stdout.on("data", (d) => String(d).includes(String(PUERTO)) && ok());
   servidor.on("exit", () => mal(new Error("vite preview no arrancó (¿falta npm run build?)")));
@@ -43,7 +44,10 @@ const nav = await chromium.launch({
 async function abrir(backend, sabotaje) {
   const ctx = await nav.newContext({ viewport: { width: 414, height: 896 }, permissions: ["camera"], serviceWorkers: "block" });
   // La introducción ya se vio (tiene su propia prueba: intro.mjs)
-  await ctx.addInitScript(() => localStorage.setItem("tactilia-intro-vista-knn", "1"));
+  await ctx.addInitScript(() => {
+    localStorage.setItem("tactilia-intro-vista-knn", "1");
+    localStorage.setItem("tactilia-quiz-pre-knn", "saltado"); // el quiz tiene su prueba: cierre.mjs
+  });
   if (sabotaje) await ctx.addInitScript(sabotaje);
   const pag = await ctx.newPage();
   const errores = [];

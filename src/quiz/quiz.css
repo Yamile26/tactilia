@@ -1,0 +1,157 @@
+/* Quiz antes/después (dirección C). Opciones como filas de 44 px o más; el
+   azul faro solo en el radio (lo que se toca). Bien/mal se dice con texto y
+   símbolo, no solo con color. */
+
+.quiz header {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.quiz h2 {
+  font-size: var(--t-3);
+}
+
+.quiz__nota,
+.quiz__porque {
+  color: var(--c-texto-suave);
+}
+
+.quiz__form {
+  display: grid;
+  gap: var(--e-5);
+}
+
+.quiz__pregunta {
+  display: grid;
+  gap: var(--e-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.quiz__pregunta legend,
+.quiz__enunciado {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e-3);
+  padding: 0;
+  margin-bottom: var(--e-3);
+  font: 700 var(--t-1) / 1.35 var(--f-mono);
+  color: var(--c-texto);
+}
+
+.quiz__enunciado {
+  margin-bottom: 0;
+}
+
+.quiz__numero {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-celda);
+  background: var(--c-texto);
+  color: var(--c-fondo);
+  font-size: 0.8125rem;
+  transform: translateY(-1px);
+}
+
+.quiz__opciones {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.quiz__opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--toque-min);
+  padding: var(--e-2) var(--e-4);
+  border: 1px solid var(--c-borde-fuerte);
+  border-radius: var(--r-control);
+  background: var(--c-superficie-2);
+  color: var(--c-texto);
+  cursor: pointer;
+  transition: border-color var(--m-medio) var(--m-salida);
+}
+
+.quiz__opcion input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--c-acento);
+}
+
+.quiz__opcion:has(input:checked) {
+  border-color: var(--c-texto);
+  box-shadow: inset 0 0 0 1px var(--c-texto);
+}
+
+.quiz__opcion:has(input:focus-visible) {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 2px;
+}
+
+.quiz__opcion input:focus-visible {
+  outline: none;
+}
+
+.quiz__falta {
+  color: var(--c-texto);
+  font-weight: 700;
+}
+
+.quiz__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
+
+/* ---------- Resultado ---------- */
+.quiz__explicaciones {
+  display: grid;
+  gap: var(--e-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.quiz__explicacion {
+  display: grid;
+  gap: var(--e-2);
+  padding: var(--e-3) var(--e-4);
+  border-left: 3px solid var(--c-borde-fuerte);
+  background: var(--c-superficie-2);
+  border-radius: 0 var(--r-control) var(--r-control) 0;
+}
+
+.quiz__explicacion[data-bien] {
+  border-left-color: var(--c-texto);
+}
+
+.quiz__marca {
+  font-family: var(--f-mono);
+  font-weight: 700;
+}
+
+/* ---------- Cierre del módulo ---------- */
+.cierre {
+  display: grid;
+  gap: var(--e-5);
+  min-width: 0;
+}
+
+.cierre__gracias {
+  font: 700 var(--t-1) / 1.35 var(--f-mono);
+}
+
+/* En el móvil, a lo ancho; si no caben dos en una fila, uno debajo del otro (el texto no se parte) */
+@media (max-width: 479.98px) {
+  .quiz__acciones .boton {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}

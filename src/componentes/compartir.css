@@ -1,0 +1,31 @@
+/* «Compartir TáctilIA» y sus alternativas (copiar, WhatsApp) */
+.compartir {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: start;
+}
+
+.compartir__alternativas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
+
+.compartir__manual {
+  display: grid;
+  gap: var(--e-2);
+  width: 100%;
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+}
+
+.compartir__manual input {
+  width: 100%;
+  min-height: var(--toque-min);
+  padding: 0 var(--e-3);
+  border: 1px solid var(--c-borde-fuerte);
+  border-radius: var(--r-control);
+  background: var(--c-superficie-2);
+  color: var(--c-texto);
+  font: inherit;
+}

@@ -48,6 +48,28 @@ Usuarios reales no entendían qué se esperaba de cada experimento.
 - Eventos (solo con consentimiento): `intro_viewed`, `intro_dismissed(seconds)` e `intro_reopened`.
 - **Verificado** (`tests/e2e/intro.mjs`) en los dos módulos a 360, 414, 768, 1024 y 1440 px: sin desborde ni cortes, objetivos ≥ 44 px, foco al abrir, «Entendido» a la vista sin desplazar en el móvil, «Tu meta» nunca queda detrás del pie fijo, barra en una línea, cierre, recordada al volver, reabrir, Escape y sin localStorage (se muestra otra vez, sin errores). El «?» de Filtros (5 anchos) y de k-NN (`knn-backends.mjs`, 3 backends): 44×44 en la esquina superior derecha, sin tocar la etiqueta de la ganadora; Enter lo abre y al cerrar el foco vuelve a él.
 
+### Quiz antes/después, opinión y compartir (`src/quiz/`, `Feedback.tsx`, `Compartir.tsx`)
+- **Flujo de cada módulo:** intro → «Antes de empezar: 3 preguntas rápidas» (con «Saltar») → laboratorio → al completar el módulo, «Ahora, las mismas 3 preguntas» al final del laboratorio (aparece y se anuncia; no roba el foco a quien está jugando) → «Pasaste de X/3 a Y/3» con la explicación de cada respuesta → «¿Qué tal estuvo?» → «Compartir TáctilIA».
+- **Quiz** (`preguntas.ts`, `Quiz.tsx`): 3 preguntas de 3 opciones por módulo, con radios nativos en `fieldset`/`legend` (teclado y lector tal cual), filas de 44 px o más, sin límite de tiempo, opciones barajadas en cada intento. Si falta responder, avisa (`role="alert"`) y lleva el foco a la primera sin responder. Las explicaciones solo aparecen en el resultado final; bien/mal se dice con texto y ✓/✗, no solo con color.
+  - El previo se hace una vez por módulo y dispositivo (`localStorage`: puntuación o «saltado»). Sin localStorage se ofrece en cada visita, y el resultado de esa visita se usa igual. Si se saltó, el final dice «Obtuviste Y/3». El final, una vez por visita.
+  - En k-NN el modelo se descarga mientras se responde el previo.
+- **Opinión** (`Feedback.tsx`, `servicios/feedback.ts`): 1 a 5 estrellas (radios de 44 px; flechas del teclado; cada una con nombre: «4 estrellas: Bien»), comentario opcional de 500 caracteres como mucho, la nota «No escribas datos personales» y que se guarda solo al pulsar «Enviar», aunque no se hayan aceptado las métricas. «Enviar» y «Ahora no».
+  - Firestore `feedback/{id}`: `{ uid, modulo, rating, comentario?, creadoEn: serverTimestamp(), version: 1 }`. El id lo elige el cliente una vez por formulario: reintentar no duplica (si el primer intento sigue en cola, se espera ese mismo; las reglas no dejan sobrescribir).
+  - **Sin conexión:** «No hay conexión, así que no se envió…» y «Reintentar». Sin respuesta en 12 s: «Está tardando más de lo normal…». Si la sesión anónima falló al abrir sin conexión, se reintenta al enviar.
+  - **Reglas** (`firestore.rules`, **listas, sin publicar**): solo `create`, con `request.auth != null`, `uid == request.auth.uid`, claves exactas (`hasOnly` y `hasAll`), `modulo` en `convolution`/`knn`, `rating` entero 1–5, `comentario` texto ≤ 500 y opcional, `creadoEn == request.time`, `version == 1`; sin `read`, `update` ni `delete`. Identificadores en ASCII. **No se pudieron probar con el emulador** (necesita Java, que no está en este equipo): revisadas a mano contra el documento que envía la app.
+- **Compartir** (`Compartir.tsx`): «Compartir TáctilIA» al final de cada módulo y en la portada. Con Web Share abre la hoja del sistema (título, texto y enlace); si no hay o falla, ofrece «Copiar enlace» (si el portapapeles falla, el texto queda seleccionado para copiarlo a mano) y «WhatsApp» (`https://wa.me/?text=…`). Texto: «Aprendí cómo ve una computadora tocando el algoritmo con mi cámara. Pruébalo gratis en TáctilIA:» + `https://tactilia.vercel.app/?utm_source=share`.
+- **`app_open(source)`** al abrir con `?utm_source=…` (`servicios/origen.ts`); si aún no hay consentimiento, se envía si la persona acepta en esa visita.
+- **Eventos** (solo con consentimiento): `quiz_pre_score`, `quiz_skipped`, `quiz_post_score`, `feedback_sent`, `share_clicked`, `app_open`. Detalle y cómo ver el antes/después en GA4: `docs/analytics.md`.
+- **Verificado** (`tests/e2e/cierre.mjs`, 44 comprobaciones, con el build de pruebas: Firestore sustituido por una ruta local y Google bloqueado, nada sale a la red):
+  - flujo completo con avisos de «te falta» y «elige estrellas», 4 estrellas con el teclado, comentario;
+  - sin conexión (mensaje y nada enviado), sin respuesta (aviso a los 12 s) y reintento que guarda **un** documento con los campos exactos;
+  - saltar el quiz («Obtuviste 1/3»), «Ahora no» (nada enviado, foco no perdido), el previo no se repite al volver;
+  - sin localStorage (el previo de la visita cuenta; se ofrece otra vez al volver; opinión sin comentario no lleva el campo);
+  - sin consentimiento: todos los eventos descartados y ninguna petición a Analytics, pero la opinión sí se envía; `app_open` solo tras «Aceptar»;
+  - compartir sin Web Share: copiar (texto y enlace en el portapapeles) y WhatsApp;
+  - medidas a 360, 414, 768, 1024 y 1440 px: sin desborde, cortes ni objetivos de menos de 44 px; nada del cierre queda tapado por las imágenes fijas de Filtros al enfocarlo.
+- **El build de pruebas** (`npm run build:pruebas`, `VITE_PRUEBAS=1`, en `dist-pruebas/`) es el único que acepta el sustituto de Firestore; el build normal no lo incluye (comprobado en `dist/`).
+
 ### Módulo «Filtros en vivo» (convolución), en `src/experimentos/filtros/`
 - **Carga diferida:** se carga solo al entrar (unos 7 KB comprimidos).
 - **Pantalla previa** (`src/camara/PantallaPermiso.tsx`, compartida):
@@ -164,7 +186,7 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - El foco va al título del laboratorio.
   - La ganadora se anuncia solo cuando cambia y se mantiene 1,5 s.
   - El efecto de k se anuncia: «k = 5: gana Mano con 4 de 5 votos».
-  - Contraste: 60 de 60 (con la introducción y el «?»).
+  - Contraste: 69 de 69 (con la introducción, el «?», el quiz y la opinión).
 - **Revisión de accesibilidad y errores** (agente B, una ronda): 9 hallazgos, todos corregidos (`docs/review-knn.md`).
   - Borrar una clase con la predicción en marcha ya no rompe el bucle.
   - El efecto de k ahora sí se anuncia.
@@ -222,15 +244,19 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - Al entrar en las de cámara, usar `useFondoSutil()`.
 - **Activar el filtro de tráfico interno** en GA4 (opción A de `docs/analytics.md`).
 - **Restringir la clave web** a los dominios permitidos (Google Cloud → Credenciales).
-- **App Check (reCAPTCHA Enterprise),** para que solo la app pueda escribir en Firestore.
+- **App Check (reCAPTCHA Enterprise),** para que solo la app pueda escribir en Firestore. Además, hoy `feedback` no tiene límite por usuario: una sesión anónima podría crear muchos documentos.
+- **Opinión, caso raro:** si se pierde la confirmación del servidor, el SDK reenvía la escritura. Eso cuenta como `update`, que las reglas niegan, así que la opinión queda guardada pero la app dice que falló. Ver `docs/review-cierre.md`, n.º 10.
+- **Revisar con TalkBack o VoiceOver** que el aviso «¡Completaste el módulo!» de k-NN no quede tapado por los anuncios de clases y predicción.
 - **Limpieza de usuarios anónimos inactivos:** hoy se acumulan sin límite. Se puede activar en Identity Platform o con una tarea programada.
 - **Privacidad con menores:** revisar con el colegio la política de privacidad y el consentimiento de madres, padres o tutores para estudiantes menores de edad. En Perú aplica la Ley 29733 de protección de datos personales.
-- **Pruebas automáticas:** ya están en `tests/` las de k-NN (`npm test` y `npm run test:e2e`). Faltan las de fondo, texto, consentimiento y PWA, y llevarlas a CI.
+- **Publicar las reglas de `feedback`:** `npx firebase-tools deploy --only firestore:rules`. Mientras no se publiquen, «Enviar» falla en producción con «No se pudo guardar tu opinión». Conviene probarlas antes con el emulador (`firebase emulators:start --only firestore`, necesita Java).
+- **Pruebas automáticas:** ya están en `tests/` las de k-NN, la intro y el cierre (`npm test`, `npm run test:e2e`, `npm run test:cierre`). Faltan las de fondo, texto, consentimiento y PWA, y llevarlas a CI.
 - **k-NN en móvil apaisado de poco alto** (p. ej. 740×360): la franja no es fija, así que al enseñar la cámara puede salir de la vista.
 - **og:image absoluta:** hoy es relativa. En Vercel se completa sola con el dominio de producción; si no, definir `VITE_SITIO_URL`.
-- **Publicación en Vercel:** `vercel.json` ya está listo (ver «Despliegue»). Falta crear el proyecto en Vercel, cargar las variables `VITE_FIREBASE_*` y añadir el dominio final a la restricción de la clave web.
+- **Vercel:** añadir `tactilia.vercel.app` a la restricción de la clave web.
 
 ## Despliegue (Vercel)
+- **En producción:** https://tactilia.vercel.app (proyecto `tactilia`). Cada push a `main` se despliega solo.
 - `vercel.json` compila con `npm run build` y publica `dist/`.
 - **Rutas:** todas las rutas sin extensión (`/`, `/modulo/:id`, etc.) se reescriben a `/index.html`. Así funcionan al recargar o al abrir un enlace directo.
 - **Archivos:** los que existen (`sw.js`, el manifiesto, los íconos, `guia-visual.html`) se sirven tal cual. Un asset que falta responde 404 en lugar del HTML, para que una versión vieja nunca ejecute HTML como JavaScript.
@@ -325,7 +351,8 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
   - `window.__knn`, dentro de «¿Qué ve la cámara?»: backend, inferencias por segundo, ms por inferencia, tensores y bytes.
   - `?backend=wasm` o `?backend=cpu`, en «¿Qué ve la cámara?»: fuerza el backend.
 - `npm run build` incluye la comprobación de tipos con `tsc`.
-- `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN), con `node --test`.
+- `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN; quiz, `utm_source` y documento de opinión), con `node --test`.
+- `npm run build:pruebas && npm run test:cierre`: quiz, opinión y compartir de punta a punta (ver «Quiz antes/después…»).
 - `npm run test:e2e` (tras `npm run build`): la introducción de los módulos (`tests/e2e/intro.mjs`) y k-NN de punta a punta en WebGL, wasm y cpu con la cámara falsa de Chromium. `npm run test:e2e -- wasm` prueba uno solo. Si no encuentra Chromium: `CHROMIUM=/ruta`.
 - Para publicar las reglas: `npx firebase-tools deploy --only firestore:rules`.
 - Para regenerar los pesos de MobileNet: `python3 scripts/preparar-modelo.py`.

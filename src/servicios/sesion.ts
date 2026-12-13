@@ -50,6 +50,7 @@ export function iniciarSesion(): Promise<Sesion | null> {
     return { uid: usuario.uid, nuevo: !existe };
   })().catch((error) => {
     console.warn("[sesion] No se pudo iniciar la sesión anónima:", error?.code ?? error);
+    promesa = null; // sin conexión al abrir: se reintenta la próxima vez que se necesite (p. ej. al enviar la opinión)
     return null;
   });
   return promesa;

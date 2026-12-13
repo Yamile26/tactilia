@@ -147,6 +147,17 @@ revisar("Intro: «Tu meta» y su borde", col("texto"), col("superficie"), TEXTO,
 revisar("«?» sobre el video (círculo opaco)", col("texto"), col("fondo"), TEXTO, "texto", "fondo")
 revisar("Pie fijo de la intro: separador", col("borde-fuerte"), col("superficie"), NO_TEXTO, "borde-fuerte", "superficie")
 
+# Quiz, opinión y compartir
+revisar("Quiz: texto de la opción en su fila", col("texto"), col("superficie-2"), TEXTO, "texto", "superficie-2")
+revisar("Quiz: contorno de la opción", col("borde-fuerte"), col("superficie"), NO_TEXTO, "borde-fuerte", "superficie")
+revisar("Quiz: radio (azul faro) sobre la fila", col("acento"), col("superficie-2"), NO_TEXTO, "acento", "superficie-2")
+revisar("Quiz: explicación (texto suave) en su caja", col("texto-suave"), col("superficie-2"), TEXTO, "texto-suave", "superficie-2")
+revisar("Quiz: borde de la respuesta correcta", col("texto"), col("superficie"), NO_TEXTO, "texto", "superficie")
+revisar("Estrella vacía (contorno)", col("texto-suave"), col("superficie"), NO_TEXTO, "texto-suave", "superficie")
+revisar("Estrella elegida (luz)", col("luz"), col("superficie"), NO_TEXTO, "luz", "superficie")
+revisar("Comentario: texto en el campo", col("texto"), col("superficie-2"), TEXTO, "texto", "superficie-2")
+revisar("Nota «No escribas datos personales»", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
+
 # Fondo animado. Cota del peor caso: el lienzo pinta su color (trazo o luz)
 # a alfa 1 (cubre núcleo del punto de luz, halo y cualquier apilado de
 # trazos), y el texto lleva detrás un velo del color de fondo con opacidad

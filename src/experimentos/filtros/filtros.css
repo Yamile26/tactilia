@@ -277,7 +277,9 @@
    (las imágenes miden ~37vw de alto, más pie y botones) */
 @media (min-height: 600px) and (max-width: 899px) {
   .filtros__lab > .panel :focus,
-  .filtros__lab > .panel {
+  .filtros__lab > .panel,
+  .filtros__lab > .cierre :focus,
+  .filtros__lab > .cierre .panel {
     scroll-margin-top: calc(38vw + 130px);
   }
 }

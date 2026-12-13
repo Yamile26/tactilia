@@ -1,0 +1,71 @@
+/* Cierre del módulo, al final del laboratorio:
+ *   completado → quiz final → resultado con explicaciones → «¿Qué tal estuvo?» → gracias
+ * y siempre, abajo, «Compartir TáctilIA». */
+import { useEffect, useRef, useState } from "react";
+import { useAnunciar } from "../componentes/Anunciador";
+import { Compartir } from "../componentes/Compartir";
+import { Feedback } from "../componentes/Feedback";
+import { track, type IdModuloAnalytics } from "../servicios/analytics";
+import type { ResultadoPrevio } from "./estado";
+import { Quiz, ResultadoQuiz, type Respuestas } from "./Quiz";
+
+type Paso = { tipo: "quiz"; desde: number } | { tipo: "resultado"; respuestas: Respuestas; score: number; total: number };
+
+interface Props {
+  modulo: IdModuloAnalytics;
+  completado: boolean;
+  /** Lo que pasó con el quiz previo (null: no se hizo en esta ni en otra visita) */
+  previo: ResultadoPrevio | null;
+}
+
+export function Cierre({ modulo, completado, previo }: Props) {
+  const anunciar = useAnunciar();
+  const [paso, setPaso] = useState<Paso | null>(null);
+  const [opinion, setOpinion] = useState<"pendiente" | "enviada" | "omitida">("pendiente");
+  const gracias = useRef<HTMLParagraphElement>(null);
+
+  // Al completar: aparece el quiz final (una vez por visita) y se avisa
+  useEffect(() => {
+    if (!completado || paso) return;
+    setPaso({ tipo: "quiz", desde: performance.now() });
+    anunciar("¡Completaste el módulo! Abajo te esperan las mismas 3 preguntas del principio.");
+  }, [completado, paso, anunciar]);
+
+  useEffect(() => {
+    if (opinion !== "pendiente") gracias.current?.focus();
+  }, [opinion]);
+
+  return (
+    <div className="cierre">
+      {paso?.tipo === "quiz" && (
+        <Quiz
+          modulo={modulo}
+          modo="post"
+          alTerminar={(respuestas, score, total) => {
+            track("quiz_post_score", { module: modulo, score, total, seconds: Math.round((performance.now() - paso.desde) / 1000) });
+            setPaso({ tipo: "resultado", respuestas, score, total });
+          }}
+        />
+      )}
+      {paso?.tipo === "resultado" && (
+        <>
+          <ResultadoQuiz
+            modulo={modulo}
+            respuestas={paso.respuestas}
+            score={paso.score}
+            total={paso.total}
+            previo={previo && previo !== "saltado" ? previo.score : null}
+          />
+          {opinion === "pendiente" ? (
+            <Feedback modulo={modulo} alTerminar={(enviada) => setOpinion((o) => (o === "pendiente" ? (enviada ? "enviada" : "omitida") : o))} />
+          ) : (
+            <p className="panel cierre__gracias" tabIndex={-1} ref={gracias}>
+              {opinion === "enviada" ? "¡Gracias por tu opinión!" : "Listo. Si quieres, comparte TáctilIA:"}
+            </p>
+          )}
+        </>
+      )}
+      <Compartir modulo={modulo} />
+    </div>
+  );
+}

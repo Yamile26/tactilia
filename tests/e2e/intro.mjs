@@ -31,6 +31,7 @@ const comprobar = (ok, texto) => {
 const servidor = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PUERTO), "--strictPort"], {
   stdio: "pipe",
 });
+process.on("exit", () => servidor.kill()); // también si la prueba se cae
 await new Promise((ok, mal) => {
   servidor.stdout.on("data", (d) => String(d).includes(String(PUERTO)) && ok());
   servidor.on("exit", () => mal(new Error("vite preview no arrancó (¿falta npm run build?)")));
@@ -76,6 +77,8 @@ for (const m of MODULOS) {
   console.log(`\n${m.ruta}`);
   for (const [w, h] of ANCHOS) {
     const ctx = await nav.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block" });
+    // El quiz previo ya se respondió (tiene su prueba: cierre.mjs): tras la intro va la cámara
+    await ctx.addInitScript((id) => localStorage.setItem(`tactilia-quiz-pre-${id}`, "saltado"), m.id);
     const pag = await ctx.newPage();
     // 1. Primera visita: se abre sola, con el foco en «Entendido, empezar»
     await pag.goto(`http://localhost:${PUERTO}${m.ruta}`);
@@ -141,7 +144,10 @@ for (const m of MODULOS) {
 // 6. El «?» del laboratorio de Filtros: 44 px, con teclado abre la intro y el foco vuelve a él
 for (const [w, h] of ANCHOS) {
   const ctx = await nav.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block" });
-  await ctx.addInitScript(() => localStorage.setItem("tactilia-intro-vista-convolution", "1"));
+  await ctx.addInitScript(() => {
+    localStorage.setItem("tactilia-intro-vista-convolution", "1");
+    localStorage.setItem("tactilia-quiz-pre-convolution", "saltado");
+  });
   const pag = await ctx.newPage();
   await pag.goto(`http://localhost:${PUERTO}/modulo/filtros`);
   await pag.getByRole("button", { name: "Probar sin cámara" }).click();

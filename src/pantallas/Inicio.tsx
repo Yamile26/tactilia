@@ -4,6 +4,7 @@ import { TextoDecodificado } from "../componentes/TextoDecodificado";
 import { Tesela } from "../componentes/Tesela";
 import { BotonPausarFondo } from "../fondo/BotonPausarFondo";
 import { MODULOS } from "../modulos";
+import { Compartir } from "../componentes/Compartir";
 import { useEnfocarAlEntrar } from "./useEnfocarAlEntrar";
 
 /** Escalonado del efecto de texto: logo y luego cada módulo */
@@ -40,6 +41,10 @@ export function Inicio() {
             ))}
           </ul>
         </nav>
+
+        <div className="portada__compartir">
+          <Compartir modulo="home" />
+        </div>
 
         <PrivacidadPortada />
       </section>

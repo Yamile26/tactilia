@@ -11,7 +11,9 @@
     "typecheck": "tsc",
     "preview": "vite preview",
     "test": "node --test tests/unit/*.test.ts",
-    "test:e2e": "node tests/e2e/intro.mjs && node tests/e2e/knn-backends.mjs"
+    "test:e2e": "node tests/e2e/intro.mjs && node tests/e2e/knn-backends.mjs",
+    "build:pruebas": "tsc && VITE_PRUEBAS=1 vite build --outDir dist-pruebas",
+    "test:cierre": "node tests/e2e/cierre.mjs"
   },
   "devDependencies": {
     "@types/d3": "^7.4.3",

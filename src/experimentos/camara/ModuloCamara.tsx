@@ -6,6 +6,9 @@ import { useAnunciar } from "../../componentes/Anunciador";
 import { TextoDecodificado } from "../../componentes/TextoDecodificado";
 import { useFondoSutil } from "../../fondo/useFondoSutil";
 import { useEnfocarAlEntrar } from "../../pantallas/useEnfocarAlEntrar";
+import { guardarPrevio, leerPrevio, type ResultadoPrevio } from "../../quiz/estado";
+import { Cierre } from "../../quiz/Cierre";
+import { Quiz } from "../../quiz/Quiz";
 import { BotonAyudaVideo, BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
 import { track } from "../../servicios/analytics";
 import type { Clasificador } from "./motor";
@@ -69,7 +72,25 @@ export default function ModuloCamara() {
     if (resultado === "granted" && mio === pedido.current) setEnLaboratorio(true);
   };
 
-  const fase = motor.estado === "cargando" || motor.estado === "error" ? (enLaboratorio ? "lab" : "carga") : enLaboratorio ? "lab" : "permiso";
+  // Quiz previo: antes de la cámara (el modelo se descarga mientras tanto)
+  const [previo, setPrevio] = useState<ResultadoPrevio | null>(() => leerPrevio("knn"));
+  const terminarPrevio = (r: ResultadoPrevio) => {
+    guardarPrevio("knn", r);
+    setPrevio(r);
+    // Si la descarga falló mientras tanto, PantallaCarga lleva el foco a «Reintentar»
+    if (motor.estado !== "error") requestAnimationFrame(() => titulo.current?.focus());
+  };
+
+  const fase =
+    previo === null && !enLaboratorio
+      ? "quiz"
+      : motor.estado === "cargando" || motor.estado === "error"
+        ? enLaboratorio
+          ? "lab"
+          : "carga"
+        : enLaboratorio
+          ? "lab"
+          : "permiso";
   const error = camara.estado === "error" ? camara.error : null;
 
   return (
@@ -100,6 +121,21 @@ export default function ModuloCamara() {
 
         <div className="modulo__contenido" data-tras-intro={intro.abierta || undefined}>
 
+          {fase === "quiz" && (
+            <Quiz
+              modulo="knn"
+              modo="pre"
+              alTerminar={(_, score, total) => {
+                track("quiz_pre_score", { module: "knn", score, total });
+                terminarPrevio({ score, total });
+              }}
+              alSaltar={() => {
+                track("quiz_skipped", { module: "knn" });
+                terminarPrevio("saltado");
+              }}
+            />
+          )}
+
           {fase === "carga" && <PantallaCarga progreso={motor.progreso} error={motor.error} alReintentar={motor.reintentar} />}
 
           {fase === "permiso" && (
@@ -125,6 +161,7 @@ export default function ModuloCamara() {
             inicio={inicio.current}
             alReintentarCamara={() => void activarCamara()}
             alAyuda={intro.abrir}
+            previo={previo}
           />
         </div>
       </section>
@@ -141,6 +178,7 @@ interface PropsLab {
   alReintentarCamara(): void;
   /** Reabre la introducción (el «?» sobre el video) */
   alAyuda(): void;
+  previo: ResultadoPrevio | null;
 }
 
 interface Resultado {
@@ -148,7 +186,7 @@ interface Resultado {
   filas: { clase: Clase; ejemplo: Ejemplo }[];
 }
 
-function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara, alAyuda }: PropsLab) {
+function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara, alAyuda, previo }: PropsLab) {
   const anunciar = useAnunciar();
   const { libs, modelo } = motor;
 
@@ -510,11 +548,13 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
 
   // ---------- Completado: 2 clases con 5 ejemplos o más, y una predicción vista ----------
   const completado = useRef(false);
+  const [hecho, setHecho] = useState(false);
   useEffect(() => {
     if (completado.current || !votacion || !visible) return;
     const listas = clases.filter((c) => c.ejemplos.length >= MIN_EJEMPLOS_COMPLETADO).length;
     if (listas < 2) return;
     completado.current = true;
+    setHecho(true);
     track("module_completed", { module: "knn", seconds: Math.round((performance.now() - inicio) / 1000) });
   }, [votacion, clases, visible, inicio]);
 
@@ -757,6 +797,8 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
             <p className="knn__ayuda">Cuando haya dos clases con ejemplos, aquí verás los vecinos que votan.</p>
           )}
         </section>
+
+        <Cierre modulo="knn" completado={hecho} previo={previo} />
 
         <section className="panel siguiente" aria-labelledby="titulo-reto">
           <h2 id="titulo-reto" className="solo-lector">

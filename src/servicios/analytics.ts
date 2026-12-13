@@ -45,9 +45,22 @@ export interface EventosTactilIA {
   intro_dismissed: { module: IdModuloAnalytics; seconds: number };
   /** Se reabrió con «Ver instrucciones» */
   intro_reopened: { module: IdModuloAnalytics };
+  /** Quiz previo respondido (score: aciertos de total) */
+  quiz_pre_score: { module: IdModuloAnalytics; score: number; total: number };
+  /** Quiz final respondido, tras completar el módulo (seconds: lo que tardó en responderlo) */
+  quiz_post_score: { module: IdModuloAnalytics; score: number; total: number; seconds: number };
+  /** Se pulsó «Saltar» en el quiz previo */
+  quiz_skipped: { module: IdModuloAnalytics };
+  /** Se envió la valoración (el comentario nunca va a Analytics) */
+  feedback_sent: { module: IdModuloAnalytics; rating: number };
+  /** Se compartió (module: home en la portada; method: native, copy o whatsapp) */
+  share_clicked: { module: IdModuloAnalytics | "home"; method: MetodoCompartir };
+  /** La app se abrió desde un enlace con utm_source (p. ej. share) */
+  app_open: { source: string };
 }
 
 export type IdModuloAnalytics = "convolution" | "knn";
+export type MetodoCompartir = "native" | "copy" | "whatsapp";
 export type ResultadoCamara = "granted" | "denied" | "no_camera" | "unsupported" | "in_use" | "error";
 
 export type NombreEvento = keyof EventosTactilIA;
@@ -96,7 +109,9 @@ void aplicarConsentimiento();
 /** Registra un evento de uso si hay consentimiento. Nunca lanza errores ni bloquea. */
 export function track<E extends NombreEvento>(evento: E, datos: EventosTactilIA[E]): void {
   const aceptadas = metricasAceptadas();
-  if (import.meta.env.DEV) console.debug(`[track] ${aceptadas ? "" : "(descartado: sin consentimiento) "}${evento}`, datos);
+  // En desarrollo y en el build de pruebas (VITE_PRUEBAS=1), a la consola: así se verifican los eventos
+  if (import.meta.env.DEV || import.meta.env.VITE_PRUEBAS === "1")
+    console.debug(`[track] ${aceptadas ? "" : "(descartado: sin consentimiento) "}${evento}`, JSON.stringify(datos));
   if (!analyticsConfigurado || !aceptadas) return;
   void iniciar().then(async (a) => {
     if (!a || !metricasAceptadas()) return;

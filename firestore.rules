@@ -30,6 +30,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // feedback/{id}: opinión voluntaria sobre un módulo («¿Qué tal estuvo?»).
+    // Solo se crea al pulsar «Enviar»; nadie la lee, cambia ni borra desde la app.
+    //   uid         el usuario anónimo que la envía (debe ser quien escribe)
+    //   modulo      'convolution' o 'knn'
+    //   rating      entero de 1 a 5
+    //   comentario  opcional, texto de 500 caracteres como mucho
+    //   creadoEn    marca de tiempo del servidor
+    //   version     versión del formato del documento (hoy, 1)
+    match /feedback/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'modulo', 'rating', 'comentario', 'creadoEn', 'version'])
+        && request.resource.data.keys().hasAll(['uid', 'modulo', 'rating', 'creadoEn', 'version'])
+        && request.resource.data.modulo in ['convolution', 'knn']
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && (!('comentario' in request.resource.data)
+            || (request.resource.data.comentario is string
+                && request.resource.data.comentario.size() <= 500))
+        && request.resource.data.creadoEn == request.time
+        && request.resource.data.version == 1;
+
+      allow read, update, delete: if false;
+    }
+
     // Cualquier otra ruta: cerrada
     match /{documento=**} {
       allow read, write: if false;

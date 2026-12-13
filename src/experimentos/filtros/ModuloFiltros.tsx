@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
 import { AvisoCamara, PantallaPermiso } from "../../camara/PantallaPermiso";
+import { guardarPrevio, leerPrevio, type ResultadoPrevio } from "../../quiz/estado";
+import { Cierre } from "../../quiz/Cierre";
+import { Quiz } from "../../quiz/Quiz";
 import { BotonAyudaVideo, BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
 import { useCamara } from "../../camara/useCamara";
 import { useAnunciar } from "../../componentes/Anunciador";
@@ -52,6 +55,8 @@ export default function ModuloFiltros() {
   // Métricas: inicio, y «completado» al editar la cuadrícula y usar un filtro listo
   const inicio = useRef(performance.now());
   const progreso = useRef({ iniciado: false, editado: false, preset: false, completado: false });
+  const [completado, setCompletado] = useState(false);
+  const [previo, setPrevio] = useState<ResultadoPrevio | null>(() => leerPrevio("convolution"));
   useEffect(() => {
     if (progreso.current.iniciado) return; // StrictMode monta dos veces en desarrollo
     progreso.current.iniciado = true;
@@ -61,6 +66,7 @@ export default function ModuloFiltros() {
     const p = progreso.current;
     if (p.completado || !p.editado || !p.preset) return;
     p.completado = true;
+    setCompletado(true);
     track("module_completed", { module: "convolution", seconds: Math.round((performance.now() - inicio.current) / 1000) });
   }, []);
   const alEditar = useCallback(() => {
@@ -136,6 +142,24 @@ export default function ModuloFiltros() {
               alEditar={alEditar}
               alPreset={alPreset}
               alAyuda={intro.abrir}
+              cierre={<Cierre modulo="convolution" completado={completado} previo={previo} />}
+            />
+          ) : previo === null ? (
+            <Quiz
+              modulo="convolution"
+              modo="pre"
+              alTerminar={(_, score, total) => {
+                track("quiz_pre_score", { module: "convolution", score, total });
+                guardarPrevio("convolution", { score, total });
+                setPrevio({ score, total });
+                requestAnimationFrame(() => titulo.current?.focus());
+              }}
+              alSaltar={() => {
+                track("quiz_skipped", { module: "convolution" });
+                guardarPrevio("convolution", "saltado");
+                setPrevio("saltado");
+                requestAnimationFrame(() => titulo.current?.focus());
+              }}
             />
           ) : (
             <PantallaPermiso
@@ -167,9 +191,11 @@ interface PropsLaboratorio {
   alPreset(id: string): void;
   /** Reabre la introducción (el «?» sobre la imagen) */
   alAyuda(): void;
+  /** Quiz final, opinión y compartir (al final del laboratorio) */
+  cierre: React.ReactNode;
 }
 
-function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEditar, alPreset, alAyuda }: PropsLaboratorio) {
+function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEditar, alPreset, alAyuda, cierre }: PropsLaboratorio) {
   const anunciar = useAnunciar();
   const lienzoOriginal = useRef<HTMLCanvasElement>(null);
   const lienzoResultado = useRef<HTMLCanvasElement>(null);
@@ -456,6 +482,8 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEdi
           )}
         </p>
       </section>
+
+      {cierre}
 
       <section className="panel siguiente" aria-labelledby="titulo-siguiente">
         <h2 id="titulo-siguiente" className="solo-lector">

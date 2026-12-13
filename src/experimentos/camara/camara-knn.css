@@ -570,7 +570,7 @@
 
   /* Lo que recibe el foco o se desplaza a la vista no queda debajo de la franja */
   .knn__lab :focus,
-  .knn__lab :is(button, input, summary, .panel) {
+  .knn__lab :is(button, input, textarea, summary, .panel) {
     scroll-margin-top: calc(var(--alto-vista, 50svh) + var(--e-4));
   }
 }

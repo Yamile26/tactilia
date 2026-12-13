@@ -23,8 +23,38 @@
 | `intro_viewed` | `module`: `convolution` o `knn` | Se muestra la introducción del módulo: sola la primera vez (o en cada visita sin localStorage) o al reabrirla |
 | `intro_dismissed` | `module`, `seconds` que estuvo abierta | Se cierra con «Entendido, empezar» o Escape |
 | `intro_reopened` | `module` | Se pulsa «Ver instrucciones» (si ya estaba abierta, no cuenta) |
+| `quiz_pre_score` | `module`, `score` (aciertos), `total` (3) | Se responde el quiz previo («Listo, empezar»). Una vez por módulo y dispositivo (sin localStorage, en cada visita) |
+| `quiz_skipped` | `module` | Se pulsa «Saltar» en el quiz previo |
+| `quiz_post_score` | `module`, `score`, `total`, `seconds` desde que apareció el quiz final hasta que se respondió | Se responde el quiz final, que aparece al completar el módulo (una vez por visita) |
+| `feedback_sent` | `module`, `rating` (1–5) | Se guarda la opinión. El comentario nunca va a Analytics: solo a Firestore (`feedback/{id}`), y solo al pulsar «Enviar», haya o no consentimiento de métricas |
+| `share_clicked` | `module`: `convolution`, `knn` o `home` (portada); `method`: `native` (hoja del sistema), `copy` o `whatsapp` | Se pulsa «Compartir TáctilIA» (con Web Share) o una de sus alternativas |
+| `app_open` | `source`: el `utm_source` del enlace (p. ej. `share`) | La app se abre con `?utm_source=…`. Sin consentimiento al llegar, se envía si la persona acepta en esa misma visita |
 
 Para añadir un evento, decláralo en la interfaz `EventosTactilIA`, que tipa sus datos.
+
+## Ver el quiz antes/después en GA4
+
+Los parámetros de los eventos (`module`, `score`, `total`, `seconds`) solo aparecen en los informes si se registran como definiciones personalizadas. Se hace una vez:
+
+1. **Administrar** → **Definiciones personalizadas** → **Crear dimensión personalizada**: nombre `Módulo`, alcance **Evento**, parámetro `module`.
+2. En la pestaña **Métricas personalizadas** → **Crear métrica personalizada**, alcance **Evento**, unidad **Estándar**:
+   - `Aciertos del quiz`, parámetro `score`;
+   - `Preguntas del quiz`, parámetro `total`;
+   - `Segundos del quiz`, parámetro `seconds` (unidad **Segundos**).
+3. Espera entre 24 y 48 h: los datos anteriores al registro no se rellenan.
+
+Para comparar antes y después:
+
+1. **Explorar** → **Exploración libre**.
+2. Dimensiones: `Nombre del evento` y `Módulo`. Métricas: `Recuento de eventos` y `Aciertos del quiz`.
+3. Filtro: `Nombre del evento` coincide con la expresión regular `quiz_pre_score|quiz_post_score|quiz_skipped`.
+4. Filas: `Módulo`; columnas: `Nombre del evento`. Valores: `Aciertos del quiz` y `Recuento de eventos`.
+5. El promedio de aciertos es `Aciertos del quiz ÷ Recuento de eventos` de cada columna (sobre 3). Por ejemplo, en `knn`: 1,4 antes frente a 2,6 después.
+
+Notas:
+- Pre y post son poblaciones parecidas, pero no las mismas personas: quien salta el previo o no completa el módulo cuenta en un lado y no en el otro. `quiz_skipped` dice cuántos saltan.
+- Para emparejar persona a persona haría falta exportar a BigQuery (vínculo gratuito en **Administrar** → **Vínculos de BigQuery**) y unir por `user_pseudo_id`.
+- `feedback_sent` con la dimensión `Módulo` y una métrica personalizada `rating` da la valoración media. Los comentarios no están en GA4: se leen en la consola de Firebase → Firestore → `feedback`.
 
 ## Modo tester: excluir tus pruebas
 
