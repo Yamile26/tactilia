@@ -60,7 +60,16 @@
 - **Limpieza de usuarios anónimos inactivos:** hoy se acumulan sin límite. Se puede activar en Identity Platform o con una tarea programada.
 - **Privacidad con menores:** revisar con el colegio la política de privacidad y el consentimiento de madres, padres o tutores para estudiantes menores de edad. En Perú aplica la Ley 29733 de protección de datos personales.
 - **Pruebas automáticas en el repo:** las verificaciones con Playwright (fondo, texto, consentimiento, PWA) se corrieron fuera del repositorio. Conviene pasarlas a `tests/` y a CI.
-- **Publicación:** elegir hosting (por ejemplo, Firebase Hosting) y dominio de producción.
+- **Publicación en Vercel:** `vercel.json` ya está listo (ver «Despliegue»). Falta crear el proyecto en Vercel, cargar las variables `VITE_FIREBASE_*` y añadir el dominio final a la restricción de la clave web.
+
+## Despliegue (Vercel)
+- `vercel.json` compila con `npm run build` y publica `dist/`.
+- **Rutas:** todas las rutas sin extensión (`/`, `/modulo/:id`, etc.) se reescriben a `/index.html`. Así funcionan al recargar o al abrir un enlace directo.
+- **Archivos:** los que existen (`sw.js`, el manifiesto, los íconos, `guia-visual.html`) se sirven tal cual. Un asset que falta responde 404 en lugar del HTML, para que una versión vieja nunca ejecute HTML como JavaScript.
+- **Caché:** `/sw.js` se revalida siempre, para que las actualizaciones de la PWA lleguen. `/assets/*` es inmutable, porque cada archivo lleva su hash.
+- **Service worker:** sirve `index.html` para las navegaciones de la app (también sin conexión) y deja pasar las guías.
+- **Probado** con un emulador de las reglas de Vercel: enlace directo y recarga en `/modulo/:id`, con y sin service worker, sin conexión, rutas desconocidas y guía.
+- **Variables de entorno:** en Vercel hay que cargar las mismas `VITE_FIREBASE_*` de `.env.local`, en Settings → Environment Variables.
 
 ## Rendimiento
 
