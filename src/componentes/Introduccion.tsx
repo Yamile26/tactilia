@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { track, type IdModuloAnalytics } from "../servicios/analytics";
 import "./introduccion.css";
 
-export type Icono = "camara" | "lista" | "cuadricula" | "toque" | "etiqueta" | "mano" | "ojo";
+export type Icono = "camara" | "lista" | "cuadricula" | "toque" | "etiqueta" | "mano" | "ojo" | "recta" | "pellizco";
 
 export interface ContenidoIntro {
   aprender: ReactNode;
@@ -215,6 +215,22 @@ function IconoPaso({ icono }: { icono: Icono }) {
       </>
     ),
     mano: <path d="M8 12V5.5a1.5 1.5 0 013 0V11M11 10V4a1.5 1.5 0 013 0v7M14 10.5V6a1.5 1.5 0 013 0v8a6 6 0 01-6 6h-.5A5.5 5.5 0 015 15.8L3.6 13a1.5 1.5 0 012.6-1.5L8 14" />,
+    recta: (
+      <>
+        <path d="M3 20L21 5" />
+        <circle cx="6.5" cy="12" r="1.3" />
+        <circle cx="12" cy="15.5" r="1.3" />
+        <circle cx="17" cy="6" r="1.3" />
+      </>
+    ),
+    pellizco: (
+      <>
+        <path d="M7 20c-1.5-2-2-4-1-6l3-5" />
+        <path d="M9 9l4-5.5a1.6 1.6 0 012.6 1.8L13 9" />
+        <path d="M13 9l3.5 1.2a1.6 1.6 0 01-.8 3.1L12 13" />
+        <circle cx="14.8" cy="9.5" r="0.6" />
+      </>
+    ),
     ojo: (
       <>
         <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />

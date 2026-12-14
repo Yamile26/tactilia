@@ -1,0 +1,222 @@
+/* «Recta con la mano». Móvil primero: el gráfico arriba, a todo el ancho,
+   con el error justo debajo; en pantalla ancha, dos columnas con el gráfico
+   fijo a la izquierda. */
+
+.recta__nota-descarga {
+  color: var(--c-texto-suave);
+}
+
+.recta__lab {
+  display: grid;
+  gap: var(--e-5);
+}
+
+.recta__columna-escena,
+.recta__columna-panel {
+  display: grid;
+  gap: var(--e-4);
+  align-content: start;
+  min-width: 0;
+}
+
+/* El visor contiene la escena y, como hermano, el «?» (tocarlo no pone puntos) */
+.recta__visor {
+  position: relative;
+}
+
+.recta__escena {
+  position: relative;
+  /* 4:3, pero nunca más alto que la pantalla (móvil apaisado): el gráfico y
+     el video se adaptan a cualquier proporción (grafico.ts, geometria.ts) */
+  height: min(calc(min(100vw - 2 * var(--e-5), 640px) * 0.75), calc(100svh - 100px));
+  min-height: 200px;
+  border-radius: var(--r-visor);
+  overflow: hidden;
+  background: var(--c-fondo);
+  box-shadow: 0 0 0 1px var(--c-borde-fuerte);
+  /* El dedo dibuja: el navegador no desplaza ni amplía encima del gráfico */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+.recta__escena:focus-visible {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 3px;
+}
+
+.recta__escena canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* El «?» sobre la esquina del gráfico: el visor tiene esquinas redondeadas */
+.recta__visor .ayuda-video {
+  top: 2px;
+  right: 2px;
+}
+
+/* ---------- Modo y «Ajuste óptimo», bajo el gráfico ---------- */
+.recta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.recta__modo {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.recta__modo label {
+  justify-content: center;
+  gap: 6px;
+  padding-inline: var(--e-1);
+  white-space: nowrap;
+}
+
+.recta__optimo {
+  flex: 1 1 auto;
+}
+
+/* ---------- Lectura del error ---------- */
+.recta__lectura {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e-2) var(--e-4);
+  padding: var(--e-4);
+  border-radius: var(--r-control);
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+}
+
+.recta__error {
+  display: grid;
+  gap: 2px;
+}
+
+.recta__etiqueta {
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  color: var(--c-texto-suave);
+}
+
+.recta__error strong {
+  font-size: var(--t-4);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.recta__error--minimo strong {
+  font-size: var(--t-3);
+  color: var(--c-texto-suave);
+  font-weight: 400;
+}
+
+.recta__medidor {
+  grid-column: 1 / -1;
+  height: var(--pista-alto);
+  border-radius: var(--r-pastilla);
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-borde-fuerte);
+  overflow: hidden;
+}
+
+.recta__medidor span {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: var(--c-acento);
+  border-radius: inherit;
+  transition: width var(--m-medio) var(--m-salida);
+}
+
+.recta__ecuacion {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--e-3);
+  margin: 0;
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Estado de la cámara y de la mano ---------- */
+.recta__estado {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: start;
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-control);
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+}
+
+.recta__estado > p {
+  margin: 0;
+}
+
+.recta__estado.carga {
+  justify-items: stretch;
+}
+
+/* ---------- Controles ---------- */
+.recta__instruccion {
+  margin: 0;
+}
+
+.recta__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
+
+.recta__fila-deslizador {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.recta__paso {
+  min-width: var(--toque-min);
+  padding-inline: 0;
+  font-size: var(--t-3);
+  font-family: var(--f-mono);
+}
+
+.recta__explicacion p {
+  margin: 0;
+}
+
+/* ---------- Pantalla ancha: dos columnas, el gráfico fijo ---------- */
+@media (min-width: 900px) {
+  .recta.pantalla {
+    width: min(100% - 2 * var(--e-5), 1120px);
+  }
+
+  .recta__lab {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .recta__columna-escena {
+    position: sticky;
+    top: var(--e-5);
+  }
+
+  /* 4:3 del ancho de su columna (1,25 de 2,25), sin pasar del alto visible:
+     el gráfico, el modo y el error caben juntos en la pantalla */
+  .recta__escena {
+    height: min(calc((min(100vw - 2 * var(--e-5), 1120px) - var(--e-5)) * 0.5556 * 0.75), calc(100svh - 400px));
+    min-height: 280px;
+  }
+}

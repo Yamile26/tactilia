@@ -86,6 +86,41 @@ export const PREGUNTAS: Record<IdModuloAnalytics, Pregunta[]> = {
       explicacion: "Una postura nueva no se parece a ningún ejemplo guardado, y los vecinos más cercanos pueden ser de otra clase.",
     },
   ],
+  linear_regression: [
+    {
+      id: "error",
+      enunciado: "¿Qué mide el error (MSE) de una recta?",
+      opciones: [
+        { id: "a", texto: "Cuántos puntos hay" },
+        { id: "b", texto: "Qué tan lejos quedan los puntos de la recta, en promedio y al cuadrado" },
+        { id: "c", texto: "Qué tan inclinada está la recta" },
+      ],
+      correcta: "b",
+      explicacion: "Cada punto aporta su distancia vertical a la recta, al cuadrado; el MSE es el promedio de todas.",
+    },
+    {
+      id: "mejor",
+      enunciado: "La «mejor» recta para unos datos es la que…",
+      opciones: [
+        { id: "a", texto: "pasa por el primer y el último punto" },
+        { id: "b", texto: "tiene el menor error con todos los puntos" },
+        { id: "c", texto: "es horizontal" },
+      ],
+      correcta: "b",
+      explicacion: "«Mejor» quiere decir que se equivoca lo menos posible con todos los puntos a la vez: el menor error.",
+    },
+    {
+      id: "residuo",
+      enunciado: "Un residuo es…",
+      opciones: [
+        { id: "a", texto: "la distancia vertical entre un punto y la recta" },
+        { id: "b", texto: "un punto que sobra" },
+        { id: "c", texto: "la pendiente de la recta" },
+      ],
+      correcta: "a",
+      explicacion: "Es cuánto se equivoca la recta en ese punto: lo que mide el dato menos lo que predice la recta.",
+    },
+  ],
 };
 
 /** Copia barajada (Fisher–Yates); azar inyectable para las pruebas */
