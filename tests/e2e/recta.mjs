@@ -319,6 +319,104 @@ for (const [w, h] of [
   await ctx.close();
 }
 
+// ---------------------------------------------------------------------------
+console.log("\nF. Pantalla ancha: el escenario manda (cámara falsa)");
+for (const [w, h] of [
+  [1440, 900],
+  [1280, 720],
+  [1024, 768],
+]) {
+  const { ctx, pag, registro } = await abrir({ w, h, consulta: "?delegado=cpu" });
+  await pag.getByRole("button", { name: "Activar cámara" }).click();
+  await pag.waitForFunction(() => window.__manos?.detectadas >= 1, null, { timeout: 120_000 });
+  await pag.evaluate(() => scrollTo(0, 0));
+  await pag.waitForTimeout(500);
+  const r = await pag.evaluate(() => {
+    const esc = document.querySelector(".recta__escena").getBoundingClientRect();
+    const lat = document.querySelector(".recta__columna-panel").getBoundingClientRect();
+    const err = document.querySelector(".recta__lectura").getBoundingClientRect();
+    const v = document.querySelector("video");
+    return {
+      pct: esc.width / innerWidth,
+      ancho: Math.round(esc.width),
+      alto: Math.round(esc.height),
+      dentro: esc.top >= 0 && esc.bottom <= innerHeight,
+      aspecto: esc.width / esc.height,
+      aspectoVideo: v.videoWidth / v.videoHeight,
+      lateral: lat.left >= esc.right && lat.width / innerWidth < 0.36,
+      errorVisible: err.top >= 0 && err.bottom <= innerHeight,
+      entrada: window.__manos.anchoEntrada,
+    };
+  });
+  const minimo = h <= 720 ? 0.58 : 0.6; // 1280×720 con video 4:3: lo limita el alto
+  comprobar(r.pct >= minimo && r.dentro, `${w}×${h}: escenario de ${r.ancho}×${r.alto} px (${Math.round(r.pct * 100)} % del ancho), entero a la vista`);
+  comprobar(Math.abs(r.aspecto - r.aspectoVideo) < 0.01, `${w}×${h}: con la proporción del video (${r.aspecto.toFixed(3)} frente a ${r.aspectoVideo.toFixed(3)}), sin deformar ni recortar`);
+  comprobar(r.lateral && r.errorVisible, `${w}×${h}: error y controles en la columna lateral, el error a la vista`);
+  comprobar(r.entrada <= 320, `${w}×${h}: la entrada al detector sigue en ${r.entrada} px de ancho`);
+
+  if (w === 1440) {
+    // Sticky: al desplazar la columna lateral, el escenario no se mueve
+    await pag.mouse.wheel(0, 700);
+    await pag.waitForTimeout(300);
+    const t1 = await pag.evaluate(() => [scrollY, document.querySelector(".recta__escena").getBoundingClientRect().top]);
+    await pag.mouse.wheel(0, 500);
+    await pag.waitForTimeout(300);
+    const t2 = await pag.evaluate(() => [scrollY, document.querySelector(".recta__escena").getBoundingClientRect().top]);
+    comprobar(t2[0] > t1[0] && Math.abs(t2[1] - t1[1]) < 1 && t1[1] >= 0, `sticky: la página baja ${Math.round(t2[0] - t1[0])} px y el escenario se queda en ${Math.round(t2[1])} px`);
+    await pag.evaluate(() => scrollTo(0, 0));
+
+    // Pantalla completa
+    await pag.getByRole("button", { name: "Pantalla completa" }).click();
+    await pag.waitForTimeout(600);
+    const f = await pag.evaluate(() => {
+      const visor = document.querySelector(".recta__visor");
+      const esc = document.querySelector(".recta__escena").getBoundingClientRect();
+      return {
+        nativa: document.fullscreenElement === visor,
+        simulada: visor.classList.contains("recta__visor--simulada"),
+        llena: Math.max(esc.width / innerWidth, esc.height / innerHeight) > 0.98,
+        flotante: document.querySelector(".recta__flotante")?.textContent ?? "",
+        entrada: window.__manos.anchoEntrada,
+      };
+    });
+    comprobar((f.nativa || f.simulada) && f.llena, `pantalla completa (${f.nativa ? "nativa" : "simulada"}): el escenario llena la pantalla`);
+    comprobar(/Error .* mínimo/.test(f.flotante), `en pantalla completa se ve el error: «${f.flotante}»`);
+    comprobar(f.entrada <= 320, `en pantalla completa la entrada al detector sigue en ${f.entrada} px`);
+    await pag.getByRole("button", { name: "Salir de pantalla completa" }).click();
+    await pag.waitForTimeout(400);
+    const fuera = await pag.evaluate(() => !document.fullscreenElement && !document.querySelector(".recta__visor--completa"));
+    comprobar(fuera, "«Salir» vuelve a la vista normal");
+
+    // Respaldo sin Fullscreen API: se simula y Escape la cierra
+    await pag.evaluate(() => {
+      Element.prototype.requestFullscreen = undefined;
+      Element.prototype.webkitRequestFullscreen = undefined;
+    });
+    await pag.getByRole("button", { name: "Pantalla completa" }).click();
+    await pag.waitForTimeout(300);
+    const sim = await pag.evaluate(() => {
+      const v = document.querySelector(".recta__visor--simulada");
+      if (!v) return null;
+      const r = v.getBoundingClientRect();
+      return { cubre: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, sinDesplazar: getComputedStyle(document.documentElement).overflow === "hidden" };
+    });
+    comprobar(sim?.cubre && sim?.sinDesplazar, "sin Fullscreen API: se simula, cubre la ventana y la página no se desplaza");
+    await pag.keyboard.press("Escape");
+    await pag.waitForTimeout(200);
+    comprobar(await pag.evaluate(() => !document.querySelector(".recta__visor--completa")), "Escape cierra la simulada");
+  }
+  comprobar(registro.errores.filter((e) => !/XNNPACK/.test(e)).length === 0, `${w}×${h}: sin errores en la consola`);
+  await ctx.close();
+}
+{
+  // El móvil se queda como está: sin botón de pantalla completa
+  const { ctx, pag } = await abrir({ w: 414, h: 896 });
+  await pag.getByRole("button", { name: "Jugar con el dedo" }).click();
+  await pag.locator(".recta__escena").waitFor();
+  comprobar(!(await pag.locator(".recta__completa").isVisible()), "414 px: sin botón de pantalla completa (el móvil no cambia)");
+  await ctx.close();
+}
+
 await nav.close();
 console.log(fallos.length ? `\n${fallos.length} fallos:\n- ${fallos.join("\n- ")}` : "\nTodo bien.");
 process.exit(fallos.length ? 1 : 0);

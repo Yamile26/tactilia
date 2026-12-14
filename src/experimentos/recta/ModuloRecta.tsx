@@ -4,15 +4,18 @@
  * (o con el dedo) y mira cómo cambia el error. «Ajuste óptimo» la lleva a la
  * de mínimos cuadrados. Funciona igual sin cámara, con el dedo.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { Link } from "react-router-dom";
 import { AvisoCamara, PantallaPermiso } from "../../camara/PantallaPermiso";
 import { useCamara } from "../../camara/useCamara";
 import { useAnunciar } from "../../componentes/Anunciador";
 import { BotonAyudaVideo, BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
 import { TextoDecodificado } from "../../componentes/TextoDecodificado";
+import { useFondo } from "../../fondo/contexto";
 import { useFondoSutil } from "../../fondo/useFondoSutil";
 import { useMovimientoReducido } from "../../lib/useMovimientoReducido";
+import { usePantallaCompleta } from "../../lib/usePantallaCompleta";
+import { ZOOM_COMPLETO, ZOOM_ESCENA } from "../../manos/geometria";
 import type { Gesto } from "../../manos/gestos";
 import type { Puntero } from "../../manos/puntero";
 import { DEPURACION, PanelDepuracion } from "../../manos/PanelDepuracion";
@@ -252,6 +255,21 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
   const conCamara = fuente === "camara";
   const camaraActiva = conCamara && camara.estado === "activa";
 
+  // ---------- Pantalla ancha y pantalla completa ----------
+  // En el móvil, el video se amplía (se ve el centro: llegar a los bordes no
+  // obliga a sacar la mano del cuadro). En pantalla ancha y en pantalla
+  // completa, la escena toma la proporción del video y se ve el cuadro entero.
+  const ancha = usePantallaAncha();
+  const visor = useRef<HTMLDivElement>(null);
+  const completa = usePantallaCompleta(visor);
+  const cuadroEntero = ancha || completa.activa;
+  const zoom = cuadroEntero ? ZOOM_COMPLETO : ZOOM_ESCENA;
+  const aspecto = useAspectoVideo(video, camaraActiva);
+  const videoEscena = useVideoEspejo(video, camaraActiva);
+  // Con la cámara en pantalla ancha, el escenario lo ocupa casi todo: el fondo
+  // animado se detiene (medido: le quita ~25 % de velocidad al detector)
+  useFondoQuieto(camaraActiva && cuadroEntero);
+
   // Al entrar al laboratorio, el foco va a su título (el botón que lo abrió ya no existe)
   useEffect(() => tituloLab.current?.focus(), []);
 
@@ -350,6 +368,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
     habilitado: conCamara,
     camaraActiva,
     espejo: camara.frontal,
+    zoom,
     numManos: dosManos ? 2 : 1,
     alPunteros: alPunterosMano,
   });
@@ -375,11 +394,15 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
   }, []);
 
   // ---------- Bucle de dibujo ----------
-  const estadoDibujo = useRef({ mostrarMano, cursorTeclado, camaraActiva, frontal: camara.frontal });
-  estadoDibujo.current = { mostrarMano, cursorTeclado, camaraActiva, frontal: camara.frontal };
+  const estadoDibujo = useRef({ mostrarMano, cursorTeclado, camaraActiva, frontal: camara.frontal, zoom, cuadroEntero });
+  estadoDibujo.current = { mostrarMano, cursorTeclado, camaraActiva, frontal: camara.frontal, zoom, cuadroEntero };
   useEffect(() => {
     sucio.current = true;
-  }, [mostrarMano, cursorTeclado, camaraActiva, lectura.modo]);
+  }, [mostrarMano, cursorTeclado, camaraActiva, lectura.modo, zoom]);
+  // Cambiar de cámara o la orientación cambia el cuadro: se rehace el gráfico
+  useEffect(() => {
+    sucio.current = true;
+  }, [aspecto]);
 
   useEffect(() => {
     const c = lienzo.current!;
@@ -387,7 +410,6 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
     let id = 0;
     let ultimaLectura = 0;
     let lecturaPendiente = true;
-    let ultimoCuadro = -1;
     let anterior = "";
     const paso = (ahora: number) => {
       id = requestAnimationFrame(paso);
@@ -414,12 +436,10 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
           setLectura(l);
         }
       }
-      // Se dibuja si algo cambió o si llegó un cuadro nuevo de la cámara (30 por segundo, no a cada refresco)
-      const v = video.current;
-      const cuadroNuevo = e.camaraActiva && v !== null && v.currentTime !== ultimoCuadro;
-      if (!sucio.current && !cuadroNuevo) return;
-      if (v) ultimoCuadro = v.currentTime;
-      if (sucio.current) lecturaPendiente = true;
+      // Solo se dibuja si algo cambió (un toque, la mano: ~10 veces por segundo).
+      // El video va en su propio <video>, debajo: no obliga a redibujar.
+      if (!sucio.current) return;
+      lecturaPendiente = true;
       sucio.current = false;
       const g = grafico.current;
       const dpr = c.width / g.ancho || 1;
@@ -427,7 +447,8 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
       dibujarEscena(ctx, {
         g,
         colores: colores.current ?? leerColores(),
-        video: e.camaraActiva && video.current ? { el: video.current, espejo: e.frontal } : null,
+        conVideo: e.camaraActiva,
+        margenesTranslucidos: e.cuadroEntero,
         puntos: i.puntos,
         recta: i.recta,
         modo: i.modo,
@@ -567,7 +588,11 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
         <h2 className="solo-lector" id="titulo-escena" tabIndex={-1} ref={tituloLab}>
           Gráfico: tus puntos y la recta
         </h2>
-        <div className="recta__visor">
+        <div
+          ref={visor}
+          className={`recta__visor${completa.activa ? " recta__visor--completa" : ""}${completa.simulada ? " recta__visor--simulada" : ""}`}
+          style={{ "--aspecto": aspecto } as CSSProperties}
+        >
           <div
             ref={escena}
             className="recta__escena"
@@ -583,13 +608,50 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
             onFocus={() => lectura.modo === "puntos" && !cursorTeclado && setCursorTeclado({ x: DOMINIO / 2, y: DOMINIO / 2 })}
             onBlur={() => setCursorTeclado(null)}
           >
+            {/* La imagen de la cámara: object-fit cover + scale(zoom) desde el centro
+                es exactamente rectVideo (geometria.ts), lo que usa la mano */}
+            <video
+              ref={videoEscena}
+              className="recta__video"
+              muted
+              playsInline
+              aria-hidden="true"
+              tabIndex={-1}
+              hidden={!camaraActiva}
+              style={{ transform: `scale(${camara.frontal ? -zoom : zoom}, ${zoom})` }}
+            />
             <canvas ref={lienzo} aria-hidden="true" />
           </div>
-          {/* Fuera de la escena (hermano): tocarlo no pone un punto */}
-          <BotonAyudaVideo alAbrir={alAyuda} />
+          {/* Fuera de la escena (hermanos): tocarlos no pone un punto */}
+          {/* La ayuda es un diálogo fuera del visor: en pantalla completa no se vería */}
+          {!completa.activa && <BotonAyudaVideo alAbrir={alAyuda} />}
+          <button
+            className="recta__completa"
+            type="button"
+            aria-pressed={completa.activa}
+            aria-label={completa.activa ? "Salir de pantalla completa" : "Pantalla completa"}
+            title={completa.activa ? "Salir de pantalla completa (Esc)" : "Pantalla completa"}
+            onClick={() => void completa.alternar()}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {completa.activa ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+            </svg>
+            <span className="recta__completa-texto">{completa.activa ? "Salir" : "Pantalla completa"}</span>
+          </button>
+          {/* En pantalla completa la columna lateral no se ve: el error, encima del gráfico */}
+          {completa.activa && (
+            <p className="recta__flotante mono" aria-hidden="true">
+              Error {lectura.n ? formatear(lectura.error) : "—"} · mínimo {lectura.minimo === null ? "—" : formatear(lectura.minimo)} ·{" "}
+              {lectura.modo === "puntos" ? "poner puntos" : "mover recta"}
+            </p>
+          )}
         </div>
 
-        {/* Lo principal, justo bajo el gráfico: en el móvil se ve todo sin desplazar */}
+      </div>
+
+      <div className="recta__columna-panel">
+        {/* Lo principal: en el móvil, justo bajo el gráfico (se ve sin desplazar); en pantalla ancha, arriba de la columna lateral */}
         <div className="recta__acciones">
           <fieldset className="segmentado recta__modo">
             <legend className="solo-lector">Qué hace el toque o el pellizco</legend>
@@ -646,9 +708,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
           alUsarCamara={alUsarCamara}
           alUsarDedo={alUsarDedo}
         />
-      </div>
 
-      <div className="recta__columna-panel">
         <section className="panel recta__controles" aria-labelledby="titulo-controles">
           <h2 id="titulo-controles">Cómo se juega</h2>
           <p className="recta__instruccion">{instruccion}</p>
@@ -889,4 +949,71 @@ function Deslizador({ id, etiqueta, valor, min, max, paso, alCambiar }: PropsDes
       </div>
     </div>
   );
+}
+
+/** ¿Pantalla ancha (≥ 900 px)? La misma frontera que recta.css */
+function usePantallaAncha() {
+  const consulta = "(min-width: 900px)";
+  const [ancha, setAncha] = useState(() => matchMedia(consulta).matches);
+  useEffect(() => {
+    const m = matchMedia(consulta);
+    const alCambiar = () => setAncha(m.matches);
+    m.addEventListener("change", alCambiar);
+    return () => m.removeEventListener("change", alCambiar);
+  }, []);
+  return ancha;
+}
+
+/** Proporción del video de la cámara (4/3 sin cámara), para que la escena la tome en pantalla ancha */
+function useAspectoVideo(video: RefObject<HTMLVideoElement | null>, activa: boolean) {
+  const [aspecto, setAspecto] = useState("4 / 3");
+  useEffect(() => {
+    const v = video.current;
+    if (!v || !activa) return setAspecto("4 / 3");
+    const leerlo = () => v.videoWidth && v.videoHeight && setAspecto(`${v.videoWidth} / ${v.videoHeight}`);
+    leerlo();
+    // «resize»: el teléfono gira o la cámara cambia de resolución
+    v.addEventListener("loadedmetadata", leerlo);
+    v.addEventListener("resize", leerlo);
+    return () => {
+      v.removeEventListener("loadedmetadata", leerlo);
+      v.removeEventListener("resize", leerlo);
+    };
+  }, [video, activa]);
+  return aspecto;
+}
+
+/**
+ * Un segundo <video> con el mismo stream que el oculto (el que lee el
+ * detector), para mostrar la cámara bajo el lienzo. Mostrar un MediaStream en
+ * dos elementos no lo decodifica dos veces.
+ */
+function useVideoEspejo(origen: RefObject<HTMLVideoElement | null>, activa: boolean) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const o = origen.current;
+    const v = ref.current;
+    if (!o || !v || !activa) return;
+    const copiar = () => {
+      if (v.srcObject !== o.srcObject) v.srcObject = o.srcObject;
+      void v.play().catch(() => {});
+    };
+    copiar();
+    o.addEventListener("loadedmetadata", copiar); // otra cámara: otro stream
+    return () => {
+      o.removeEventListener("loadedmetadata", copiar);
+      v.srcObject = null;
+    };
+  }, [origen, activa]);
+  return ref;
+}
+
+/** Detiene el fondo animado mientras dure (sin guardar la preferencia); al terminar, vuelve a la de la persona */
+function useFondoQuieto(activo: boolean) {
+  const { control, pausado } = useFondo();
+  useEffect(() => {
+    if (!control || !activo) return;
+    control.setPausa(true);
+    return () => control.setPausa(pausado);
+  }, [control, activo, pausado]);
 }

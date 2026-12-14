@@ -173,6 +173,10 @@ if lienzo_recta.exists() and "fondo" in C:
     revisar("Recta: residuos y huesos de la mano", col("texto-suave"), peor, NO_TEXTO, "texto-suave", n)
     revisar("Recta: borde de las manijas y puntos de la mano", col("texto"), peor, NO_TEXTO, "texto", n)
     revisar("Recta: números de los ejes (fondo opaco)", col("texto-suave"), col("fondo"), TEXTO, "texto-suave", "fondo")
+    # Pantalla ancha: los márgenes dejan ver el video con un velo más denso
+    velo_m = float(re.search(r"VELO_MARGEN = ([0-9.]+)", lienzo_recta.read_text(encoding="utf-8"))[1])
+    peor_m = [x * velo_m + y * (1 - velo_m) for x, y in zip(col("fondo"), blanco)]
+    revisar("Recta ancha: números de los ejes sobre el video", col("texto-suave"), peor_m, TEXTO, "texto-suave", f"video blanco {a_hex(peor_m)}")
     revisar("Recta: medidor de cercanía sobre su pista", col("acento"), col("superficie-2"), NO_TEXTO, "acento", "superficie-2")
     revisar("Recta: error y mínimo en su caja", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
 

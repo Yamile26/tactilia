@@ -229,6 +229,13 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Texto corto** sobre el error: qué es un residuo, por qué se elevan al cuadrado y por qué «mejor» es «menos error».
 - **Eventos** (con consentimiento, `docs/analytics.md`): `module_started`, `camera_permission`, `points_added`, `line_moved` (`hand`, `touch` o `controls`), `best_fit_clicked`, `module_completed`.
 - **Opinión:** no se pide todavía (`OPINION_ACEPTADA` en `src/servicios/feedback.ts`): las reglas de Firestore solo aceptan `convolution` y `knn`.
+- **Pantalla ancha (≥ 900 px):** el escenario manda.
+  - La cámara + el gráfico ocupan ~65 % del ancho (66 % a 1440×900, 62 % a 1280×720, donde un video 4:3 lo limita el alto) y caben enteros a la vista, con la proporción del video: se ve el cuadro entero (zoom 1), sin deformar ni recortar. Los márgenes de los ejes dejan ver el video con un velo (`VELO_MARGEN`, 0,8; números a 5,8:1).
+  - En el móvil, como antes: el video ampliado 1,25 (se ve el centro, para llegar a los bordes del gráfico sin sacar la mano del cuadro).
+  - El modo, «Ajuste óptimo», el error, los controles y el texto van en una columna lateral (~30 %), en el mismo orden. El escenario es sticky.
+  - «Pantalla completa» (Fullscreen API, o `webkit` en iPad; sin ella, se simula cubriendo la ventana, y Escape la cierra). Dentro se ve el error encima del gráfico; el «?» se oculta (su diálogo quedaría fuera).
+  - Con la cámara en pantalla ancha, el fondo animado se detiene (sin cambiar la preferencia de la persona).
+- **El video se ve en su propio `<video>`, debajo del lienzo** (`object-fit: cover` + `scale(zoom)`, que es exactamente `rectVideo` de `geometria.ts`, lo mismo que usa la mano: el cursor coincide con el dedo). El lienzo es transparente y solo se redibuja cuando algo cambia (la mano, ~10 veces por segundo), no a cada cuadro de la cámara.
 - **Diseño:** dirección C, objetivos de 44 px, contraste revisado con `scripts/contraste.py` (también los trazos sobre el peor píxel del video). En el móvil se ven el gráfico, el modo, «Ajuste óptimo» y el error sin desplazar (360×740 a 1440×900, probado).
 - **Pruebas:** `tests/unit/manos.test.ts`, `tests/unit/recta.test.ts` (en `npm test`) y `npm run test:recta` (después de `npm run build:pruebas`), que usa una cámara falsa con la foto de una mano (`tests/e2e/recursos/`, Apache 2.0) y comprueba que el detector la ve, que todo se descarga de nuestro dominio, los eventos, el teclado, el movimiento reducido, ocultar la pestaña y salir, y el diseño en 5 anchos.
 - **Herramientas:** `window.__recta()` da puntos, recta, error, mínimo y modo.
@@ -394,6 +401,18 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
 - Sin cámara («Jugar con el dedo») solo baja el módulo: 15 KB con gzip.
 - El modelo casi no se comprime: cuesta lo mismo en cualquier servidor. El wasm sí: conviene comprobar que el servidor lo comprima.
 - La variante del wasm para el hilo principal (respaldo, Safari < 17) pesa lo mismo y solo se descarga si hace falta.
+
+**Recta con la mano: tamaño de la vista frente a costo** (cámara simulada, CPU sin limitar, delegado CPU, 12 s por caso, dos rondas). La entrada al detector no depende del tamaño en pantalla: 256–320 px de ancho siempre.
+
+| Vista | Escena | Antes: ms inferencia, UI | Ahora: ms inferencia, UI |
+|---|---|---|---|
+| Móvil 414×896 | 366 px | 84–88 ms, 55 fps | 44–45 ms, 60 fps |
+| Escritorio 1440×900 | 958 px | 200–207 ms, 29 fps | 58–59 ms, 60 fps |
+| Pantalla completa 1920×1080 | 1440 px | 237–239 ms, 27 fps | 37–43 ms, 60 fps |
+
+- **«Antes»** es el escenario grande con el video dibujado en el lienzo a 30 fps y el fondo animado: la vista grande sí le quitaba velocidad al detector (el hilo principal estaba libre, 4 %; lo que competía era pintar). Aislado a 1440×900: sin el fondo, 136 ms; sin dibujar el video, 147 ms; sin los dos, 111 ms.
+- **«Ahora»**, con el `<video>` bajo el lienzo y el fondo quieto en pantalla ancha, la vista grande cuesta casi lo mismo que la del móvil, y el móvil también mejora.
+- Aquí todo se pinta por software (SwiftShader): con una GPU real, pintar cuesta mucho menos; la diferencia debería ser menor aún.
 
 **Recta con la mano: en marcha** (`node tests/e2e/medir-manos.mjs`). Móvil emulado de 360×740, DPR 2, cámara simulada con la foto de una mano, 4 s para asentarse (15 s si se pide GPU) y 10 s de muestra por caso. «ms»: inferencia en el worker / cuadro completo (con la reducción y el viaje). «Hilo principal»: ocupación del hilo de la interfaz. «CPU página»: el proceso entero (hilo principal + worker; > 100 % = más de un núcleo). «Memoria»: RSS del proceso / heap de JS del hilo principal.
 

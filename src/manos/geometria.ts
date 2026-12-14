@@ -24,13 +24,26 @@ export interface OpcionesEscena {
   zoom?: number;
 }
 
+/** Sin ampliar: se ve el cuadro entero (pantalla ancha, donde la escena tiene la proporción del video) */
+export const ZOOM_COMPLETO = 1;
+
+/**
+ * Dónde se dibuja el cuadro de video dentro de la escena (en px de la escena,
+ * sin espejo): cover, ampliado zoom veces desde el centro. El lienzo dibuja
+ * el video aquí y videoAEscena usa lo mismo: el cursor cae siempre sobre el dedo.
+ */
+export function rectVideo(video: Tamano, escena: Tamano, zoom = ZOOM_ESCENA) {
+  const escala = Math.max(escena.ancho / video.ancho, escena.alto / video.alto) * zoom;
+  const ancho = video.ancho * escala;
+  const alto = video.alto * escala;
+  return { x: (escena.ancho - ancho) / 2, y: (escena.alto - alto) / 2, ancho, alto };
+}
+
 /** Punto normalizado del cuadro de video → punto normalizado de la escena (puede caer fuera de 0–1) */
 export function videoAEscena(p: { x: number; y: number }, video: Tamano, escena: Tamano, { espejo, zoom = ZOOM_ESCENA }: OpcionesEscena) {
-  const escala = Math.max(escena.ancho / video.ancho, escena.alto / video.alto) * zoom;
-  const anchoVisto = video.ancho * escala;
-  const altoVisto = video.alto * escala;
-  let x = ((escena.ancho - anchoVisto) / 2 + p.x * anchoVisto) / escena.ancho;
-  const y = ((escena.alto - altoVisto) / 2 + p.y * altoVisto) / escena.alto;
+  const r = rectVideo(video, escena, zoom);
+  let x = (r.x + p.x * r.ancho) / escena.ancho;
+  const y = (r.y + p.y * r.alto) / escena.alto;
   if (espejo) x = 1 - x;
   return { x, y };
 }

@@ -1,6 +1,7 @@
-/* Dibujo de la escena de «Recta con la mano» en un lienzo 2D: el video (si
- * hay cámara), el gráfico con sus ejes, los residuos, la recta, los puntos,
- * las manijas, la mano y los cursores.
+/* Dibujo de la escena de «Recta con la mano» en un lienzo 2D, encima del
+ * video de la cámara (un <video> aparte, que el navegador compone sin
+ * redibujar el lienzo a cada cuadro): el velo, el gráfico con sus ejes, los
+ * residuos, la recta, los puntos, las manijas, la mano y los cursores.
  *
  * Contraste: el área de datos lleva un velo del color de fondo (VELO_VIDEO)
  * sobre el video; los números de los ejes van fuera, sobre fondo opaco.
@@ -8,7 +9,6 @@
  * cursores contra el peor píxel del video (blanco) bajo ese velo.
  */
 import { dibujarMano } from "../../manos/dibujo";
-import { ZOOM_ESCENA } from "../../manos/geometria";
 import type { Puntero } from "../../manos/puntero";
 import type { Grafico } from "./grafico";
 import { manijaPendiente, type Agarre, type Modo } from "./interaccion";
@@ -16,6 +16,8 @@ import { DOMINIO, evaluar, type Punto, type Recta } from "./regresion";
 
 /** Opacidad del velo de fondo sobre el video, en el área de datos (contraste.py lo lee de aquí) */
 export const VELO_VIDEO = 0.72;
+/** Opacidad del velo en los márgenes de los ejes en pantalla ancha (los números van encima: 4,5:1) */
+export const VELO_MARGEN = 0.8;
 
 export interface Colores {
   fondo: string;
@@ -44,7 +46,11 @@ export function leerColores(): Colores {
 export interface Escena {
   g: Grafico;
   colores: Colores;
-  video: { el: HTMLVideoElement; espejo: boolean } | null;
+  /** ¿Se ve el video de la cámara debajo? (un <video> bajo el lienzo, colocado con
+   *  CSS igual que rectVideo; el lienzo queda transparente y pone el velo) */
+  conVideo: boolean;
+  /** Pantalla ancha: los márgenes de los ejes dejan ver el video (con un velo) en vez de taparlo */
+  margenesTranslucidos?: boolean;
   puntos: readonly Punto[];
   recta: Recta;
   modo: Modo;
@@ -55,32 +61,19 @@ export interface Escena {
   cursorTeclado: Punto | null;
 }
 
-function dibujarVideo(ctx: CanvasRenderingContext2D, el: HTMLVideoElement, espejo: boolean, ancho: number, alto: number) {
-  if (el.readyState < 2 || !el.videoWidth) return;
-  const escala = Math.max(ancho / el.videoWidth, alto / el.videoHeight) * ZOOM_ESCENA;
-  const w = el.videoWidth * escala;
-  const h = el.videoHeight * escala;
-  ctx.save();
-  if (espejo) {
-    ctx.translate(ancho, 0);
-    ctx.scale(-1, 1);
-  }
-  ctx.drawImage(el, (ancho - w) / 2, (alto - h) / 2, w, h);
-  ctx.restore();
-}
-
 export function dibujarEscena(ctx: CanvasRenderingContext2D, e: Escena) {
   const { g, colores: c } = e;
   const { area } = g;
   ctx.clearRect(0, 0, g.ancho, g.alto);
-  ctx.fillStyle = c.fondo;
-  ctx.fillRect(0, 0, g.ancho, g.alto);
 
-  if (e.video) {
-    dibujarVideo(ctx, e.video.el, e.video.espejo, g.ancho, g.alto);
-    // Márgenes opacos (ahí van los números) y velo sobre el área de datos
+  if (!e.conVideo) {
     ctx.fillStyle = c.fondo;
-    ctx.globalAlpha = 1;
+    ctx.fillRect(0, 0, g.ancho, g.alto);
+  } else {
+    // Márgenes (ahí van los números): opacos, o con un velo más denso en pantalla
+    // ancha, para no recortar los bordes del cuadro. Velo sobre el área de datos.
+    ctx.fillStyle = c.fondo;
+    ctx.globalAlpha = e.margenesTranslucidos ? VELO_MARGEN : 1;
     ctx.fillRect(0, 0, area.x, g.alto);
     ctx.fillRect(area.x + area.ancho, 0, g.ancho - area.x - area.ancho, g.alto);
     ctx.fillRect(area.x, 0, area.ancho, area.y);

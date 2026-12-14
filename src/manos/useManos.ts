@@ -13,7 +13,7 @@
  * - Herramientas: window.__manos (modo, delegado, ritmo, ms por inferencia, fps).
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { videoAEscena } from "./geometria";
+import { videoAEscena, ZOOM_ESCENA } from "./geometria";
 import { crearMotor, descargarArchivos, liberarArchivos, modoMotor, type Archivos, type Delegado, type ModoMotor, type Motor, type ProgresoManos } from "./motor";
 import type { OyentePunteros } from "./puntero";
 import { media, NIVELES, ritmoInicial, siguienteRitmo } from "./ritmo";
@@ -55,11 +55,13 @@ interface Opciones {
   habilitado: boolean;
   camaraActiva: boolean;
   espejo: boolean;
+  /** Ampliación del video en la escena (geometria.ts); por omisión, ZOOM_ESCENA */
+  zoom?: number;
   numManos: 1 | 2;
   alPunteros: OyentePunteros;
 }
 
-export function useManos({ video, escena, habilitado, camaraActiva, espejo, numManos, alPunteros }: Opciones) {
+export function useManos({ video, escena, habilitado, camaraActiva, espejo, zoom = ZOOM_ESCENA, numManos, alPunteros }: Opciones) {
   const [estado, setEstado] = useState<EstadoManos>("apagado");
   const [progreso, setProgreso] = useState<ProgresoManos>({ recibidos: 0, total: 0 });
   const [error, setError] = useState<ErrorManos | null>(null);
@@ -74,6 +76,8 @@ export function useManos({ video, escena, habilitado, camaraActiva, espejo, numM
   oyente.current = alPunteros;
   const espejoActual = useRef(espejo);
   espejoActual.current = espejo;
+  const zoomActual = useRef(zoom);
+  zoomActual.current = zoom;
   const modo = useRef<ModoMotor>(modoMotor());
   const stats = useRef<EstadisticasManos>({
     modo: modo.current,
@@ -262,7 +266,7 @@ export function useManos({ video, escena, habilitado, camaraActiva, espejo, numM
 
           const r = e.getBoundingClientRect();
           const tamEscena = { ancho: r.width, alto: r.height };
-          const opciones = { espejo: espejoActual.current };
+          const opciones = { espejo: espejoActual.current, zoom: zoomActual.current };
           const detecciones: Deteccion[] = manos.map((mano) => {
             const puntos = mano.map((p) => ({ ...videoAEscena(p, tamVideo, tamEscena, opciones), z: p.z }));
             return { mano, aspecto, cursor: puntos[8], puntos };

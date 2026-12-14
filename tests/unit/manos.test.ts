@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OneEuro } from "../../src/manos/filtro.ts";
 import { esPalma, esPuno, gesto, pellizco, razonPellizco, type Punto3 } from "../../src/manos/gestos.ts";
-import { videoAEscena } from "../../src/manos/geometria.ts";
+import { rectVideo, videoAEscena, ZOOM_COMPLETO, ZOOM_ESCENA } from "../../src/manos/geometria.ts";
 import { carga, NIVELES, RITMO, ritmoInicial, siguienteRitmo, type EstadoRitmo } from "../../src/manos/ritmo.ts";
 import { MS_GRACIA, Seguimiento, type Deteccion } from "../../src/manos/seguimiento.ts";
 import { MODELO, VERSION_MEDIAPIPE, WASM } from "../../src/manos/recursos.ts";
@@ -218,4 +218,24 @@ test("ritmo: en el nivel más bajo con la interfaz lenta 3 s, queda agotado", ()
   let f = ritmoInicial();
   for (let t = 0; t < 1000; t += 100) f = siguienteRitmo(f, { msInferencia: 10, fpsUi: 20, ahora: t });
   assert.equal(f.agotado, false);
+});
+
+test("geometría: la mano y el dibujo usan el mismo rectángulo de video", () => {
+  const video = { ancho: 640, alto: 480 };
+  for (const escena of [{ ancho: 958, alto: 718.5 }, { ancho: 366, alto: 274.5 }, { ancho: 400, alto: 600 }]) {
+    for (const zoom of [ZOOM_COMPLETO, ZOOM_ESCENA]) {
+      const r = rectVideo(video, escena, zoom);
+      // Las esquinas del cuadro caen en las esquinas del rectángulo donde se dibuja
+      const a = videoAEscena({ x: 0, y: 0 }, video, escena, { espejo: false, zoom });
+      const b = videoAEscena({ x: 1, y: 1 }, video, escena, { espejo: false, zoom });
+      assert.ok(Math.abs(a.x * escena.ancho - r.x) < 1e-9 && Math.abs(a.y * escena.alto - r.y) < 1e-9);
+      assert.ok(Math.abs(b.x * escena.ancho - (r.x + r.ancho)) < 1e-9 && Math.abs(b.y * escena.alto - (r.y + r.alto)) < 1e-9);
+      // En espejo, el dibujo se voltea desde el borde derecho: x → ancho − x
+      const m = videoAEscena({ x: 0.2, y: 0.5 }, video, escena, { espejo: true, zoom });
+      assert.ok(Math.abs(m.x * escena.ancho - (escena.ancho - (r.x + 0.2 * r.ancho))) < 1e-9);
+    }
+  }
+  // Pantalla ancha: escena con la proporción del video y zoom 1 → el cuadro entero, sin recorte
+  const r = rectVideo(video, { ancho: 958, alto: 718.5 }, ZOOM_COMPLETO);
+  assert.ok(Math.abs(r.x) < 1e-9 && Math.abs(r.y) < 1e-9 && Math.abs(r.ancho - 958) < 1e-9 && Math.abs(r.alto - 718.5) < 1e-9);
 });
