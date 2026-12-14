@@ -232,6 +232,7 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Diseño:** dirección C, objetivos de 44 px, contraste revisado con `scripts/contraste.py` (también los trazos sobre el peor píxel del video). En el móvil se ven el gráfico, el modo, «Ajuste óptimo» y el error sin desplazar (360×740 a 1440×900, probado).
 - **Pruebas:** `tests/unit/manos.test.ts`, `tests/unit/recta.test.ts` (en `npm test`) y `npm run test:recta` (después de `npm run build:pruebas`), que usa una cámara falsa con la foto de una mano (`tests/e2e/recursos/`, Apache 2.0) y comprueba que el detector la ve, que todo se descarga de nuestro dominio, los eventos, el teclado, el movimiento reducido, ocultar la pestaña y salir, y el diseño en 5 anchos.
 - **Herramientas:** `window.__recta()` da puntos, recta, error, mínimo y modo.
+- **`?debug=1`** (p. ej. `/modulo/recta?debug=1`): panel fijo abajo, para leer en el celular sin `chrome://inspect`. Muestra estado del detector, delegado (GPU/CPU) y modo (worker o hilo), inferencias/s, fps de la interfaz, ms de la inferencia y del cuadro, nivel, manos, arranque, memoria (`performance.memory`: heap de JS del hilo principal, solo Chrome; no incluye el worker, y `navigator.deviceMemory`) y el último error (del detector, de la cámara o cualquier `console.error` o error de la página). No tapa los toques.
 
 ### Logo oficial
 - **Fuente:** `public/branding/logo-fuente.png`, un PNG de 2048×2048 con transparencia (sin fondo). No se sube al repo (`.gitignore`) y se quita de `dist/` al compilar; tampoco está en el precaché ni en el bundle.
@@ -432,7 +433,7 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
   - `?backend=wasm` o `?backend=cpu`, en «¿Qué ve la cámara?»: fuerza el backend.
 - `npm run build` incluye la comprobación de tipos con `tsc`.
 - `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN; quiz, `utm_source` y documento de opinión; gestos, filtro, ritmo y seguimiento de las manos; regresión e interacción de la recta), con `node --test`.
-- `window.__manos` y `window.__recta()`, en «Recta con la mano»; `?delegado=cpu` y `?hilo=principal` fuerzan el detector de manos.
+- `?debug=1`, en «Recta con la mano»: panel de depuración en pantalla. `window.__manos` y `window.__recta()`; `?delegado=cpu` y `?hilo=principal` fuerzan el detector de manos.
 - `npm run build && node tests/e2e/medir-manos.mjs [segundos]`: mide el detector de manos en un móvil emulado (gama media y baja).
 - `npm run build:pruebas && npm run test:cierre`: quiz, opinión y compartir de punta a punta (ver «Quiz antes/después…»).
 - `npm run test:e2e` (tras `npm run build`): la introducción de los módulos (`tests/e2e/intro.mjs`) y k-NN de punta a punta en WebGL, wasm y cpu con la cámara falsa de Chromium. `npm run test:e2e -- wasm` prueba uno solo. Si no encuentra Chromium: `CHROMIUM=/ruta`.

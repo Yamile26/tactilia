@@ -15,6 +15,7 @@ import { useFondoSutil } from "../../fondo/useFondoSutil";
 import { useMovimientoReducido } from "../../lib/useMovimientoReducido";
 import type { Gesto } from "../../manos/gestos";
 import type { Puntero } from "../../manos/puntero";
+import { DEPURACION, PanelDepuracion } from "../../manos/PanelDepuracion";
 import { useManos } from "../../manos/useManos";
 import { useTactil } from "../../manos/useTactil";
 import { useEnfocarAlEntrar } from "../../pantallas/useEnfocarAlEntrar";
@@ -713,6 +714,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
           </Link>
         </section>
       </div>
+      {DEPURACION && <PanelDepuracion estado={conCamara ? manos.estado : "sin cámara (dedo)"} errorCamara={errorCamara && `cámara: ${errorCamara}`} />}
     </div>
   );
 }

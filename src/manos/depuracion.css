@@ -1,0 +1,55 @@
+/* Panel de depuración (?debug=1): fijo abajo, no tapa los toques */
+.depuracion {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 50;
+  max-height: 45svh;
+  overflow: hidden;
+  padding: var(--e-2) var(--e-3) calc(var(--e-2) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--c-borde-fuerte);
+  background: rgb(7 11 40 / 0.92);
+  color: var(--c-texto);
+  font: 0.8125rem/1.35 var(--f-mono);
+  pointer-events: none;
+}
+
+.depuracion dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0 var(--e-4);
+  margin: 0;
+}
+
+.depuracion dl > div {
+  display: flex;
+  gap: var(--e-2);
+  min-width: 0;
+}
+
+.depuracion dt {
+  flex: none;
+  color: var(--c-texto-suave);
+}
+
+.depuracion dt::after {
+  content: ":";
+}
+
+.depuracion dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.depuracion__ancha {
+  grid-column: 1 / -1;
+}
+
+.depuracion__error dd {
+  color: var(--c-luz);
+}
+
+/* Hueco al final de la página, del alto aproximado del panel */
+.depuracion__hueco {
+  grid-column: 1 / -1; /* dentro de una rejilla, a todo el ancho */
+  height: 8rem;
+}
