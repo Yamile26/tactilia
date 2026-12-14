@@ -57,6 +57,8 @@ export interface MapaPintado {
 export const estadisticasMapa = { pintados: 0, ultimoMs: 0, copias: 0 };
 
 const cache = new Map<string, MapaPintado>();
+/** Tope de píxeles calculados del paisaje (≈ 916 × 676 a densidad 1,1) */
+export const MAX_PIXELES_PAISAJE = 700_000;
 
 /** El mapa de un nivel a un tamaño (px CSS) y densidad: de la caché, o se pinta ahora (una vez) */
 export function mapaPintado(paisaje: Paisaje, ancho: number, alto: number, dpr: number, c: Colores): MapaPintado {
@@ -72,13 +74,23 @@ export function mapaPintado(paisaje: Paisaje, ancho: number, alto: number, dpr: 
 
   ctx.fillStyle = c.fondo;
   ctx.fillRect(0, 0, W, H);
-  // El paisaje, píxel a píxel, en el área (a la densidad real: sin escalar, nítido)
-  const ax = Math.round(m.area.x * dpr);
-  const ay = Math.round(m.area.y * dpr);
-  const aw = Math.max(1, Math.round(m.area.ancho * dpr));
-  const ah = Math.max(1, Math.round(m.area.alto * dpr));
+  // El paisaje, píxel a píxel, en el área. Como mucho MAX_PIXELES_PAISAJE:
+  // en pantallas grandes con DPR 2 (2,7 M de píxeles) el nivel 2 tardaba
+  // 618 ms; se calcula a menos densidad y se amplía suavizado (los colores
+  // son continuos: casi no se nota).
+  const densidad = Math.min(dpr, Math.sqrt(MAX_PIXELES_PAISAJE / (m.area.ancho * m.area.alto)));
+  const aw = Math.max(1, Math.round(m.area.ancho * densidad));
+  const ah = Math.max(1, Math.round(m.area.alto * densidad));
   const datos = pintarPaisaje(paisaje, aw, ah, c.fondo);
-  ctx.putImageData(new ImageData(datos as Uint8ClampedArray<ArrayBuffer>, aw, ah), ax, ay);
+  const imagen = new ImageData(datos as Uint8ClampedArray<ArrayBuffer>, aw, ah);
+  if (densidad === dpr) ctx.putImageData(imagen, Math.round(m.area.x * dpr), Math.round(m.area.y * dpr));
+  else {
+    const chico = lienzoSuelto(aw, ah);
+    (chico.getContext("2d") as CanvasRenderingContext2D).putImageData(imagen, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(chico, m.area.x * dpr, m.area.y * dpr, m.area.ancho * dpr, m.area.alto * dpr);
+  }
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dibujarEjes(ctx, m, c);
