@@ -17,7 +17,7 @@
   - `tokens.css`, `base.css`, `componentes.css` y `pantallas.css`.
   - La guía completa es `guia-visual.html`.
   - Las propuestas A, B y C quedan archivadas.
-- **Contraste:** `scripts/contraste.py`, 49 de 49.
+- **Contraste:** `scripts/contraste.py`, 88 de 88 (incluye «Recta» y «Bajar la montaña»).
 
 ### App
 - **`<FondoAnimado />`:**
@@ -27,7 +27,7 @@
   - Herramientas: `?fps` y `?motion=on|reduced`.
   - Botón «Pausar fondo», que se recuerda entre visitas.
 - **`<TextoDecodificado />`:** el texto real va en sr-only y no hay saltos de maquetación.
-- **Portada:** seis tarjetas. Hay tres disponibles: «Filtros en vivo», «¿Qué ve la cámara?» y «Recta con la mano». Las otras tres se ven como «Próximamente»: no son enlaces y no reciben foco. Una dirección `/modulo/…` sin módulo lleva a la portada, así que no hay rutas rotas.
+- **Portada:** siete tarjetas. Hay cuatro disponibles: «Filtros en vivo», «¿Qué ve la cámara?», «Recta con la mano» y «Bajar la montaña». Las otras tres se ven como «Próximamente»: no son enlaces y no reciben foco. Una dirección `/modulo/…` sin módulo lleva a la portada, así que no hay rutas rotas.
 - **«Dibuja un número»** ahora se etiqueta «red neuronal», para no repetir «convolución».
 - **PWA:**
   - Manifiesto e íconos.
@@ -215,6 +215,7 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Dibujo:** los 21 puntos y el esqueleto (`dibujo.ts`), con un interruptor «Ver los puntos de la mano».
 - **Privacidad y recursos:** pantalla previa al permiso: «El video nunca sale de tu teléfono». Al salir del módulo o al ocultar la pestaña se apaga la cámara y se cierra el worker (y con él el modelo). Al volver se rehace desde la memoria, sin descargar otra vez.
 - **Herramientas:** `window.__manos` (modo, delegado, nivel, ancho de entrada, inferencias/s, ms por inferencia y por cuadro, fps de la interfaz, manos, calentamiento, último error).
+- **Piezas de vista compartidas** (salieron de «Recta» al hacer «Bajar la montaña»): `EstadoManos.tsx` (+ `estado.css`, clase `manos-estado`: sin cámara, errores con «Intentar de nuevo»/«Reintentar» y «Seguir con el dedo», descarga con progreso, «Veo tu mano…») y `vista.ts` (`usePantallaAncha`, `useAspectoVideo`, `useVideoEspejo`, `useFondoQuieto`). «Recta» las usa igual que antes (`npm run test:recta` pasa).
 
 ### Módulo «Recta con la mano» (regresión lineal), en `src/experimentos/recta/`
 - **Ruta:** `/modulo/recta`, tercera tarjeta de la portada. Flujo: introducción → quiz previo (3 preguntas) → pantalla de permiso (o «Jugar con el dedo») → laboratorio → quiz final.
@@ -240,6 +241,32 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Pruebas:** `tests/unit/manos.test.ts`, `tests/unit/recta.test.ts` (en `npm test`) y `npm run test:recta` (después de `npm run build:pruebas`), que usa una cámara falsa con la foto de una mano (`tests/e2e/recursos/`, Apache 2.0) y comprueba que el detector la ve, que todo se descarga de nuestro dominio, los eventos, el teclado, el movimiento reducido, ocultar la pestaña y salir, y el diseño en 5 anchos.
 - **Herramientas:** `window.__recta()` da puntos, recta, error, mínimo y modo.
 - **`?debug=1`** (p. ej. `/modulo/recta?debug=1`): panel fijo abajo, para leer en el celular sin `chrome://inspect`. Muestra estado del detector, delegado (GPU/CPU) y modo (worker o hilo), inferencias/s, fps de la interfaz, ms de la inferencia y del cuadro, nivel, manos, arranque, memoria (`performance.memory`: heap de JS del hilo principal, solo Chrome; no incluye el worker, y `navigator.deviceMemory`) y el último error (del detector, de la cámara o cualquier `console.error` o error de la página). No tapa los toques.
+
+### Módulo «Bajar la montaña» (descenso de gradiente), en `src/experimentos/descenso/`
+- **Ruta:** `/modulo/descenso`, cuarta tarjeta de la portada («> descenso de gradiente»). Flujo: introducción → (quiz previo: pendiente, ver abajo) → pantalla de permiso (o «Jugar con el dedo») → laboratorio.
+- **La idea:** el error es un paisaje. Un mapa de contornos de L(a, b) con a ∈ [−4, 4] y b ∈ [−3, 3] (4:3, como la escena): oscuro = poco error, claro = mucho, en 6 paradas del índigo al lavanda (`COLORES_MAPA`, `mapa.ts`) y 12 bandas con líneas de contorno.
+- **Dos niveles** (`paisajes.ts`, funciones puras y deterministas):
+  1. **Valle simple:** cuenco cuadrático alargado y girado 30°, mínimo 0 en (1, 0). Curvaturas 0,5 y 2,4: con tasa > 1/2,4 ≈ 0,42 se pasa del fondo; > 2/2,4 ≈ 0,83 diverge. Empieza abajo a la izquierda (−2,8; −2,2), desde donde los rebotes se ven dentro del mapa antes de salirse.
+  2. **Varios valles:** tres pozos gaussianos sobre un cuenco suave. Mínimo global 0,10 en (1,84; −0,97); locales 0,86 en (−1,93; 1,35) y 1,09 en (−0,86; −1,83). Desde el inicio (−3,2; 2,5) cae siempre en un local (la lección); desde la derecha, en el global.
+- **Fases:**
+  - **Explora:** el puntero (pellizco o dedo apoyado) lleva la bolita; el error se ve en vivo y «Lo más bajo a ojo» guarda el mejor encontrado. Una flecha blanca marca hacia dónde baja más rápido (contra el gradiente), con largo según la pendiente.
+  - **Suelta:** palma abierta sostenida 0,4 s, «Soltar» o Enter. Baja sola: punto − tasa × gradiente, 8 pasos por segundo, deslizándose entre paso y paso; se ve el rastro con un punto por paso, el error y el número de pasos. Puño sostenido 0,5 s, «Pausa» o Enter la detienen; «Seguir» continúa. «Reiniciar» la devuelve a donde se soltó.
+  - **Termina** al llegar al fondo (gradiente < 0,01), tras 400 pasos o si se sale (más allá de 3 veces el mapa: mientras tanto se dibuja en el borde con una flecha hacia donde está, y su zigzag cruza el mapa).
+- **Tasa de aprendizaje** (0,01 a 2, escala logarítmica, 0,20 al empezar; se ve siempre en la lectura): con **dos manos**, la distancia entre ellas (separadas = alta; entre 12 % y 75 % del ancho de la escena; se dibuja la línea entre las manos con «tasa 0,35»). Con dos manos no se agarra la bolita ni cuentan los gestos. Alternativa: control deslizante con − y + de 44 px. Cambiarla en marcha vale desde el siguiente paso: se siente al instante.
+- **Avisos en palabras sencillas** (con ⚠ y borde, no solo color; también al lector de pantalla): «Rebota de un lado a otro: la tasa es alta. Si la subes más, se escapa», «¡Se salió del mapa! La tasa es demasiado alta: cada paso se pasa del fondo y cae más arriba del otro lado», «Avanza muy poquito en cada paso: la tasa es muy baja», «¡Llegó al fondo en N pasos!» y, en el nivel 2, «Se quedó en un valle que no es el más hondo: un mínimo local…», con una estrella en el mínimo global.
+- **Meta** (lista con ✓, en el panel): llegar al fondo del valle simple, hacer que se salga con una tasa alta y soltarla en «Varios valles». Las tres completan el módulo.
+- **Texto** «¿Qué es el gradiente?»: hacia dónde sube más rápido, por qué se va al revés, qué hace la tasa y qué es un mínimo local.
+- **Cámara:** igual que «Recta»: pantalla previa, «Jugar con el dedo» siempre, detector en el worker, la cámara y el detector se liberan al ocultar la pestaña y al salir. La cámara se ve en chico abajo a la derecha del mapa (el mismo encuadre que ve el detector, con zoom 1,25), con «Ver la cámara» para ocultarla. Dos manos por defecto («Tasa con dos manos» lo apaga y vuelve a 1 mano, más liviano). El mapa es opaco: el video no va debajo.
+- **Rendimiento:** dos lienzos apilados. El mapa se pinta **una vez por nivel y tamaño** en un lienzo fuera de pantalla (`OffscreenCanvas`, o un `<canvas>` suelto) y se copia al visible solo cuando cambia el nivel o el tamaño (caché de un tamaño por nivel: volver al nivel 1 no lo repinta). En marcha solo se redibuja la capa de arriba (bolita, rastro, flecha, manos). Medido abajo («Rendimiento»).
+- **Pantalla ancha (≥ 900 px):** mapa sticky a la izquierda (66 % del ancho a 1440×900, 62 % a 1280×720), panel a la derecha. «Pantalla completa» como en «Recta» (con error, pasos, tasa y fase encima). En el móvil (360×740 a 414×896), el mapa, «Soltar»/«Reiniciar» y el error se ven sin desplazar.
+- **Sin cámara, todo funciona:** dedo o ratón, y teclado sobre el mapa (flechas mueven la bolita, Shift para pasos de 0,5; Enter o espacio sueltan y pausan).
+- **Movimiento reducido:** 4 pasos por segundo y sin deslizarse entre uno y otro (la bolita salta de paso en paso).
+- **Quiz: pendiente.** `PREGUNTAS.gradient_descent` está vacío y marcado `PENDIENTE(quiz descenso)` en `src/quiz/preguntas.ts` (también en `ModuloDescenso.tsx` y `Cierre.tsx`). Mientras esté vacío no hay quiz previo ni final: al completar, «¡Completaste el módulo!» y «Compartir». Al llenarlo con 3 preguntas, el quiz aparece solo antes y después, sin tocar nada más.
+- **Opinión:** no se pide: `firestore.rules` no acepta `gradient_descent` (no se tocó). Para activarla: añadirlo a la regla de `feedback` y a `OPINION_ACEPTADA` (`src/servicios/feedback.ts`), y publicar las reglas.
+- **Eventos** (con consentimiento, `docs/analytics.md`): `module_started(gradient_descent)`, `camera_permission(result)`, `ball_released(level, learning_rate, source)`, `learning_rate_changed(value, source)`, `diverged(level, learning_rate, steps)`, `level_changed(level)`, `module_completed(gradient_descent, seconds)`.
+- **Diseño:** dirección C, objetivos de 44 px, contraste en `scripts/contraste.py`: la bolita y el rastro llevan núcleo de luz y funda del color de fondo; en todo el degradado del mapa (muestreado cada 0,5 %) al menos uno de los dos pasa 3:1 (peor caso 3,84:1).
+- **Pruebas:** `tests/unit/descenso.test.ts` (en `npm test`, 25 pruebas): gradiente analítico frente a numérico (diferencias centrales) en 500 puntos por nivel, determinismo, mínimos declarados (gradiente ~0, error, global primero, ninguno más en 300 inicios), convexidad del nivel 1, un paso, converge/rebota/diverge/lenta con sus tasas, mínimo local y global en el nivel 2, escala de la tasa, tasa con dos manos, geometría del mapa, colores y búfer del paisaje, y el control (dedo, pellizco, palma, puño, dos manos). `npm run test:descenso` (tras `npm run build:pruebas`): portada, el flujo con el dedo, teclado y movimiento reducido, la cámara falsa, 5 anchos y pantalla ancha y completa.
+- **Herramientas:** `window.__descenso()` da nivel, bolita, fase, pasos, error, tasa, final, diagnóstico, metas, si quedó en un mínimo local, el origen del recorrido, y cuántas veces se pintó el mapa (y cuánto tardó) y la capa. `?debug=1` muestra el panel de depuración de las manos.
 
 ### Logo oficial
 - **Fuente:** `public/branding/logo-fuente.png`, un PNG de 2048×2048 con transparencia (sin fondo). No se sube al repo (`.gitignore`) y se quita de `dist/` al compilar; tampoco está en el precaché ni en el bundle.
@@ -302,6 +329,10 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - **Publicar `firestore.rules`** (ya acepta `linear_regression`): hasta entonces, «Enviar» la opinión de este módulo falla en producción.
   - Revisar las 3 preguntas del quiz (`linear_regression` en `src/quiz/preguntas.ts`).
   - Comprobar que Vercel sirva comprimidos el modelo y el wasm de `public/modelos/` (el wasm baja de 14,8 a ~4,2 MB con gzip).
+- **Bajar la montaña (rama `manos`, sin push):**
+  - **Escribir las 3 preguntas del quiz** en `PREGUNTAS.gradient_descent` (`src/quiz/preguntas.ts`, marcado `PENDIENTE(quiz descenso)`): con eso aparecen solos el quiz previo y el final.
+  - **Opinión:** añadir `gradient_descent` a la regla de `feedback` en `firestore.rules` y a `OPINION_ACEPTADA`, y publicar las reglas.
+  - Probar en teléfonos reales: la palma abierta y el puño con poca luz, la tasa con dos manos (¿se distinguen bien juntas?), y el costo de detectar 2 manos en gama baja (si pesa, empezar con 1).
 
 ## Despliegue (Vercel)
 - **En producción:** https://tactilia.vercel.app (proyecto `tactilia`). Cada push a `main` se despliega solo.
@@ -441,6 +472,28 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
 - **Calentamiento** (desde «Activar cámara», con los archivos ya en memoria): 2,3–5,7 s. Incluye pedir la cámara, crear el detector y la primera inferencia.
 - **Límites de la medición:** la limitación de CPU de Chrome frena el hilo principal, pero no del todo al worker; por eso gama baja y media dan cifras parecidas en el worker. Sirve para comparar casos, no como cifra de un teléfono. La CPU del proceso de la GPU no se pudo leer (sale 0 %).
 
+**Bajar la montaña** (`node tests/e2e/medir-descenso.mjs`, build de producción, 8 s por caso con la bolita corriendo todo el tiempo; móvil emulado 360×740 a DPR 2; cámara falsa con una mano, delegado CPU). «Mapa»: lo que tarda pintar el paisaje del nivel 1 / del 2, **una vez** (al entrar, al cambiar de nivel la primera vez o al cambiar de tamaño). «Repintes»: veces que se pintó el mapa durante la muestra.
+
+| Caso | Mapa (una vez) | Repintes | Capa por dibujo | UI fps | Hilo principal | Detector | Heap JS |
+|---|---|---|---|---|---|---|---|
+| Móvil, CPU ×1, dedo | 27 / 31 ms | 0 | 0,13 ms | 60 | 6 % | — | 7 MB |
+| Móvil, gama media (CPU ×4), dedo | 60 / 110 ms | 0 | 0,6 ms | 55 | 21 % | — | 6 MB |
+| Móvil, gama baja (CPU ×6), dedo | 89 / 169 ms | 0 | 0,5–0,8 ms | 57–60 | 37–53 % | — | 5–6 MB |
+| Móvil, gama media, cámara, 1 mano | 69 / 109 ms | 0 | 0,8 ms | 47 | 27 % | 8,8/s, 93 ms | 8 MB |
+| Móvil, gama media, cámara, 2 manos | 66 / 131 ms | 0 | 0,7 ms | 35 | 26 % | 4,3/s, 218 ms | 7 MB |
+| Móvil, gama baja, cámara, 1 mano | 92 / 175 ms | 0 | 1 ms | 42 | 44 % | 7,8/s, 113 ms | 9 MB |
+| Móvil, gama baja, cámara, 2 manos | 139 / 175 ms | 0 | 0,9 ms | 43 | 45 % | 5,4/s, 181 ms | 7 MB |
+| Escritorio 1440×900, DPR 1, dedo | 42 / 76 ms | 0 | 0,1 ms | 60 | 7 % | — | 6 MB |
+| Escritorio 1440×900, DPR 2, dedo | 45 / 87 ms | 0 | 0,1 ms | 60 | 6 % | — | 6 MB |
+| Pantalla 1920×1080, DPR 2, dedo | 44 / 84 ms | 0 | 0,1 ms | 60 | 6 % | — | 5 MB |
+| Escritorio 1440×900, DPR 1, cámara, 2 manos | 83 / 90 ms | 0 | 0,15 ms | 31 | 5 % | 3,5/s, 247 ms | 6 MB |
+
+- **El mapa nunca se repinta en marcha** (0 en todos los casos): en cada fotograma solo se dibuja la capa (bolita, rastro, manos), 0,1–1 ms.
+- **Tope de píxeles del paisaje** (`MAX_PIXELES_PAISAJE`, 700.000): sin él, el nivel 2 a 1440×900 con DPR 2 tardaba **618 ms** (2,7 M de píxeles, 3 exponenciales cada uno). Ahora se calcula a menos densidad y se amplía suavizado: 87 ms, y a la vista no cambia (los colores son continuos). En el móvil no entra en juego.
+- **Dos manos cuestan:** con la cámara viendo una sola mano, pedir 2 manos hace que MediaPipe busque la segunda en cada cuadro: la mitad de inferencias por segundo y 12 fps menos en gama media. Por eso «Tasa con dos manos» se puede apagar. Con las dos manos a la vista (el uso real) debería costar menos, porque las sigue en vez de buscarlas: hay que medirlo en un teléfono.
+- **Descarga del módulo:** 32,8 KB de JS (11,8 KB con gzip) y 5,4 KB de CSS (1,6 KB). El detector es el mismo de «Recta» (si ya se usó, sale de la caché).
+- El hilo principal del caso «gama baja, dedo» varía entre corridas (37–53 %): la emulación de CPU es ruidosa; la interfaz se mantuvo en 57–60 fps.
+
 ## Cómo verlo
 - `npm run dev -- --host` abre la app en `/` y la guía en `/guia-visual.html`.
 - Herramientas de prueba en la dirección:
@@ -452,9 +505,11 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
   - `window.__knn`, dentro de «¿Qué ve la cámara?»: backend, inferencias por segundo, ms por inferencia, tensores y bytes.
   - `?backend=wasm` o `?backend=cpu`, en «¿Qué ve la cámara?»: fuerza el backend.
 - `npm run build` incluye la comprobación de tipos con `tsc`.
-- `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN; quiz, `utm_source` y documento de opinión; gestos, filtro, ritmo y seguimiento de las manos; regresión e interacción de la recta), con `node --test`.
+- `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN; quiz, `utm_source` y documento de opinión; gestos, filtro, ritmo y seguimiento de las manos; regresión e interacción de la recta; paisajes, gradientes, descenso y control de «Bajar la montaña»), con `node --test`.
 - `?debug=1`, en «Recta con la mano»: panel de depuración en pantalla. `window.__manos` y `window.__recta()`; `?delegado=cpu` y `?hilo=principal` fuerzan el detector de manos.
 - `npm run build && node tests/e2e/medir-manos.mjs [segundos]`: mide el detector de manos en un móvil emulado (gama media y baja).
+- `npm run build:pruebas && npm run test:descenso`: «Bajar la montaña» de punta a punta. `npm run build && node tests/e2e/medir-descenso.mjs [segundos]`: sus mediciones. `window.__descenso()` dentro del módulo.
+- **Chromium para las pruebas en este WSL:** al de Playwright le faltan `libnspr4`, `libnss3` y `libasound2`. Sin sudo, se bajaron con `apt-get download` y se extrajeron en `~/.local/chromium-libs/raiz/`: correr las pruebas con `LD_LIBRARY_PATH=$HOME/.local/chromium-libs/raiz/usr/lib/x86_64-linux-gnu`.
 - `npm run build:pruebas && npm run test:cierre`: quiz, opinión y compartir de punta a punta (ver «Quiz antes/después…»).
 - `npm run test:e2e` (tras `npm run build`): la introducción de los módulos (`tests/e2e/intro.mjs`) y k-NN de punta a punta en WebGL, wasm y cpu con la cámara falsa de Chromium. `npm run test:e2e -- wasm` prueba uno solo. Si no encuentra Chromium: `CHROMIUM=/ruta`.
 - Para publicar las reglas: `npx firebase-tools deploy --only firestore:rules`.
