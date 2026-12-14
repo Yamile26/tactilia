@@ -198,6 +198,41 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
   - El margen bajo la franja fija se mide con su alto real.
 - **Herramientas:** `window.__knn`, dentro del módulo, da backend, fps, ms por inferencia, intervalo, tensores y bytes.
 
+### Capa de manos (`src/manos/`), rama `manos`
+- **Qué es:** una capa reutilizable que convierte la mano (o el dedo) en punteros `{x, y, activo}` normalizados (0–1) y en espejo, como un selfie. Cualquier módulo puede usarla con `useManos` + `useTactil`.
+- **Detector:** `@mediapipe/tasks-vision` 1.4.0 (versión exacta), HandLandmarker en modo VIDEO, 1 mano (2 opcional), delegado GPU con respaldo en CPU (si la GPU falla al crear o dos cuadros seguidos, se rehace en CPU).
+- **En un Web Worker** (`trabajador.ts`): recibe `ImageBitmap` ya reducidos (`createImageBitmap` con `resizeWidth`), así el hilo principal solo copia el cuadro. Sin `OffscreenCanvas` (o Safari < 17) corre en el hilo principal con la variante clásica del wasm. `?hilo=principal` lo fuerza; `?delegado=cpu` fuerza CPU.
+- **Archivos propios, nunca de una CDN:**
+  - modelo `public/modelos/hand-landmarker-f16-v1/hand_landmarker.task` (7,8 MB, float16, sí va en el repo);
+  - wasm en `public/modelos/mediapipe-vision-1.4.0/` (no va en el repo: lo copia de `node_modules` `scripts/preparar-manos.mjs`, que corre solo antes de `dev`, `build` y `build:pruebas`).
+  - `npm run manos` descarga el modelo (si falta) y verifica su SHA-256; `--sin-red` solo verifica.
+  - Si cambia la versión de MediaPipe o el modelo, cambia el nombre de su carpeta (`src/manos/recursos.ts`), así la caché nunca mezcla versiones.
+- **PWA:** el modelo, el wasm y el JS de MediaPipe quedan fuera del precaché (no se descargan al instalar). Al usarlos se guardan en la caché `tactilia-manos` (CacheFirst): la segunda vez, sin red.
+- **Carga diferida:** nada se descarga hasta pulsar «Activar cámara» en el módulo. La descarga muestra el progreso en MB; si falla: «Reintentar» o «Seguir con el dedo».
+- **Puntero de la mano:** el cursor es la punta del índice (8); `activo` = pellizco, con umbral relativo al tamaño de la mano (distancia 4–8 / distancia 0–9, corregida por la proporción del video) e histéresis (entra < 0,30, sale > 0,45). Filtro One Euro sobre el cursor. Gestos: pellizco, palma abierta y puño (el puño gana al pellizco).
+- **Ritmo:** como mucho 30 inferencias/s, entrada de 320 px de ancho; si el detector o la interfaz no dan abasto 1,5 s, baja: 24/s → 15/s a 256 px → 10/s. Vuelve a subir tras 4 s holgados. Un solo cuadro en vuelo.
+- **Táctil:** `useTactil` da un puntero por dedo (eventos `pointer`), activo mientras está apoyado. El ratón también.
+- **Dibujo:** los 21 puntos y el esqueleto (`dibujo.ts`), con un interruptor «Ver los puntos de la mano».
+- **Privacidad y recursos:** pantalla previa al permiso: «El video nunca sale de tu teléfono». Al salir del módulo o al ocultar la pestaña se apaga la cámara y se cierra el worker (y con él el modelo). Al volver se rehace desde la memoria, sin descargar otra vez.
+- **Herramientas:** `window.__manos` (modo, delegado, nivel, ancho de entrada, inferencias/s, ms por inferencia y por cuadro, fps de la interfaz, manos, calentamiento, último error).
+
+### Módulo «Recta con la mano» (regresión lineal), en `src/experimentos/recta/`, rama `manos`
+- **Ruta:** `/modulo/recta`, tercera tarjeta de la portada. Flujo: introducción → quiz previo (3 preguntas) → pantalla de permiso (o «Jugar con el dedo») → laboratorio → quiz final.
+- **Gráfico** (lienzo con ejes 0–10, sobre el video con un velo del color del fondo):
+  - Modo «Poner puntos»: pellizco o toque pone un punto; sobre un punto, lo quita (30 como mucho).
+  - Modo «Mover recta»: una mano (o un dedo) arrastra la recta entera; con dos manos (o dos dedos), una fija el pivote y la otra la inclinación. Con el dedo también hay manijas: el centro mueve, el extremo inclina.
+  - Un puño sostenido 1 s cambia de modo (una vez por puño).
+- **Error en vivo:** MSE, el mínimo posible (mínimos cuadrados), un medidor de cercanía, la ecuación y los residuos como segmentos verticales punteados.
+- **«Ajuste óptimo»:** anima la recta hasta la de mínimos cuadrados (0,9 s; al instante con movimiento reducido). Si faltan puntos, lo avisa (lector de pantalla incluido).
+- **Se completa** con 5 puntos o más y la recta movida por la persona hasta menos de un 25 % sobre el mínimo (+0,1). «Ajuste óptimo» solo no cuenta.
+- **Sin cámara, todo funciona:** dedo, ratón, teclado (en «Poner puntos», las flechas mueven una mira y Enter pone o quita; en «Mover recta», ↑↓ suben y bajan la recta y ←→ la inclinan; con Shift, pasos más grandes) y deslizadores de m y b con botones de 44 px.
+- **Texto corto** sobre el error: qué es un residuo, por qué se elevan al cuadrado y por qué «mejor» es «menos error».
+- **Eventos** (con consentimiento, `docs/analytics.md`): `module_started`, `camera_permission`, `points_added`, `line_moved` (`hand`, `touch` o `controls`), `best_fit_clicked`, `module_completed`.
+- **Opinión:** no se pide todavía (`OPINION_ACEPTADA` en `src/servicios/feedback.ts`): las reglas de Firestore solo aceptan `convolution` y `knn`.
+- **Diseño:** dirección C, objetivos de 44 px, contraste revisado con `scripts/contraste.py` (también los trazos sobre el peor píxel del video). En el móvil se ven el gráfico, el modo, «Ajuste óptimo» y el error sin desplazar (360×740 a 1440×900, probado).
+- **Pruebas:** `tests/unit/manos.test.ts`, `tests/unit/recta.test.ts` (en `npm test`) y `npm run test:recta` (después de `npm run build:pruebas`), que usa una cámara falsa con la foto de una mano (`tests/e2e/recursos/`, Apache 2.0) y comprueba que el detector la ve, que todo se descarga de nuestro dominio, los eventos, el teclado, el movimiento reducido, ocultar la pestaña y salir, y el diseño en 5 anchos.
+- **Herramientas:** `window.__recta()` da puntos, recta, error, mínimo y modo.
+
 ### Logo oficial
 - **Fuente:** `public/branding/logo-fuente.png`, un PNG de 2048×2048 con transparencia (sin fondo). No se sube al repo (`.gitignore`) y se quita de `dist/` al compilar; tampoco está en el precaché ni en el bundle.
 - **Generación:** `npm run iconos` (`scripts/generar-iconos.mjs`, con sharp, sin servicios externos).
@@ -254,6 +289,10 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **k-NN en móvil apaisado de poco alto** (p. ej. 740×360): la franja no es fija, así que al enseñar la cámara puede salir de la vista.
 - **og:image absoluta:** hoy es relativa. En Vercel se completa sola con el dominio de producción; si no, definir `VITE_SITIO_URL`.
 - **Vercel:** añadir `tactilia.vercel.app` a la restricción de la clave web.
+- **Recta con la mano (rama `manos`):**
+  - Probar en teléfonos reales (lista en el mensaje de entrega): el detector en GPU real, la distancia de la mano, el pellizco con poca luz.
+  - Para pedir la opinión: añadir `linear_regression` en `firestore.rules` (regla de `feedback`), publicarlas y añadirlo a `OPINION_ACEPTADA`.
+  - Si se fusiona en `main`, Vercel sirve el modelo y el wasm desde `public/modelos/`: comprobar que se sirvan comprimidos (el wasm baja de 14,8 a ~4,2 MB con gzip).
 
 ## Despliegue (Vercel)
 - **En producción:** https://tactilia.vercel.app (proyecto `tactilia`). Cada push a `main` se despliega solo.
@@ -340,6 +379,47 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
   - El heap de JS, tras forzar la recolección de basura, varía de +0,2 a +0,7 MB en 60 s, que es ruido.
   - Con la pestaña oculta, 0 tensores.
 
+**Recta con la mano: descarga** (la primera vez; después sale de la caché `tactilia-manos` del service worker, 0 KB de red):
+
+| Archivo | Sin comprimir | gzip | brotli |
+|---|---|---|---|
+| Modelo `hand_landmarker.task` | 7,82 MB | 5,80 MB | 5,37 MB |
+| wasm de MediaPipe (worker) | 14,75 MB | 4,20 MB | 2,91 MB |
+| Cargador del wasm | 0,34 MB | 0,08 MB | 0,07 MB |
+| Worker con MediaPipe | 0,16 MB | 0,05 MB | 0,04 MB |
+| Módulo (JS + CSS) | 0,04 MB | 0,02 MB | 0,01 MB |
+| **Total** | **23,1 MB** | **10,1 MB** | **8,4 MB** |
+
+- Sin cámara («Jugar con el dedo») solo baja el módulo: 15 KB con gzip.
+- El modelo casi no se comprime: cuesta lo mismo en cualquier servidor. El wasm sí: conviene comprobar que el servidor lo comprima.
+- La variante del wasm para el hilo principal (respaldo, Safari < 17) pesa lo mismo y solo se descarga si hace falta.
+
+**Recta con la mano: en marcha** (`node tests/e2e/medir-manos.mjs`). Móvil emulado de 360×740, DPR 2, cámara simulada con la foto de una mano, 4 s para asentarse (15 s si se pide GPU) y 10 s de muestra por caso. «ms»: inferencia en el worker / cuadro completo (con la reducción y el viaje). «Hilo principal»: ocupación del hilo de la interfaz. «CPU página»: el proceso entero (hilo principal + worker; > 100 % = más de un núcleo). «Memoria»: RSS del proceso / heap de JS del hilo principal.
+
+| Gama | Fondo | Detector | Inferencias/s | ms | UI | Hilo principal | CPU página | Memoria |
+|---|---|---|---|---|---|---|---|---|
+| Media (CPU ×4) | completo | sin cámara (dedo) | — | — | 60 fps | 6 % | 86 % | 149 MB |
+| Media (CPU ×4) | completo | worker, CPU | 9,4 | 94 / 100 | 51 fps | 22 % | 127 % | 374 MB |
+| Media (CPU ×4) | ligero | worker, CPU | 9,6 | 92 / 98 | 52 fps | 22 % | 128 % | 381 MB |
+| Media (CPU ×4) | completo | worker, GPU* sin respaldo | 3,0 | 393 / 401 | 17 fps | 8 % | 82 % | 357 MB |
+| Media (CPU ×4) | completo | worker, pide GPU* → pasa a CPU | 10,0 | 79 / 85 | 56 fps | 20 % | 127 % | 353 MB |
+| Media (CPU ×4) | completo | hilo principal, CPU | 7,1 | 148 / 161 | 7 fps | 101 % | 105 % | 337 MB |
+| Baja (CPU ×6) | completo | sin cámara (dedo) | — | — | 60 fps | 9 % | 93 % | 146 MB |
+| Baja (CPU ×6) | completo | worker, CPU | 6,7 | 147 / 161 | 38 fps | 31 % | 128 % | 367 MB |
+| Baja (CPU ×6) | ligero | worker, CPU | 8,4 | 113 / 125 | 46 fps | 33 % | 135 % | 381 MB |
+| Baja (CPU ×6) | completo | worker, GPU* sin respaldo | 2,9 | 406 / 419 | 17 fps | 12 % | 90 % | 345 MB |
+| Baja (CPU ×6) | completo | worker, pide GPU* → pasa a CPU | 10,1 | 76 / 84 | 56 fps | 32 % | 136 % | 352 MB |
+| Baja (CPU ×6) | ligero | worker, pide GPU* → pasa a CPU | 10,1 | 75 / 83 | 56 fps | 32 % | 137 % | 392 MB |
+| Baja (CPU ×6) | completo | hilo principal, CPU | 5,0 | 219 / 234 | 5 fps | 102 % | 108 % | 334 MB |
+
+- **En todos los casos con cámara, el ritmo termina en el último nivel** (10 inferencias/s a 256 px). Para mover una recta alcanza; el filtro One Euro suaviza el cursor entre detecciones.
+- **El worker es lo que salva la interfaz:** la misma inferencia en el hilo principal deja la UI en 5–7 fps. Por eso el hilo principal es solo un respaldo (sin `OffscreenCanvas`, o Safari < 17).
+- **\* GPU aquí es SwiftShader** (por software, en el proceso de la GPU): 400 ms por inferencia, y como comparte ese proceso con el dibujo de la página, traba la interfaz (17 fps). Por eso se añadió el respaldo: si en el último nivel la UI sigue por debajo de 30 fps durante 3 s, se rehace el detector en CPU. Con una GPU real debería ser mucho más rápido y el respaldo no debería saltar, pero no está medido: **hay que comprobarlo en teléfonos reales** (`window.__manos.delegado` y `ultimoError`).
+- **Fondo completo frente a ligero:** en gama media no cambia (51 frente a 52 fps; el fondo ya dibuja a 12 fps en el módulo). En gama baja, el modo ligero da 8 fps más a la interfaz (46 frente a 38) y 1,7 inferencias/s más. Además, el fondo baja de nivel solo cuando hace falta.
+- **Memoria:** el detector suma unos 200–240 MB al proceso (el wasm, el modelo y los búferes de la GPU o de XNNPACK, todo en el worker). El heap de JS del hilo principal no cambia (5–8 MB). Al ocultar la pestaña o salir del módulo se cierra el worker y se libera.
+- **Calentamiento** (desde «Activar cámara», con los archivos ya en memoria): 2,3–5,7 s. Incluye pedir la cámara, crear el detector y la primera inferencia.
+- **Límites de la medición:** la limitación de CPU de Chrome frena el hilo principal, pero no del todo al worker; por eso gama baja y media dan cifras parecidas en el worker. Sirve para comparar casos, no como cifra de un teléfono. La CPU del proceso de la GPU no se pudo leer (sale 0 %).
+
 ## Cómo verlo
 - `npm run dev -- --host` abre la app en `/` y la guía en `/guia-visual.html`.
 - Herramientas de prueba en la dirección:
@@ -351,7 +431,9 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
   - `window.__knn`, dentro de «¿Qué ve la cámara?»: backend, inferencias por segundo, ms por inferencia, tensores y bytes.
   - `?backend=wasm` o `?backend=cpu`, en «¿Qué ve la cámara?»: fuerza el backend.
 - `npm run build` incluye la comprobación de tipos con `tsc`.
-- `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN; quiz, `utm_source` y documento de opinión), con `node --test`.
+- `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN; quiz, `utm_source` y documento de opinión; gestos, filtro, ritmo y seguimiento de las manos; regresión e interacción de la recta), con `node --test`.
+- `window.__manos` y `window.__recta()`, en «Recta con la mano»; `?delegado=cpu` y `?hilo=principal` fuerzan el detector de manos.
+- `npm run build && node tests/e2e/medir-manos.mjs [segundos]`: mide el detector de manos en un móvil emulado (gama media y baja).
 - `npm run build:pruebas && npm run test:cierre`: quiz, opinión y compartir de punta a punta (ver «Quiz antes/después…»).
 - `npm run test:e2e` (tras `npm run build`): la introducción de los módulos (`tests/e2e/intro.mjs`) y k-NN de punta a punta en WebGL, wasm y cpu con la cámara falsa de Chromium. `npm run test:e2e -- wasm` prueba uno solo. Si no encuentra Chromium: `CHROMIUM=/ruta`.
 - Para publicar las reglas: `npx firebase-tools deploy --only firestore:rules`.

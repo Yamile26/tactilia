@@ -158,6 +158,24 @@ revisar("Estrella elegida (luz)", col("luz"), col("superficie"), NO_TEXTO, "luz"
 revisar("Comentario: texto en el campo", col("texto"), col("superficie-2"), TEXTO, "texto", "superficie-2")
 revisar("Nota «No escribas datos personales»", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
 
+# Recta con la mano: el gráfico va sobre el video de la cámara, con un velo
+# del color de fondo (VELO_VIDEO en src/experimentos/recta/lienzo.ts). Peor
+# caso: un píxel blanco del video. Lo que se ve encima son trazos y marcas
+# (3:1); los números de los ejes van fuera del área de datos, sobre fondo opaco.
+lienzo_recta = RAIZ / "src/experimentos/recta/lienzo.ts"
+if lienzo_recta.exists() and "fondo" in C:
+    velo = float(re.search(r"VELO_VIDEO = ([0-9.]+)", lienzo_recta.read_text(encoding="utf-8"))[1])
+    blanco = [1.0, 1.0, 1.0]
+    peor = [x * velo + y * (1 - velo) for x, y in zip(col("fondo"), blanco)]
+    n = f"video blanco {a_hex(peor)}"
+    revisar("Recta: la recta (acento) sobre el video", col("acento"), peor, NO_TEXTO, "acento", n)
+    revisar("Recta: puntos y cursor de la mano (luz)", col("luz"), peor, NO_TEXTO, "luz", n)
+    revisar("Recta: residuos y huesos de la mano", col("texto-suave"), peor, NO_TEXTO, "texto-suave", n)
+    revisar("Recta: borde de las manijas y puntos de la mano", col("texto"), peor, NO_TEXTO, "texto", n)
+    revisar("Recta: números de los ejes (fondo opaco)", col("texto-suave"), col("fondo"), TEXTO, "texto-suave", "fondo")
+    revisar("Recta: medidor de cercanía sobre su pista", col("acento"), col("superficie-2"), NO_TEXTO, "acento", "superficie-2")
+    revisar("Recta: error y mínimo en su caja", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
+
 # Fondo animado. Cota del peor caso: el lienzo pinta su color (trazo o luz)
 # a alfa 1 (cubre núcleo del punto de luz, halo y cualquier apilado de
 # trazos), y el texto lleva detrás un velo del color de fondo con opacidad
