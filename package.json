@@ -4,16 +4,22 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/preparar-manos.mjs --sin-red",
     "dev": "vite",
+    "predev:https": "node scripts/preparar-manos.mjs --sin-red",
     "dev:https": "vite --mode https --host",
     "iconos": "node scripts/generar-iconos.mjs",
+    "manos": "node scripts/preparar-manos.mjs",
+    "prebuild": "node scripts/preparar-manos.mjs --sin-red",
     "build": "tsc && vite build",
     "typecheck": "tsc",
     "preview": "vite preview",
     "test": "node --test tests/unit/*.test.ts",
     "test:e2e": "node tests/e2e/intro.mjs && node tests/e2e/knn-backends.mjs",
+    "prebuild:pruebas": "node scripts/preparar-manos.mjs --sin-red",
     "build:pruebas": "tsc && VITE_PRUEBAS=1 vite build --outDir dist-pruebas",
-    "test:cierre": "node tests/e2e/cierre.mjs"
+    "test:cierre": "node tests/e2e/cierre.mjs",
+    "test:recta": "node tests/e2e/recta.mjs"
   },
   "devDependencies": {
     "@types/d3": "^7.4.3",
@@ -35,6 +41,7 @@
     "@fontsource-variable/unbounded": "^5.3.1",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "@mediapipe/tasks-vision": "1.4.0",
     "@tensorflow-models/knn-classifier": "^1.2.6",
     "@tensorflow-models/mobilenet": "^2.1.1",
     "@tensorflow/tfjs-backend-cpu": "^4.22.0",

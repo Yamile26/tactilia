@@ -73,6 +73,7 @@ export default defineConfig(({ mode }) => ({
           "branding/**", // el original del logo nunca entra al precaché
           "modelos/**", // pesos de MobileNet: caché en tiempo de ejecución
           "**/assets/tf-*", // TensorFlow.js: caché en tiempo de ejecución
+          "**/assets/mediapipe-*", // MediaPipe (manos): caché en tiempo de ejecución
           "og-image.png", // solo la leen las redes al compartir
           "**/guia-visual*.html",
           "**/assets/guia*",
@@ -86,8 +87,21 @@ export default defineConfig(({ mode }) => ({
         // cámara?», y el service worker los guarda esa primera vez.
         runtimeCaching: [
           {
+            // Detector de manos: el modelo y el wasm de MediaPipe (unos 22 MB sin
+            // comprimir). Solo los descarga quien usa la mano en «Recta con la
+            // mano». Carpetas con versión (src/manos/recursos.ts): nunca quedan
+            // viejos. Va antes que la regla general de /modelos/.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/modelos\/(hand-landmarker-|mediapipe-vision-)/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "tactilia-manos",
+              expiration: { maxEntries: 6 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // Llevan hash en el nombre: lo cacheado nunca queda viejo
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(tf-[^/]*\.js|[^/]*\.wasm)$/.test(url.pathname),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/((tf|mediapipe)-[^/]*\.js|[^/]*\.wasm)$/.test(url.pathname),
             handler: "CacheFirst",
             options: {
               cacheName: "tactilia-tf",
@@ -111,6 +125,18 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
+  // El worker del detector de manos (src/manos/trabajador.ts) como módulo ES:
+  // así carga el wasm «module» de MediaPipe con import(). Con nombre «mediapipe-*»:
+  // fuera del precaché, igual que la biblioteca.
+  worker: {
+    format: "es",
+    rollupOptions: {
+      output: {
+        entryFileNames: "assets/mediapipe-trabajador-[hash].js",
+        chunkFileNames: "assets/mediapipe-[hash].js",
+      },
+    },
+  },
   // En desarrollo nada se cachea: el teléfono siempre recibe la versión actual
   server: {
     headers: { "Cache-Control": "no-store" },
@@ -134,6 +160,8 @@ export default defineConfig(({ mode }) => ({
             // acabe en el chunk de wasm, que solo baja si no hay WebGL
             { name: "tf", test: /node_modules[\\/]@tensorflow(-models)?[\\/](?!tfjs-backend-wasm)/, priority: 2 },
             { name: "tf-wasm", test: /node_modules[\\/]@tensorflow[\\/]tfjs-backend-wasm[\\/]/, priority: 1 },
+            // MediaPipe (detector de manos), aparte y fuera del precaché
+            { name: "mediapipe", test: /node_modules[\\/]@mediapipe[\\/]/, priority: 2 },
           ],
         },
       },
