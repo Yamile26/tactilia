@@ -1,0 +1,24 @@
+/* Estado de la cámara y de la mano (EstadoManos.tsx), en los módulos con manos */
+.manos-estado {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: start;
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-control);
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+}
+
+.manos-estado > p {
+  margin: 0;
+}
+
+.manos-estado.carga {
+  justify-items: stretch;
+}
+
+.manos-estado__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
