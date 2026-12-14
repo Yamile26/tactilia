@@ -6,6 +6,7 @@ import { useAnunciar } from "../componentes/Anunciador";
 import { Compartir } from "../componentes/Compartir";
 import { Feedback } from "../componentes/Feedback";
 import { track, type IdModuloAnalytics } from "../servicios/analytics";
+import { OPINION_ACEPTADA } from "../servicios/feedback";
 import type { ResultadoPrevio } from "./estado";
 import { Quiz, ResultadoQuiz, type Respuestas } from "./Quiz";
 
@@ -21,7 +22,10 @@ interface Props {
 export function Cierre({ modulo, completado, previo }: Props) {
   const anunciar = useAnunciar();
   const [paso, setPaso] = useState<Paso | null>(null);
-  const [opinion, setOpinion] = useState<"pendiente" | "enviada" | "omitida">("pendiente");
+  // Sin reglas de Firestore para este módulo, no se pide opinión (fallaría al enviar)
+  const [opinion, setOpinion] = useState<"pendiente" | "enviada" | "omitida">(() =>
+    OPINION_ACEPTADA.includes(modulo) ? "pendiente" : "omitida",
+  );
   const gracias = useRef<HTMLParagraphElement>(null);
 
   // Al completar: aparece el quiz final (una vez por visita) y se avisa
@@ -31,8 +35,9 @@ export function Cierre({ modulo, completado, previo }: Props) {
     anunciar("¡Completaste el módulo! Abajo te esperan las mismas 3 preguntas del principio.");
   }, [completado, paso, anunciar]);
 
+  const pedida = useRef(opinion === "pendiente");
   useEffect(() => {
-    if (opinion !== "pendiente") gracias.current?.focus();
+    if (opinion !== "pendiente" && pedida.current) gracias.current?.focus();
   }, [opinion]);
 
   return (

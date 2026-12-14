@@ -31,7 +31,8 @@ export interface EventosTactilIA {
   /** Se aplicó un filtro listo */
   preset_used: { preset: string };
   /** Se completó la actividad del módulo. Convolución: editar la cuadrícula y usar un filtro listo.
-   *  k-NN: dos clases con 5 ejemplos o más y una predicción vista. */
+   *  k-NN: dos clases con 5 ejemplos o más y una predicción vista.
+   *  Recta: 5 puntos o más y la recta movida por la persona hasta un error cercano al mínimo. */
   module_completed: { module: IdModuloAnalytics; seconds: number };
   /** k-NN: se añadió una clase con «Añadir clase» (classes: cuántas hay ahora) */
   class_added: { classes: number };
@@ -57,9 +58,17 @@ export interface EventosTactilIA {
   share_clicked: { module: IdModuloAnalytics | "home"; method: MetodoCompartir };
   /** La app se abrió desde un enlace con utm_source (p. ej. share) */
   app_open: { source: string };
+  /** Recta: se pusieron puntos (total: cuántos hay; se envía tras 1,5 s sin poner más) */
+  points_added: { total: number };
+  /** Recta: se soltó la recta tras moverla (source: con qué; se envía tras 1,5 s sin moverla) */
+  line_moved: { source: FuenteRecta };
+  /** Recta: se pulsó «Ajuste óptimo» (points: cuántos puntos había) */
+  best_fit_clicked: { points: number };
 }
 
-export type IdModuloAnalytics = "convolution" | "knn";
+export type IdModuloAnalytics = "convolution" | "knn" | "linear_regression";
+/** Con qué se movió la recta: la mano, el dedo, o los controles (teclado y deslizadores) */
+export type FuenteRecta = "hand" | "touch" | "controls";
 export type MetodoCompartir = "native" | "copy" | "whatsapp";
 export type ResultadoCamara = "granted" | "denied" | "no_camera" | "unsupported" | "in_use" | "error";
 

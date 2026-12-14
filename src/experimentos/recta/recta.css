@@ -1,0 +1,368 @@
+/* «Recta con la mano». Móvil primero: el gráfico arriba, a todo el ancho,
+   con el error justo debajo; en pantalla ancha, dos columnas con el gráfico
+   fijo a la izquierda. */
+
+.recta__nota-descarga {
+  color: var(--c-texto-suave);
+}
+
+.recta__lab {
+  display: grid;
+  gap: var(--e-4);
+}
+
+/* Antes del primer panel, el mismo respiro de antes (24 px) */
+.recta__controles {
+  margin-top: var(--e-2);
+}
+
+.recta__columna-escena,
+.recta__columna-panel {
+  display: grid;
+  gap: var(--e-4);
+  align-content: start;
+  min-width: 0;
+}
+
+/* El visor contiene la escena y, como hermano, el «?» (tocarlo no pone puntos) */
+.recta__visor {
+  position: relative;
+}
+
+.recta__escena {
+  position: relative;
+  /* 4:3, pero nunca más alto que la pantalla (móvil apaisado): el gráfico y
+     el video se adaptan a cualquier proporción (grafico.ts, geometria.ts) */
+  height: min(calc(min(100vw - 2 * var(--e-5), 640px) * 0.75), calc(100svh - 100px));
+  min-height: 200px;
+  border-radius: var(--r-visor);
+  overflow: hidden;
+  background: var(--c-fondo);
+  box-shadow: 0 0 0 1px var(--c-borde-fuerte);
+  /* El dedo dibuja: el navegador no desplaza ni amplía encima del gráfico */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+.recta__escena:focus-visible {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 3px;
+}
+
+.recta__escena canvas {
+  position: relative; /* encima del video */
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* La cámara, debajo del lienzo: cover + zoom desde el centro (y espejo con la
+   frontal, en el transform que pone el componente). Igual que rectVideo. */
+.recta__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+/* El «?» sobre la esquina del gráfico: el visor tiene esquinas redondeadas */
+.recta__visor .ayuda-video {
+  top: 2px;
+  right: 2px;
+}
+
+/* ---------- Modo y «Ajuste óptimo», bajo el gráfico ---------- */
+.recta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.recta__modo {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.recta__modo label {
+  justify-content: center;
+  gap: 6px;
+  padding-inline: var(--e-1);
+  white-space: nowrap;
+}
+
+.recta__optimo {
+  flex: 1 1 auto;
+}
+
+/* ---------- Lectura del error ---------- */
+.recta__lectura {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e-2) var(--e-4);
+  padding: var(--e-4);
+  border-radius: var(--r-control);
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+}
+
+.recta__error {
+  display: grid;
+  gap: 2px;
+}
+
+.recta__etiqueta {
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  color: var(--c-texto-suave);
+}
+
+.recta__error strong {
+  font-size: var(--t-4);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.recta__error--minimo strong {
+  font-size: var(--t-3);
+  color: var(--c-texto-suave);
+  font-weight: 400;
+}
+
+.recta__medidor {
+  grid-column: 1 / -1;
+  height: var(--pista-alto);
+  border-radius: var(--r-pastilla);
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-borde-fuerte);
+  overflow: hidden;
+}
+
+.recta__medidor span {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: var(--c-acento);
+  border-radius: inherit;
+  transition: width var(--m-medio) var(--m-salida);
+}
+
+.recta__ecuacion {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--e-3);
+  margin: 0;
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Estado de la cámara y de la mano ---------- */
+.recta__estado {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: start;
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-control);
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+}
+
+.recta__estado > p {
+  margin: 0;
+}
+
+.recta__estado.carga {
+  justify-items: stretch;
+}
+
+/* ---------- Controles ---------- */
+.recta__instruccion {
+  margin: 0;
+}
+
+.recta__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
+
+.recta__fila-deslizador {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.recta__paso {
+  min-width: var(--toque-min);
+  padding-inline: 0;
+  font-size: var(--t-3);
+  font-family: var(--f-mono);
+}
+
+.recta__explicacion p {
+  margin: 0;
+}
+
+/* ---------- Pantalla ancha: el escenario manda ---------- */
+/* La cámara + el gráfico ocupan ~70 % del ancho y casi todo el alto, con la
+   proporción del video (--aspecto, del componente): se ve el cuadro entero,
+   sin deformar ni recortar. El error, los controles y el texto van en una
+   columna lateral angosta, en el mismo orden que en el móvil. El escenario es
+   sticky: no se mueve al desplazar la columna. La entrada al detector no
+   cambia con este tamaño (src/manos/ritmo.ts: 320 o 256 px de ancho). */
+@media (min-width: 900px) {
+  .recta.pantalla {
+    width: min(100% - 2 * var(--e-5), 1760px);
+    padding-top: var(--e-5);
+  }
+
+  .recta__lab {
+    grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr);
+    align-items: start;
+    gap: var(--e-5);
+  }
+
+  .recta__columna-escena {
+    position: sticky;
+    top: var(--e-4);
+  }
+
+  /* Alto disponible: la pantalla menos lo que hay encima al cargar (barra del
+     módulo y márgenes, ~124 px). El ancho sale de la proporción del video. */
+  .recta__visor {
+    width: min(100%, calc((100svh - 124px) * (var(--aspecto, 4 / 3))));
+    margin-inline: auto;
+  }
+
+  .recta__escena {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: var(--aspecto, 4 / 3);
+  }
+}
+
+/* ---------- Pantalla completa (nativa o simulada) ---------- */
+/* El botón solo en pantalla ancha (el móvil se queda como está) o ya dentro */
+.recta__completa {
+  position: absolute;
+  top: 2px;
+  right: calc(2px + var(--toque-min));
+  z-index: 2;
+  display: none;
+  align-items: center;
+  height: var(--toque-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.recta__completa svg,
+.recta__completa-texto {
+  height: 32px;
+  background: var(--c-fondo);
+  box-shadow: 0 0 0 1px var(--c-borde-fuerte);
+}
+
+.recta__completa svg {
+  width: 32px;
+  padding: 6px;
+  border-radius: 16px 0 0 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.recta__completa-texto {
+  display: grid;
+  place-items: center;
+  padding-inline: 2px 12px;
+  border-radius: 0 16px 16px 0;
+  font: 0.875rem / 1 var(--f-mono);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .recta__completa {
+    display: flex;
+  }
+}
+
+.recta__completa:hover svg,
+.recta__completa:hover .recta__completa-texto {
+  box-shadow: 0 0 0 1px var(--c-texto-suave);
+}
+
+.recta__completa:focus-visible {
+  outline: 3px solid var(--c-texto);
+  outline-offset: -2px;
+  border-radius: 18px;
+}
+
+.recta__visor--completa {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: var(--c-fondo);
+}
+
+.recta__visor--completa .recta__completa {
+  display: flex;
+  top: var(--e-2);
+  right: var(--e-2);
+}
+
+/* Lo más grande que quepa, con la proporción del video */
+.recta__visor--completa .recta__escena {
+  width: min(100vw, calc(100dvh * (var(--aspecto, 4 / 3))));
+  height: auto;
+  min-height: 0;
+  max-height: 100dvh;
+  aspect-ratio: var(--aspecto, 4 / 3);
+  border-radius: 0;
+}
+
+/* Sin Fullscreen API (Safari en iPhone): cubre la ventana */
+.recta__visor--simulada {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: auto;
+  height: auto;
+}
+
+/* El error, encima del gráfico, cuando la columna lateral no se ve */
+.recta__flotante {
+  position: absolute;
+  top: var(--e-2);
+  left: var(--e-2);
+  z-index: 2;
+  margin: 0;
+  padding: var(--e-1) var(--e-3);
+  border-radius: var(--r-control);
+  background: var(--c-fondo);
+  box-shadow: 0 0 0 1px var(--c-borde-fuerte);
+  color: var(--c-texto);
+  font-size: var(--t-0);
+  pointer-events: none;
+}
+

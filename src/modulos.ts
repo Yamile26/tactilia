@@ -23,6 +23,13 @@ export const MODULOS: Modulo[] = [
     descripcion: "Aprende a reconocer lo que tú le enseñes.",
     disponible: true,
   },
+  {
+    id: "recta",
+    concepto: "regresión",
+    nombre: "Recta con la mano",
+    descripcion: "Mueve una recta con la mano y baja el error.",
+    disponible: true,
+  },
   { id: "entrenar", concepto: "transferencia", nombre: "Entrena tu modelo", descripcion: "Cinco fotos por grupo.", disponible: false },
   { id: "dibujo", concepto: "red neuronal", nombre: "Dibuja un número", descripcion: "El modelo adivina tu trazo.", disponible: false },
   { id: "temperatura", concepto: "muestreo", nombre: "Ajusta la temperatura", descripcion: "Cómo elige palabras.", disponible: false },

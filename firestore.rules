@@ -33,7 +33,7 @@ service cloud.firestore {
     // feedback/{id}: opinión voluntaria sobre un módulo («¿Qué tal estuvo?»).
     // Solo se crea al pulsar «Enviar»; nadie la lee, cambia ni borra desde la app.
     //   uid         el usuario anónimo que la envía (debe ser quien escribe)
-    //   modulo      'convolution' o 'knn'
+    //   modulo      'convolution', 'knn' o 'linear_regression'
     //   rating      entero de 1 a 5
     //   comentario  opcional, texto de 500 caracteres como mucho
     //   creadoEn    marca de tiempo del servidor
@@ -43,7 +43,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'modulo', 'rating', 'comentario', 'creadoEn', 'version'])
         && request.resource.data.keys().hasAll(['uid', 'modulo', 'rating', 'creadoEn', 'version'])
-        && request.resource.data.modulo in ['convolution', 'knn']
+        && request.resource.data.modulo in ['convolution', 'knn', 'linear_regression']
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5

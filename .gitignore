@@ -162,3 +162,6 @@ docs/referencias/
 
 # Original del logo (4 MB): solo para scripts/generar-iconos.mjs; se queda en el disco
 public/branding/logo-fuente.png
+
+# wasm de MediaPipe: se copia de node_modules antes de dev y build (scripts/preparar-manos.mjs)
+public/modelos/mediapipe-vision-*/
