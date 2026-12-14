@@ -121,7 +121,16 @@ export const PREGUNTAS: Record<IdModuloAnalytics, Pregunta[]> = {
       explicacion: "Es cuánto se equivoca la recta en ese punto: lo que mide el dato menos lo que predice la recta.",
     },
   ],
+  // PENDIENTE(quiz descenso): las 3 preguntas de «Bajar la montaña» las escribe
+  // el equipo. Mientras esta lista esté vacía, el módulo no muestra el quiz
+  // previo ni el final (Cierre.tsx y ModuloDescenso.tsx lo comprueban con
+  // tieneQuiz) y todo lo demás funciona igual. Al llenarla (3 preguntas con el
+  // mismo formato que las de arriba), el quiz aparece solo, antes y después.
+  gradient_descent: [],
 };
+
+/** ¿El módulo ya tiene sus preguntas? (si no, se salta el quiz) */
+export const tieneQuiz = (m: IdModuloAnalytics) => PREGUNTAS[m].length > 0;
 
 /** Copia barajada (Fisher–Yates); azar inyectable para las pruebas */
 export function barajar<T>(lista: readonly T[], azar: () => number = Math.random): T[] {

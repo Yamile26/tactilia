@@ -10,6 +10,7 @@ import { Inicio } from "./pantallas/Inicio";
 const ModuloFiltros = lazy(() => import("./experimentos/filtros/ModuloFiltros"));
 const ModuloCamara = lazy(() => import("./experimentos/camara/ModuloCamara"));
 const ModuloRecta = lazy(() => import("./experimentos/recta/ModuloRecta"));
+const ModuloDescenso = lazy(() => import("./experimentos/descenso/ModuloDescenso"));
 
 export function App() {
   return (
@@ -24,6 +25,7 @@ export function App() {
             <Route path="/modulo/filtros" element={<ModuloFiltros />} />
             <Route path="/modulo/camara" element={<ModuloCamara />} />
             <Route path="/modulo/recta" element={<ModuloRecta />} />
+            <Route path="/modulo/descenso" element={<ModuloDescenso />} />
             {/* Módulos «Próximamente» o inexistentes: a la portada, nunca una ruta rota */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

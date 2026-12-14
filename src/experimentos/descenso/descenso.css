@@ -1,0 +1,381 @@
+/* «Bajar la montaña». Móvil primero: el mapa arriba, a todo el ancho, con
+   «Soltar» y el error justo debajo; en pantalla ancha, dos columnas con el
+   mapa fijo a la izquierda (como «Recta con la mano»). */
+
+.descenso__nota-descarga {
+  color: var(--c-texto-suave);
+}
+
+.descenso__lab {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.descenso__columna-escena,
+.descenso__columna-panel {
+  display: grid;
+  gap: var(--e-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.descenso__visor {
+  position: relative;
+}
+
+.descenso__escena {
+  position: relative;
+  /* 4:3 como el dominio (a de −4 a 4, b de −3 a 3), nunca más alto que la pantalla */
+  height: min(calc(min(100vw - 2 * var(--e-5), 640px) * 0.75), calc(100svh - 100px));
+  min-height: 200px;
+  border-radius: var(--r-visor);
+  overflow: hidden;
+  background: var(--c-fondo);
+  box-shadow: 0 0 0 1px var(--c-borde-fuerte);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+.descenso__escena:focus-visible {
+  outline: 3px solid var(--c-texto);
+  outline-offset: 3px;
+}
+
+/* Dos lienzos apilados: el mapa (pintado una vez) y la capa de la bolita */
+.descenso__escena canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Tu cámara en chico, abajo a la derecha (no tapa ningún mínimo) */
+.descenso__mini {
+  position: absolute;
+  right: 14px;
+  bottom: 30px;
+  width: 22%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--r-celda);
+  box-shadow: 0 0 0 2px var(--c-fondo), 0 0 0 3px var(--c-borde-fuerte);
+  opacity: 0.9;
+  pointer-events: none;
+  /* El zoom (como la mano) y el espejo los pone el componente; el recorte, el contorno */
+  clip-path: inset(0 round var(--r-celda));
+}
+
+.descenso__visor .ayuda-video {
+  top: 2px;
+  right: 2px;
+}
+
+/* ---------- «Soltar» y «Reiniciar», bajo el mapa ---------- */
+.descenso__acciones {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--e-3);
+}
+
+/* ---------- Lectura: error, pasos, tasa, fase y aviso ---------- */
+.descenso__lectura {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: var(--e-2) var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-control);
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+}
+
+.descenso__dato {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.descenso__etiqueta {
+  font-family: var(--f-mono);
+  font-size: var(--t-0);
+  color: var(--c-texto-suave);
+  white-space: nowrap;
+}
+
+.descenso__dato strong {
+  font-size: var(--t-3);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.descenso__dato--error strong {
+  font-size: var(--t-4);
+}
+
+.descenso__fase {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-1) var(--e-3);
+  margin: 0;
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+}
+
+.descenso__chip {
+  padding: 2px var(--e-3);
+  border-radius: var(--r-pastilla);
+  border: 1px solid var(--c-borde-fuerte);
+  color: var(--c-texto);
+}
+
+.descenso__aviso {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--c-texto-suave);
+}
+
+/* Un aviso para actuar (tasa demasiado alta o baja): texto claro y borde, no solo color */
+.descenso__aviso--fuerte {
+  color: var(--c-texto);
+  padding-left: var(--e-3);
+  border-left: 3px solid var(--c-texto);
+}
+
+/* ---------- Tasa ---------- */
+.descenso__ayuda-tasa {
+  margin: 0;
+}
+
+.descenso__fila-deslizador {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.descenso__paso {
+  min-width: var(--toque-min);
+  padding-inline: 0;
+  font-size: var(--t-3);
+  font-family: var(--f-mono);
+}
+
+.descenso__escala {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: calc(var(--toque-min) + var(--e-3));
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+}
+
+/* ---------- Nivel ---------- */
+.descenso__nivel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.descenso__nivel label {
+  justify-content: center;
+  padding-inline: var(--e-2);
+  text-align: center;
+}
+
+/* ---------- Cómo se juega, meta y texto ---------- */
+.descenso__pasos {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--e-2);
+}
+
+.descenso__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+}
+
+.descenso__lista-meta {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e-2);
+}
+
+.descenso__lista-meta li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--e-3);
+  align-items: start;
+  color: var(--c-texto-suave);
+}
+
+.descenso__marca {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--c-borde-fuerte);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Hecho: la marca se rellena y lleva ✓ (no depende solo del color) */
+.descenso__hecho {
+  color: var(--c-texto) !important;
+}
+
+.descenso__hecho .descenso__marca {
+  background: var(--c-acento);
+  border-color: var(--c-acento);
+  color: var(--c-sobre-acento);
+}
+
+.descenso__explicacion p {
+  margin: 0;
+}
+
+/* ---------- Pantalla ancha: el escenario manda ---------- */
+@media (min-width: 900px) {
+  .descenso.pantalla {
+    width: min(100% - 2 * var(--e-5), 1760px);
+    padding-top: var(--e-5);
+  }
+
+  .descenso__lab {
+    grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr);
+    align-items: start;
+    gap: var(--e-5);
+  }
+
+  .descenso__columna-escena {
+    position: sticky;
+    top: var(--e-4);
+  }
+
+  .descenso__visor {
+    width: min(100%, calc((100svh - 124px) * 4 / 3));
+    margin-inline: auto;
+  }
+
+  .descenso__escena {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* ---------- Pantalla completa (nativa o simulada) ---------- */
+.descenso__completa {
+  position: absolute;
+  top: 2px;
+  right: calc(2px + var(--toque-min));
+  z-index: 2;
+  display: none;
+  align-items: center;
+  height: var(--toque-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.descenso__completa svg,
+.descenso__completa-texto {
+  height: 32px;
+  background: var(--c-fondo);
+  box-shadow: 0 0 0 1px var(--c-borde-fuerte);
+}
+
+.descenso__completa svg {
+  width: 32px;
+  padding: 6px;
+  border-radius: 16px 0 0 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.descenso__completa-texto {
+  display: grid;
+  place-items: center;
+  padding-inline: 2px 12px;
+  border-radius: 0 16px 16px 0;
+  font: 0.875rem / 1 var(--f-mono);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .descenso__completa {
+    display: flex;
+  }
+}
+
+.descenso__completa:hover svg,
+.descenso__completa:hover .descenso__completa-texto {
+  box-shadow: 0 0 0 1px var(--c-texto-suave);
+}
+
+.descenso__completa:focus-visible {
+  outline: 3px solid var(--c-texto);
+  outline-offset: -2px;
+  border-radius: 18px;
+}
+
+.descenso__visor--completa {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: var(--c-fondo);
+}
+
+.descenso__visor--completa .descenso__completa {
+  display: flex;
+  top: var(--e-2);
+  right: var(--e-2);
+}
+
+.descenso__visor--completa .descenso__escena {
+  width: min(100vw, calc(100dvh * 4 / 3));
+  height: auto;
+  min-height: 0;
+  max-height: 100dvh;
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+}
+
+.descenso__visor--simulada {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: auto;
+  height: auto;
+}
+
+.descenso__flotante {
+  position: absolute;
+  top: var(--e-2);
+  left: var(--e-2);
+  z-index: 2;
+  margin: 0;
+  padding: var(--e-1) var(--e-3);
+  border-radius: var(--r-control);
+  background: var(--c-fondo);
+  box-shadow: 0 0 0 1px var(--c-borde-fuerte);
+  color: var(--c-texto);
+  font-size: var(--t-0);
+  pointer-events: none;
+}

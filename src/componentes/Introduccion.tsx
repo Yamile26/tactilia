@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { track, type IdModuloAnalytics } from "../servicios/analytics";
 import "./introduccion.css";
 
-export type Icono = "camara" | "lista" | "cuadricula" | "toque" | "etiqueta" | "mano" | "ojo" | "recta" | "pellizco";
+export type Icono = "camara" | "lista" | "cuadricula" | "toque" | "etiqueta" | "mano" | "ojo" | "recta" | "pellizco" | "montana" | "tasa";
 
 export interface ContenidoIntro {
   aprender: ReactNode;
@@ -237,6 +237,16 @@ function IconoPaso({ icono }: { icono: Icono }) {
         <circle cx="12" cy="12" r="3" />
       </>
     ),
+    // Una ladera con la bolita bajando
+    montana: (
+      <>
+        <path d="M2 20h20M3 20c3-1 4-12 9-12s6 11 9 12" />
+        <circle cx="7.5" cy="12" r="1.8" />
+        <path d="M9.5 14.5l2 2.5" />
+      </>
+    ),
+    // Dos flechas que se separan: la tasa (separadas = alta)
+    tasa: <path d="M12 6v12M3 12h6M6 9l-3 3 3 3M21 12h-6M18 9l3 3-3 3" />,
   };
   return <svg viewBox="0 0 24 24">{trazos[icono]}</svg>;
 }
