@@ -158,6 +158,15 @@ revisar("Estrella elegida (luz)", col("luz"), col("superficie"), NO_TEXTO, "luz"
 revisar("Comentario: texto en el campo", col("texto"), col("superficie-2"), TEXTO, "texto", "superficie-2")
 revisar("Nota «No escribas datos personales»", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
 
+# Página /privacidad: secciones sobre panel; aviso, estado de métricas e identificador en pozo
+revisar("Privacidad: texto de las secciones", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
+revisar("Privacidad: énfasis (strong)", col("texto"), col("superficie"), TEXTO, "texto", "superficie")
+revisar("Privacidad: enlace (correo) en sección", col("acento"), col("superficie"), TEXTO, "acento", "superficie")
+revisar("Privacidad: aviso de datos personales", col("texto-suave"), col("superficie-2"), TEXTO, "texto-suave", "superficie-2")
+revisar("Privacidad: barra del aviso (luz)", col("luz"), col("superficie-2"), NO_TEXTO, "luz", "superficie-2")
+revisar("Privacidad: identificador (luz, mono)", col("luz"), col("superficie-2"), TEXTO, "luz", "superficie-2")
+revisar("Privacidad: borde de las cajas", col("borde-fuerte"), col("superficie"), NO_TEXTO, "borde-fuerte", "superficie")
+
 # Recta con la mano: el gráfico va sobre el video de la cámara, con un velo
 # del color de fondo (VELO_VIDEO en src/experimentos/recta/lienzo.ts). Peor
 # caso: un píxel blanco del video. Lo que se ve encima son trazos y marcas

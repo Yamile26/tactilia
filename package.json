@@ -20,7 +20,8 @@
     "build:pruebas": "tsc && VITE_PRUEBAS=1 vite build --outDir dist-pruebas",
     "test:cierre": "node tests/e2e/cierre.mjs",
     "test:recta": "node tests/e2e/recta.mjs",
-    "test:descenso": "node tests/e2e/descenso.mjs"
+    "test:descenso": "node tests/e2e/descenso.mjs",
+    "test:privacidad": "node tests/e2e/privacidad.mjs"
   },
   "devDependencies": {
     "@types/d3": "^7.4.3",

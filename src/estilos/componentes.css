@@ -813,6 +813,15 @@
   cursor: pointer;
 }
 
+/* Como enlace (<a>): en línea no tomaría el alto mínimo */
+a.enlace {
+  display: inline-flex;
+  align-items: center;
+}
+.consentimiento__mas {
+  justify-self: start;
+}
+
 /* ---------- Tesela «Próximamente» ----------
    Sin enlace ni foco. Borde discontinuo como los controles deshabilitados;
    textos más tenues pero con contraste AA (ver scripts/contraste.py). */

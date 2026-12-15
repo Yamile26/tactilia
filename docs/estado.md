@@ -1,6 +1,6 @@
 # Estado de TáctilIA
 
-Última actualización: 2026-12-14.
+Última actualización: 2026-12-15.
 
 **Resumen:** 4 módulos hechos y en producción (https://tactilia.vercel.app): «Filtros en vivo» (convolución), «¿Qué ve la cámara?» (k-NN), «Recta con la mano» (regresión lineal) y «Bajar la montaña» (descenso de gradiente). Faltan 3 (ver «Falta»).
 
@@ -270,6 +270,14 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Pruebas:** `tests/unit/descenso.test.ts` (en `npm test`, 25 pruebas): gradiente analítico frente a numérico (diferencias centrales) en 500 puntos por nivel, determinismo, mínimos declarados (gradiente ~0, error, global primero, ninguno más en 300 inicios), convexidad del nivel 1, un paso, converge/rebota/diverge/lenta con sus tasas, mínimo local y global en el nivel 2, escala de la tasa, tasa con dos manos, geometría del mapa, colores y búfer del paisaje, y el control (dedo, pellizco, palma, puño, dos manos). `npm run test:descenso` (tras `npm run build:pruebas`): portada, el flujo con el dedo, teclado y movimiento reducido, la cámara falsa, 5 anchos y pantalla ancha y completa.
 - **Herramientas:** `window.__descenso()` da nivel, bolita, fase, pasos, error, tasa, final, diagnóstico, metas, si quedó en un mínimo local, el origen del recorrido, y cuántas veces se pintó el mapa (y cuánto tardó) y la capa. `?debug=1` muestra el panel de depuración de las manos.
 
+### Página de privacidad (`/privacidad`, `src/pantallas/Privacidad.tsx`)
+- **Enlaces:** «Política de privacidad» en el pie de la portada, y «Qué guardamos y por qué» en el aviso de consentimiento (el mismo que reabre «Privacidad y métricas»).
+- **Contenido** (revisado contra el código, solo lo real): quién la hace; qué se guarda en Firestore (`users/{uid}`: identificador anónimo y fechas de primera y última visita; `feedback/{id}`: estrellas, comentario y módulo, solo si se envía) con el aviso de no escribir datos personales; la cámara (todo en el dispositivo, modelos desde `/modelos/` de nuestro dominio); Analytics solo con «Aceptar», qué se mide y que no se mide nada personal; qué guarda el navegador (`localStorage` `tactilia-*`, la sesión anónima, la caché de la PWA); menores; cómo pedir el borrado y cuánto se conservan; fecha.
+- **Métricas:** muestra si están activadas en este navegador y las cambia ahí mismo.
+- **Borrar datos:** muestra el identificador anónimo de este navegador (sin crear uno si no existe) con «Copiar identificador», para enviarlo por correo. El borrado se hace a mano en la consola de Firebase: `users/{uid}` y los `feedback` con ese `uid`. Las reglas no dejan borrar desde la app. Analytics no lleva el `uid` (no hay `setUserId`), así que esos datos no se pueden buscar por él.
+- **Pendientes marcados en el código:** `PENDIENTE(correo de contacto)` (mientras falte, la página dice «pronto publicaremos aquí un correo») y `PENDIENTE(revisión legal Ley 29733)` en la sección de menores.
+- **Pruebas:** `npm run test:privacidad` (enlaces, contenido, títulos y foco, teclado, interruptor de métricas, 44 px y sin desborde en 5 anchos). Contraste: 7 pares nuevos en `scripts/contraste.py`.
+
 ### Logo oficial
 - **Fuente:** `public/branding/logo-fuente.png`, un PNG de 2048×2048 con transparencia (sin fondo). No se sube al repo (`.gitignore`) y se quita de `dist/` al compilar; tampoco está en el precaché ni en el bundle.
 - **Generación:** `npm run iconos` (`scripts/generar-iconos.mjs`, con sharp, sin servicios externos).
@@ -320,6 +328,10 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Opinión, caso raro:** si se pierde la confirmación del servidor, el SDK reenvía la escritura. Eso cuenta como `update`, que las reglas niegan, así que la opinión queda guardada pero la app dice que falló. Ver `docs/review-cierre.md`, n.º 10.
 - **Revisar con TalkBack o VoiceOver** que el aviso «¡Completaste el módulo!» de k-NN no quede tapado por los anuncios de clases y predicción.
 - **Limpieza de usuarios anónimos inactivos:** hoy se acumulan sin límite. Se puede activar en Identity Platform o con una tarea programada.
+- **Privacidad (página `/privacidad`):**
+  - Poner el correo de contacto (`CORREO_CONTACTO`, marcado `PENDIENTE(correo de contacto)`).
+  - Confirmar la sección de menores con asesoría legal (`PENDIENTE(revisión legal Ley 29733)`).
+  - Decidir un plazo de conservación. Hoy los datos se guardan «hasta que pidas borrarlos»; si se activa la limpieza de usuarios inactivos, actualizar la página. Revisar también la retención de datos configurada en GA4 (la página solo dice «un tiempo limitado»).
 - **Privacidad con menores:** revisar con el colegio la política de privacidad y el consentimiento de madres, padres o tutores para estudiantes menores de edad. En Perú aplica la Ley 29733 de protección de datos personales.
 - **Probar las reglas con el emulador** (`firebase emulators:start --only firestore`, necesita Java): ya están publicadas, pero solo se revisaron a mano.
 - **Pruebas automáticas:** ya están en `tests/` las de k-NN, la intro y el cierre (`npm test`, `npm run test:e2e`, `npm run test:cierre`). Faltan las de fondo, texto, consentimiento y PWA, y llevarlas a CI.
@@ -506,6 +518,7 @@ App en un móvil emulado de 360×740, sin GPU, 10 s por caso. CPU es el uso del 
 - `npm test`: pruebas unitarias (ritmo, vigilante y votación de k-NN; quiz, `utm_source` y documento de opinión; gestos, filtro, ritmo y seguimiento de las manos; regresión e interacción de la recta; paisajes, gradientes, descenso y control de «Bajar la montaña»), con `node --test`.
 - `?debug=1`, en «Recta con la mano»: panel de depuración en pantalla. `window.__manos` y `window.__recta()`; `?delegado=cpu` y `?hilo=principal` fuerzan el detector de manos.
 - `npm run build && node tests/e2e/medir-manos.mjs [segundos]`: mide el detector de manos en un móvil emulado (gama media y baja).
+- `npm run build:pruebas && npm run test:privacidad`: la página `/privacidad`.
 - `npm run build:pruebas && npm run test:descenso`: «Bajar la montaña» de punta a punta. `npm run build && node tests/e2e/medir-descenso.mjs [segundos]`: sus mediciones. `window.__descenso()` dentro del módulo.
 - **Chromium para las pruebas en este WSL:** al de Playwright le faltan `libnspr4`, `libnss3` y `libasound2`. Sin sudo, se bajaron con `apt-get download` y se extrajeron en `~/.local/chromium-libs/raiz/`: correr las pruebas con `LD_LIBRARY_PATH=$HOME/.local/chromium-libs/raiz/usr/lib/x86_64-linux-gnu`.
 - `npm run build:pruebas && npm run test:cierre`: quiz, opinión y compartir de punta a punta (ver «Quiz antes/después…»).

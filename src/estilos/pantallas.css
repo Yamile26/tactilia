@@ -120,3 +120,72 @@
 .modulo__contenido {
   display: contents;
 }
+
+/* ---------- Privacidad ---------- */
+.privacidad {
+  padding-block: var(--e-8);
+  display: grid;
+  gap: var(--e-6);
+}
+.privacidad > section {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-4) var(--e-5);
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+  border-radius: var(--r-panel);
+}
+.privacidad h2 {
+  font-size: var(--t-2);
+}
+.privacidad p,
+.privacidad li {
+  max-width: 62ch;
+}
+.privacidad ul {
+  display: grid;
+  gap: var(--e-2);
+  padding-inline-start: 1.25em;
+  list-style: disc;
+}
+.privacidad li::marker {
+  color: var(--c-luz);
+}
+.privacidad strong {
+  color: var(--c-texto);
+}
+.privacidad section :is(p, li) {
+  color: var(--c-texto-suave);
+}
+.privacidad__resumen {
+  font-size: var(--t-2);
+}
+.privacidad__aviso {
+  padding: var(--e-3) var(--e-4);
+  border-inline-start: 4px solid var(--c-luz);
+  background: var(--c-superficie-2);
+  border-radius: 6px;
+}
+.privacidad__caja {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: start;
+  padding: var(--e-4);
+  background: var(--c-superficie-2);
+  border: 1px solid var(--c-borde-fuerte);
+  border-radius: 12px;
+}
+.privacidad__caja .boton {
+  min-height: var(--toque-min);
+}
+.privacidad__id {
+  font-family: var(--f-mono);
+  font-size: var(--t-1);
+  color: var(--c-luz);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.privacidad__fecha {
+  color: var(--c-texto-suave);
+  font-size: var(--t-0);
+}

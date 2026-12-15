@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { decidirMetricas, useDecisionMetricas } from "../servicios/consentimiento";
 import { esTester } from "../servicios/tester";
 import { useAnunciar } from "./Anunciador";
@@ -62,6 +63,9 @@ export function PrivacidadPortada() {
         >
           Privacidad y métricas
         </button>
+        <Link className="enlace" to="/privacidad">
+          Política de privacidad
+        </Link>
       </footer>
 
       {visible && (
@@ -73,6 +77,9 @@ export function PrivacidadPortada() {
             Contamos de forma anónima qué experimentos usas, para mejorar la app. Sin tu nombre ni tu correo. Puedes
             cambiarlo luego en «Privacidad y métricas», al pie.
           </p>
+          <Link className="enlace consentimiento__mas" to="/privacidad">
+            Qué guardamos y por qué
+          </Link>
           <div className="consentimiento__acciones">
             <button className="boton" type="button" onClick={() => decidir("aceptadas")}>
               Aceptar
