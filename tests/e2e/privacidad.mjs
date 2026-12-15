@@ -98,7 +98,7 @@ console.log("\nB. Contenido (solo lo que la app hace)");
   for (const [re, que] of [
     [/Yamile Del Aguila/, "quién la hace"],
     [/Perú/, "país"],
-    [/pronto publicaremos aquí un correo/, "correo pendiente, sin inventar uno"],
+    [/ypdv\.26@gmail\.com/, "correo de contacto"],
     [/identificador anónimo/i, "identificador anónimo"],
     [/primera visita y de la última/, "fechas de visita"],
     [/estrellas \(de 1 a 5\)/, "opinión: estrellas"],
@@ -121,6 +121,9 @@ console.log("\nB. Contenido (solo lo que la app hace)");
   await pag.getByText("Este navegador no tiene un identificador guardado").waitFor({ timeout: 10_000 });
   comprobar(true, "sin sesión: dice que no hay datos que borrar (no crea un identificador)");
   comprobar(registros.length === 0, "no crea un usuario anónimo al visitar la página");
+  comprobar(!/pronto publicaremos/.test(texto), "sin el texto provisional del correo");
+  const correo = pag.locator("main").getByRole("link", { name: "ypdv.26@gmail.com" });
+  comprobar((await correo.getAttribute("href")) === "mailto:ypdv.26@gmail.com", "el correo es un enlace mailto");
   await ctx.close();
 }
 

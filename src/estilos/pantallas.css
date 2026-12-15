@@ -185,6 +185,10 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
+.privacidad__correo {
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
 .privacidad__fecha {
   color: var(--c-texto-suave);
   font-size: var(--t-0);

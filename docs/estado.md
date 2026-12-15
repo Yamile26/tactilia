@@ -275,7 +275,8 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Contenido** (revisado contra el código, solo lo real): quién la hace; qué se guarda en Firestore (`users/{uid}`: identificador anónimo y fechas de primera y última visita; `feedback/{id}`: estrellas, comentario y módulo, solo si se envía) con el aviso de no escribir datos personales; la cámara (todo en el dispositivo, modelos desde `/modelos/` de nuestro dominio); Analytics solo con «Aceptar», qué se mide y que no se mide nada personal; qué guarda el navegador (`localStorage` `tactilia-*`, la sesión anónima, la caché de la PWA); menores; cómo pedir el borrado y cuánto se conservan; fecha.
 - **Métricas:** muestra si están activadas en este navegador y las cambia ahí mismo.
 - **Borrar datos:** muestra el identificador anónimo de este navegador (sin crear uno si no existe) con «Copiar identificador», para enviarlo por correo. El borrado se hace a mano en la consola de Firebase: `users/{uid}` y los `feedback` con ese `uid`. Las reglas no dejan borrar desde la app. Analytics no lleva el `uid` (no hay `setUserId`), así que esos datos no se pueden buscar por él.
-- **Pendientes marcados en el código:** `PENDIENTE(correo de contacto)` (mientras falte, la página dice «pronto publicaremos aquí un correo») y `PENDIENTE(revisión legal Ley 29733)` en la sección de menores.
+- **Contacto:** `CORREO_CONTACTO` (ypdv.26@gmail.com). Con identificador, «Pedir el borrado por correo» abre un correo con el asunto y el identificador ya escritos.
+- **Pendiente marcado en el código:** `PENDIENTE(revisión legal Ley 29733)` en la sección de menores.
 - **Pruebas:** `npm run test:privacidad` (enlaces, contenido, títulos y foco, teclado, interruptor de métricas, 44 px y sin desborde en 5 anchos). Contraste: 7 pares nuevos en `scripts/contraste.py`.
 
 ### Logo oficial
@@ -329,7 +330,6 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Revisar con TalkBack o VoiceOver** que el aviso «¡Completaste el módulo!» de k-NN no quede tapado por los anuncios de clases y predicción.
 - **Limpieza de usuarios anónimos inactivos:** hoy se acumulan sin límite. Se puede activar en Identity Platform o con una tarea programada.
 - **Privacidad (página `/privacidad`):**
-  - Poner el correo de contacto (`CORREO_CONTACTO`, marcado `PENDIENTE(correo de contacto)`).
   - Confirmar la sección de menores con asesoría legal (`PENDIENTE(revisión legal Ley 29733)`).
   - Decidir un plazo de conservación. Hoy los datos se guardan «hasta que pidas borrarlos»; si se activa la limpieza de usuarios inactivos, actualizar la página. Revisar también la retención de datos configurada en GA4 (la página solo dice «un tiempo limitado»).
 - **Privacidad con menores:** revisar con el colegio la política de privacidad y el consentimiento de madres, padres o tutores para estudiantes menores de edad. En Perú aplica la Ley 29733 de protección de datos personales.

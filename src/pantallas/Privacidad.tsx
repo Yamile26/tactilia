@@ -20,9 +20,16 @@ import { useEnfocarAlEntrar } from "./useEnfocarAlEntrar";
 
 const FECHA = "15 de diciembre de 2026";
 
-// PENDIENTE(correo de contacto): poner aquí el correo real. Mientras sea null,
-// la página dice que el correo se publicará pronto (no se inventa uno).
-const CORREO_CONTACTO: string | null = null;
+const CORREO_CONTACTO = "ypdv.26@gmail.com";
+
+/** mailto para pedir el borrado, con el identificador ya escrito si lo hay */
+function correoBorrado(uid?: string): string {
+  const asunto = encodeURIComponent("Borrar mis datos de TáctilIA");
+  const cuerpo = encodeURIComponent(
+    uid ? `Hola. Quiero que borren mis datos. Mi identificador anónimo es: ${uid}` : "Hola. Quiero que borren mis datos.",
+  );
+  return `mailto:${CORREO_CONTACTO}?subject=${asunto}&body=${cuerpo}`;
+}
 
 export default function Privacidad() {
   const titulo = useEnfocarAlEntrar<HTMLHeadingElement>();
@@ -51,14 +58,10 @@ export default function Privacidad() {
             Experimentos de inteligencia artificial que se tocan, pensados para estudiantes. La hace Yamile Del Aguila,
             en Perú.
           </p>
-          <p>
-            Contacto:{" "}
-            {CORREO_CONTACTO ? (
-              <a href={`mailto:${CORREO_CONTACTO}`}>{CORREO_CONTACTO}</a>
-            ) : (
-              <span>pronto publicaremos aquí un correo.</span>
-            )}
-          </p>
+          <p>Contacto, para dudas o para pedir que borremos tus datos:</p>
+          <a className="enlace privacidad__correo" href={`mailto:${CORREO_CONTACTO}`}>
+            {CORREO_CONTACTO}
+          </a>
         </section>
 
         <section aria-labelledby="p-datos">
@@ -143,16 +146,7 @@ export default function Privacidad() {
           <h2 id="p-borrar">Borrar tus datos</h2>
           <p>
             Para que borremos lo que está guardado de este navegador (el identificador, las fechas y tus opiniones),
-            envíanos el identificador de abajo
-            {CORREO_CONTACTO ? (
-              <>
-                {" "}
-                a <a href={`mailto:${CORREO_CONTACTO}?subject=Borrar%20mis%20datos`}>{CORREO_CONTACTO}</a>
-              </>
-            ) : (
-              " al correo de contacto"
-            )}
-            . Lo borramos y te avisamos.
+            envíanos el identificador de abajo a {CORREO_CONTACTO}. Lo borramos y te avisamos.
           </p>
           <Identificador />
           <p>
@@ -236,6 +230,9 @@ function Identificador() {
           <button className="boton boton--secundario" type="button" onClick={() => void copiar(estado.uid)}>
             Copiar identificador
           </button>
+          <a className="enlace" href={correoBorrado(estado.uid)}>
+            Pedir el borrado por correo
+          </a>
           {copiado === "si" && <p>Copiado.</p>}
           {copiado === "no" && <p>No se pudo copiar: selecciona el texto y cópialo a mano.</p>}
         </>
