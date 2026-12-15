@@ -251,7 +251,7 @@ console.log("\nD. Con la cámara (video falso de una mano)");
   await pag.waitForFunction(() => window.__manos?.detectadas >= 1, null, { timeout: 30_000 }).catch(() => {});
   const m1 = await pag.evaluate(() => ({ ...window.__manos }));
   comprobar(m1.detectadas >= 1, `ve la mano del video (${m1.detectadas}); ${m1.inferenciasPorSegundo} inferencias/s, ${m1.msInferencia} ms`);
-  comprobar(/Veo tu mano/.test(await pag.locator(".recta__estado").innerText()), "lo dice: «Veo tu mano…»");
+  comprobar(/Veo tu mano/.test(await pag.locator(".manos-estado").innerText()), "lo dice: «Veo tu mano…»");
   comprobar(evento(registro, "camera_permission").some((e) => e.includes('"granted"')), "evento camera_permission(granted)");
   await pag.getByRole("button", { name: "Usar dos manos" }).click();
   await pag.getByRole("button", { name: "Ver los puntos de la mano" }).click();

@@ -180,6 +180,37 @@ if lienzo_recta.exists() and "fondo" in C:
     revisar("Recta: medidor de cercanía sobre su pista", col("acento"), col("superficie-2"), NO_TEXTO, "acento", "superficie-2")
     revisar("Recta: error y mínimo en su caja", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
 
+# Bajar la montaña: la bolita, el rastro y la flecha van sobre el mapa de
+# colores (COLORES_MAPA en src/experimentos/descenso/mapa.ts, del valle a la
+# cima). Cada marca lleva un núcleo claro y una «funda» del color de fondo:
+# en cada color del mapa, al menos una de las dos debe separarse 3:1 de él
+# (en lo oscuro se ve el núcleo; en lo claro, la funda).
+mapa_descenso = RAIZ / "src/experimentos/descenso/mapa.ts"
+if mapa_descenso.exists() and "fondo" in C:
+    texto_mapa = mapa_descenso.read_text(encoding="utf-8")
+    paradas = [hex_rgb(h) for h in re.findall(r'"#([0-9a-fA-F]{6})"', re.search(r"COLORES_MAPA = \[([^\]]+)\]", texto_mapa)[1])]
+    # Todo el degradado, como colorDeAltura (mezcla lineal en sRGB entre paradas), cada 0,5 %
+    muestras = []
+    for k in range(201):
+        x = k / 200 * (len(paradas) - 1)
+        i = min(len(paradas) - 2, int(x))
+        f = x - i
+        muestras.append([a + (b - a) * f for a, b in zip(paradas[i], paradas[i + 1])])
+    for nucleo, uso in (("luz", "bolita y rastro (luz)"), ("texto", "flecha de bajada y estrella (texto)")):
+        peor = min(muestras, key=lambda m: max(contraste(col(nucleo), m), contraste(col("fondo"), m)))
+        mejor_de_dos = max(contraste(col(nucleo), peor), contraste(col("fondo"), peor))
+        filas.append((f"Descenso: {uso} o su funda, sobre el mapa", f"{nucleo}/fondo", f"peor del mapa {a_hex(peor)}", mejor_de_dos, NO_TEXTO))
+    revisar("Descenso: bolita (luz) sobre su funda", col("luz"), col("fondo"), NO_TEXTO, "luz", "fondo")
+    revisar("Descenso: números de los ejes (fondo opaco)", col("texto-suave"), col("fondo"), TEXTO, "texto-suave", "fondo")
+    revisar("Descenso: «tasa» entre las manos (pastilla)", col("texto"), col("fondo"), TEXTO, "texto", "fondo")
+    revisar("Descenso: error, pasos y tasa en su caja", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
+    revisar("Descenso: aviso fuerte y su borde", col("texto"), col("superficie"), TEXTO, "texto", "superficie")
+    revisar("Descenso: meta pendiente (contorno)", col("borde-fuerte"), col("superficie"), NO_TEXTO, "borde-fuerte", "superficie")
+    revisar("Descenso: meta hecha (✓ sobre acento)", col("sobre-acento"), col("acento"), TEXTO, "sobre-acento", "acento")
+    revisar("Descenso: meta hecha (marca sobre el panel)", col("acento"), col("superficie"), NO_TEXTO, "acento", "superficie")
+    # El borde del mapa (contorno del área) sobre el margen
+    revisar("Descenso: borde del área del mapa", col("borde-fuerte"), col("fondo"), NO_TEXTO, "borde-fuerte", "fondo")
+
 # Fondo animado. Cota del peor caso: el lienzo pinta su color (trazo o luz)
 # a alfa 1 (cubre núcleo del punto de luz, halo y cualquier apilado de
 # trazos), y el texto lleva detrás un velo del color de fondo con opacidad

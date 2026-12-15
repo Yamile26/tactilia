@@ -7,10 +7,11 @@ import { Compartir } from "../componentes/Compartir";
 import { Feedback } from "../componentes/Feedback";
 import { track, type IdModuloAnalytics } from "../servicios/analytics";
 import { OPINION_ACEPTADA } from "../servicios/feedback";
+import { tieneQuiz } from "./preguntas";
 import type { ResultadoPrevio } from "./estado";
 import { Quiz, ResultadoQuiz, type Respuestas } from "./Quiz";
 
-type Paso = { tipo: "quiz"; desde: number } | { tipo: "resultado"; respuestas: Respuestas; score: number; total: number };
+type Paso = { tipo: "quiz"; desde: number } | { tipo: "resultado"; respuestas: Respuestas; score: number; total: number } | { tipo: "sin_quiz" };
 
 interface Props {
   modulo: IdModuloAnalytics;
@@ -28,12 +29,19 @@ export function Cierre({ modulo, completado, previo }: Props) {
   );
   const gracias = useRef<HTMLParagraphElement>(null);
 
-  // Al completar: aparece el quiz final (una vez por visita) y se avisa
+  // Al completar: aparece el quiz final (una vez por visita) y se avisa.
+  // Un módulo sin preguntas todavía (lista vacía en preguntas.ts) pasa directo al final.
+  const conQuiz = tieneQuiz(modulo);
   useEffect(() => {
     if (!completado || paso) return;
+    if (!conQuiz) {
+      setPaso({ tipo: "sin_quiz" });
+      anunciar("¡Completaste el módulo!");
+      return;
+    }
     setPaso({ tipo: "quiz", desde: performance.now() });
     anunciar("¡Completaste el módulo! Abajo te esperan las mismas 3 preguntas del principio.");
-  }, [completado, paso, anunciar]);
+  }, [completado, paso, anunciar, conQuiz]);
 
   const pedida = useRef(opinion === "pendiente");
   useEffect(() => {
@@ -52,6 +60,18 @@ export function Cierre({ modulo, completado, previo }: Props) {
           }}
         />
       )}
+      {/* Sin preguntas: solo la felicitación (y la opinión, si las reglas la aceptan) */}
+      {paso?.tipo === "sin_quiz" &&
+        (opinion === "pendiente" ? (
+          <>
+            <p className="panel cierre__gracias">¡Completaste el módulo!</p>
+            <Feedback modulo={modulo} alTerminar={(enviada) => setOpinion((o) => (o === "pendiente" ? (enviada ? "enviada" : "omitida") : o))} />
+          </>
+        ) : (
+          <p className="panel cierre__gracias" tabIndex={-1} ref={gracias}>
+            {opinion === "enviada" ? "¡Gracias por tu opinión!" : "¡Completaste el módulo! Si quieres, comparte TáctilIA:"}
+          </p>
+        ))}
       {paso?.tipo === "resultado" && (
         <>
           <ResultadoQuiz

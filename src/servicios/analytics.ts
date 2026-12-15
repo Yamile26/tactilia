@@ -32,7 +32,9 @@ export interface EventosTactilIA {
   preset_used: { preset: string };
   /** Se completó la actividad del módulo. Convolución: editar la cuadrícula y usar un filtro listo.
    *  k-NN: dos clases con 5 ejemplos o más y una predicción vista.
-   *  Recta: 5 puntos o más y la recta movida por la persona hasta un error cercano al mínimo. */
+   *  Recta: 5 puntos o más y la recta movida por la persona hasta un error cercano al mínimo.
+   *  Descenso: la bolita llegó al fondo del valle simple, se salió del mapa con una tasa alta
+   *  y terminó un recorrido en el paisaje de varios valles. */
   module_completed: { module: IdModuloAnalytics; seconds: number };
   /** k-NN: se añadió una clase con «Añadir clase» (classes: cuántas hay ahora) */
   class_added: { classes: number };
@@ -64,11 +66,25 @@ export interface EventosTactilIA {
   line_moved: { source: FuenteRecta };
   /** Recta: se pulsó «Ajuste óptimo» (points: cuántos puntos había) */
   best_fit_clicked: { points: number };
+  /** Descenso: se soltó la bolita para que baje sola (source: palma abierta, botón o teclado) */
+  ball_released: { level: NivelDescenso; learning_rate: number; source: FuenteSoltar };
+  /** Descenso: se cambió la tasa de aprendizaje (se envía tras 1,5 s sin cambios) */
+  learning_rate_changed: { value: number; source: FuenteTasa };
+  /** Descenso: la bolita se salió del mapa (la tasa era demasiado alta) */
+  diverged: { level: NivelDescenso; learning_rate: number; steps: number };
+  /** Descenso: se cambió de nivel (1: valle simple, 2: varios valles) */
+  level_changed: { level: NivelDescenso };
 }
 
-export type IdModuloAnalytics = "convolution" | "knn" | "linear_regression";
+export type IdModuloAnalytics = "convolution" | "knn" | "linear_regression" | "gradient_descent";
 /** Con qué se movió la recta: la mano, el dedo, o los controles (teclado y deslizadores) */
 export type FuenteRecta = "hand" | "touch" | "controls";
+/** Descenso: nivel del paisaje */
+export type NivelDescenso = 1 | 2;
+/** Descenso: con qué se soltó la bolita */
+export type FuenteSoltar = "hand" | "button" | "keyboard";
+/** Descenso: con qué se cambió la tasa (las dos manos o el control deslizante y sus botones) */
+export type FuenteTasa = "hands" | "slider";
 export type MetodoCompartir = "native" | "copy" | "whatsapp";
 export type ResultadoCamara = "granted" | "denied" | "no_camera" | "unsupported" | "in_use" | "error";
 

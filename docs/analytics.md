@@ -11,29 +11,35 @@
 
 | Evento | Datos | Cuándo |
 |---|---|---|
-| `modulo_abierto` | `modulo`: `filtros`, `camara`, `recta`, `entrenar`, `dibujo` o `temperatura` | Se toca una tarjeta de la portada |
+| `modulo_abierto` | `modulo`: `filtros`, `camara`, `recta`, `descenso`, `entrenar`, `dibujo` o `temperatura` | Se toca una tarjeta de la portada |
 | `fondo_pausado` | `pausado`: `true` o `false` | Se pulsa «Pausar fondo» |
-| `module_started` | `module`: `convolution`, `knn` o `linear_regression` | Se entra a un módulo |
+| `module_started` | `module`: `convolution`, `knn`, `linear_regression` o `gradient_descent` | Se entra a un módulo |
 | `camera_permission` | `result`: `granted`, `denied`, `no_camera`, `in_use`, `unsupported` o `error` | Se pide la cámara |
 | `preset_used` | `preset`: id del filtro listo | Convolución: se aplica un filtro listo |
 | `class_added` | `classes`: cuántas clases hay ahora (3 como mucho) | k-NN: se pulsa «Añadir clase». Se empieza con dos (A y B), así que mide quién usa la tercera |
 | `examples_added` | `total`: ejemplos guardados entre todas las clases | k-NN: se suelta «Mantén pulsado para enseñar» (o termina la ráfaga) |
 | `k_changed` | `value`: k, de 1 a 10 | k-NN: se cambia k. Se envía tras 0,6 s sin cambios, no uno por paso del deslizador |
-| `module_completed` | `module`, `seconds` desde que se entró | Una vez por visita. Convolución: editar la cuadrícula y usar un filtro listo. k-NN: dos clases con 5 ejemplos o más y una predicción vista. Recta: 5 puntos o más y la recta movida por la persona (mano, dedo, teclado o deslizadores) hasta un error a menos de un 25 % del mínimo. «Ajuste óptimo» por sí solo no cuenta |
+| `module_completed` | `module`, `seconds` desde que se entró | Una vez por visita. Convolución: editar la cuadrícula y usar un filtro listo. k-NN: dos clases con 5 ejemplos o más y una predicción vista. Recta: 5 puntos o más y la recta movida por la persona (mano, dedo, teclado o deslizadores) hasta un error a menos de un 25 % del mínimo. «Ajuste óptimo» por sí solo no cuenta. Descenso: las tres metas (la bolita llega al fondo del valle simple, se sale del mapa con una tasa alta y termina un recorrido en «Varios valles») |
 | `points_added` | `total`: puntos que hay ahora (30 como mucho) | Recta: se ponen puntos (pellizco, toque, teclado o «Datos de ejemplo»). Se envía tras 1,5 s sin poner más |
 | `line_moved` | `source`: `hand` (mano), `touch` (dedo o ratón) o `controls` (teclado y deslizadores) | Recta: se suelta la recta después de moverla. Se envía tras 1,5 s sin moverla |
 | `best_fit_clicked` | `points`: cuántos puntos había | Recta: se pulsa «Ajuste óptimo» (también si faltan puntos: así se ve quién lo intenta antes de tiempo) |
-| `intro_viewed` | `module`: `convolution`, `knn` o `linear_regression` | Se muestra la introducción del módulo: sola la primera vez (o en cada visita sin localStorage) o al reabrirla |
+| `ball_released` | `level` (1 o 2), `learning_rate` (la tasa, redondeada a 2 cifras), `source`: `hand` (palma abierta), `button` («Soltar» o «Seguir») o `keyboard` (Enter o espacio sobre el mapa) | Descenso: se suelta la bolita para que baje sola |
+| `learning_rate_changed` | `value` (la tasa), `source`: `hands` (distancia entre las dos manos) o `slider` (control deslizante y sus botones − y +) | Descenso: se cambia la tasa. Se envía tras 1,5 s sin cambios, no uno por movimiento |
+| `diverged` | `level`, `learning_rate`, `steps` (pasos hasta salirse) | Descenso: la bolita se sale del mapa (más allá de 3 veces su tamaño) porque la tasa es demasiado alta |
+| `level_changed` | `level`: 1 (valle simple) o 2 (varios valles) | Descenso: se cambia de nivel |
+| `intro_viewed` | `module`: `convolution`, `knn`, `linear_regression` o `gradient_descent` | Se muestra la introducción del módulo: sola la primera vez (o en cada visita sin localStorage) o al reabrirla |
 | `intro_dismissed` | `module`, `seconds` que estuvo abierta | Se cierra con «Entendido, empezar» o Escape |
 | `intro_reopened` | `module` | Se pulsa «Ver instrucciones» (si ya estaba abierta, no cuenta) |
 | `quiz_pre_score` | `module`, `score` (aciertos), `total` (3) | Se responde el quiz previo («Listo, empezar»). Una vez por módulo y dispositivo (sin localStorage, en cada visita) |
 | `quiz_skipped` | `module` | Se pulsa «Saltar» en el quiz previo |
 | `quiz_post_score` | `module`, `score`, `total`, `seconds` desde que apareció el quiz final hasta que se respondió | Se responde el quiz final, que aparece al completar el módulo (una vez por visita) |
 | `feedback_sent` | `module`, `rating` (1–5) | Se guarda la opinión. El comentario nunca va a Analytics: solo a Firestore (`feedback/{id}`), y solo al pulsar «Enviar», haya o no consentimiento de métricas |
-| `share_clicked` | `module`: `convolution`, `knn`, `linear_regression` o `home` (portada); `method`: `native` (hoja del sistema), `copy` o `whatsapp` | Se pulsa «Compartir TáctilIA» (con Web Share) o una de sus alternativas |
+| `share_clicked` | `module`: `convolution`, `knn`, `linear_regression`, `gradient_descent` o `home` (portada); `method`: `native` (hoja del sistema), `copy` o `whatsapp` | Se pulsa «Compartir TáctilIA» (con Web Share) o una de sus alternativas |
 | `app_open` | `source`: el `utm_source` del enlace (p. ej. `share`) | La app se abre con `?utm_source=…`. Sin consentimiento al llegar, se envía si la persona acepta en esa misma visita |
 
-En «Recta con la mano», `feedback_sent` lleva `module: linear_regression`; la opinión se guarda cuando estén publicadas las reglas que lo aceptan.
+En «Recta con la mano», `feedback_sent` lleva `module: linear_regression` (las reglas publicadas lo aceptan).
+
+En «Bajar la montaña», el quiz tiene 4 opciones por pregunta (`total` sigue siendo 3: son 3 preguntas) y `feedback_sent` lleva `module: gradient_descent` (las reglas publicadas lo aceptan).
 
 Para añadir un evento, decláralo en la interfaz `EventosTactilIA`, que tipa sus datos.
 

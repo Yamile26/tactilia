@@ -167,25 +167,6 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Estado de la cámara y de la mano ---------- */
-.recta__estado {
-  display: grid;
-  gap: var(--e-3);
-  justify-items: start;
-  padding: var(--e-3) var(--e-4);
-  border-radius: var(--r-control);
-  background: var(--c-superficie);
-  border: 1px solid var(--c-borde);
-}
-
-.recta__estado > p {
-  margin: 0;
-}
-
-.recta__estado.carga {
-  justify-items: stretch;
-}
-
 /* ---------- Controles ---------- */
 .recta__instruccion {
   margin: 0;

@@ -4,23 +4,24 @@
  * (o con el dedo) y mira cómo cambia el error. «Ajuste óptimo» la lleva a la
  * de mínimos cuadrados. Funciona igual sin cámara, con el dedo.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
-import { AvisoCamara, PantallaPermiso } from "../../camara/PantallaPermiso";
+import { PantallaPermiso } from "../../camara/PantallaPermiso";
 import { useCamara } from "../../camara/useCamara";
 import { useAnunciar } from "../../componentes/Anunciador";
 import { BotonAyudaVideo, BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
 import { TextoDecodificado } from "../../componentes/TextoDecodificado";
-import { useFondo } from "../../fondo/contexto";
 import { useFondoSutil } from "../../fondo/useFondoSutil";
 import { useMovimientoReducido } from "../../lib/useMovimientoReducido";
 import { usePantallaCompleta } from "../../lib/usePantallaCompleta";
 import { ZOOM_COMPLETO, ZOOM_ESCENA } from "../../manos/geometria";
 import type { Gesto } from "../../manos/gestos";
 import type { Puntero } from "../../manos/puntero";
+import { EstadoManos } from "../../manos/EstadoManos";
 import { DEPURACION, PanelDepuracion } from "../../manos/PanelDepuracion";
 import { useManos } from "../../manos/useManos";
 import { useTactil } from "../../manos/useTactil";
+import { useAspectoVideo, useFondoQuieto, usePantallaAncha, useVideoEspejo } from "../../manos/vista";
 import { useEnfocarAlEntrar } from "../../pantallas/useEnfocarAlEntrar";
 import { Cierre } from "../../quiz/Cierre";
 import { guardarPrevio, leerPrevio, type ResultadoPrevio } from "../../quiz/estado";
@@ -226,7 +227,6 @@ const leer = (i: Interaccion): Lectura => {
   };
 };
 
-const NOMBRE_GESTO: Record<Gesto, string> = { pellizco: "pellizco", palma: "palma abierta", puno: "puño", ninguno: "mano" };
 const MS_ANIMACION = 900;
 const M_DESLIZADOR = 5;
 const B_DESLIZADOR = { min: -10, max: 20 };
@@ -779,121 +779,6 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
   );
 }
 
-interface PropsEstado {
-  conCamara: boolean;
-  camara: ReturnType<typeof useCamara>;
-  manos: ReturnType<typeof useManos>;
-  vistas: { n: number; gesto: Gesto };
-  errorCamara: ReturnType<typeof useCamara>["error"];
-  alUsarCamara(): Promise<void>;
-  alUsarDedo(): void;
-}
-
-const mb = (bytes: number) => (bytes / 1_000_000).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** Qué pasa con la cámara y el detector de manos, y qué hacer */
-function EstadoManos({ conCamara, camara, manos, vistas, errorCamara, alUsarCamara, alUsarDedo }: PropsEstado) {
-  const reintentar = useRef<HTMLButtonElement>(null);
-  const hayError = Boolean(errorCamara) || manos.estado === "error";
-  useEffect(() => {
-    if (hayError) reintentar.current?.focus();
-  }, [hayError]);
-
-  if (!conCamara) {
-    return (
-      <div className="recta__estado">
-        <p>Sin cámara: juegas con el dedo.</p>
-        <button className="boton boton--secundario boton--compacto" type="button" disabled={camara.estado === "pidiendo"} onClick={() => void alUsarCamara()}>
-          {camara.estado === "pidiendo" ? "Esperando permiso…" : "Usar la cámara"}
-        </button>
-        {errorCamara && <AvisoCamara error={errorCamara} />}
-      </div>
-    );
-  }
-  if (errorCamara) {
-    return (
-      <div className="recta__estado">
-        <AvisoCamara error={errorCamara} />
-        <div className="recta__botones">
-          <button ref={reintentar} className="boton boton--compacto" type="button" onClick={() => void alUsarCamara()}>
-            Intentar de nuevo
-          </button>
-          <button className="boton boton--secundario boton--compacto" type="button" onClick={alUsarDedo}>
-            Seguir con el dedo
-          </button>
-        </div>
-      </div>
-    );
-  }
-  if (manos.estado === "error") {
-    return (
-      <div className="recta__estado">
-        <div className="aviso" role="alert">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v6M12 16.5v.5" />
-          </svg>
-          <p>
-            <strong>{manos.error === "descarga" ? "No se pudo descargar el detector de manos" : "El detector de manos no pudo arrancar"}</strong>
-            <br />
-            <span>
-              {manos.error === "descarga" ? "Revisa tu conexión y vuelve a intentarlo." : "Vuelve a intentarlo o recarga la página."} Mientras
-              tanto, el dedo funciona.
-            </span>
-          </p>
-        </div>
-        <div className="recta__botones">
-          <button ref={reintentar} className="boton boton--compacto" type="button" onClick={manos.reintentar}>
-            Reintentar
-          </button>
-          <button className="boton boton--secundario boton--compacto" type="button" onClick={alUsarDedo}>
-            Seguir con el dedo
-          </button>
-        </div>
-      </div>
-    );
-  }
-  if (manos.estado === "descargando" || manos.estado === "apagado") {
-    const { recibidos, total } = manos.progreso;
-    const pct = total ? Math.round((recibidos / total) * 100) : 0;
-    const texto = total ? `Descargando el detector de manos: ${mb(recibidos)} de ${mb(total)} MB` : "Descargando el detector de manos";
-    return (
-      <div className="recta__estado carga">
-        <div className="carga__fila">
-          <span>{texto}</span>
-          <span className="mono" aria-hidden="true">
-            {pct} %
-          </span>
-        </div>
-        <div className="carga__pista" role="progressbar" aria-label="Descarga del detector de manos" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={`${pct} %. ${texto}`}>
-          <span style={{ "--p": `${pct}%` } as CSSProperties} />
-        </div>
-        <p className="texto-suave">Una sola vez. Mientras tanto, ya puedes usar el dedo.</p>
-      </div>
-    );
-  }
-  if (manos.estado === "preparando" || camara.estado !== "activa") {
-    return (
-      <div className="recta__estado">
-        <p>{camara.estado === "pidiendo" ? "Esperando permiso…" : "Preparando el detector en tu teléfono…"}</p>
-      </div>
-    );
-  }
-  return (
-    <div className="recta__estado">
-      <p>
-        {vistas.n === 0 ? "Muestra tu mano a la cámara." : vistas.n === 1 ? `Veo tu mano: ${NOMBRE_GESTO[vistas.gesto]}.` : "Veo tus dos manos."}
-        {manos.delegado === "CPU" && <span className="texto-suave"> Tu equipo usa la CPU: la mano puede ir un poco más lenta.</span>}
-      </p>
-      {camara.variasCamaras && (
-        <button className="boton boton--secundario boton--compacto" type="button" onClick={() => void camara.cambiar()}>
-          Cambiar cámara
-        </button>
-      )}
-    </div>
-  );
-}
-
 interface PropsDeslizador {
   id: string;
   etiqueta: string;
@@ -949,71 +834,4 @@ function Deslizador({ id, etiqueta, valor, min, max, paso, alCambiar }: PropsDes
       </div>
     </div>
   );
-}
-
-/** ¿Pantalla ancha (≥ 900 px)? La misma frontera que recta.css */
-function usePantallaAncha() {
-  const consulta = "(min-width: 900px)";
-  const [ancha, setAncha] = useState(() => matchMedia(consulta).matches);
-  useEffect(() => {
-    const m = matchMedia(consulta);
-    const alCambiar = () => setAncha(m.matches);
-    m.addEventListener("change", alCambiar);
-    return () => m.removeEventListener("change", alCambiar);
-  }, []);
-  return ancha;
-}
-
-/** Proporción del video de la cámara (4/3 sin cámara), para que la escena la tome en pantalla ancha */
-function useAspectoVideo(video: RefObject<HTMLVideoElement | null>, activa: boolean) {
-  const [aspecto, setAspecto] = useState("4 / 3");
-  useEffect(() => {
-    const v = video.current;
-    if (!v || !activa) return setAspecto("4 / 3");
-    const leerlo = () => v.videoWidth && v.videoHeight && setAspecto(`${v.videoWidth} / ${v.videoHeight}`);
-    leerlo();
-    // «resize»: el teléfono gira o la cámara cambia de resolución
-    v.addEventListener("loadedmetadata", leerlo);
-    v.addEventListener("resize", leerlo);
-    return () => {
-      v.removeEventListener("loadedmetadata", leerlo);
-      v.removeEventListener("resize", leerlo);
-    };
-  }, [video, activa]);
-  return aspecto;
-}
-
-/**
- * Un segundo <video> con el mismo stream que el oculto (el que lee el
- * detector), para mostrar la cámara bajo el lienzo. Mostrar un MediaStream en
- * dos elementos no lo decodifica dos veces.
- */
-function useVideoEspejo(origen: RefObject<HTMLVideoElement | null>, activa: boolean) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const o = origen.current;
-    const v = ref.current;
-    if (!o || !v || !activa) return;
-    const copiar = () => {
-      if (v.srcObject !== o.srcObject) v.srcObject = o.srcObject;
-      void v.play().catch(() => {});
-    };
-    copiar();
-    o.addEventListener("loadedmetadata", copiar); // otra cámara: otro stream
-    return () => {
-      o.removeEventListener("loadedmetadata", copiar);
-      v.srcObject = null;
-    };
-  }, [origen, activa]);
-  return ref;
-}
-
-/** Detiene el fondo animado mientras dure (sin guardar la preferencia); al terminar, vuelve a la de la persona */
-function useFondoQuieto(activo: boolean) {
-  const { control, pausado } = useFondo();
-  useEffect(() => {
-    if (!control || !activo) return;
-    control.setPausa(true);
-    return () => control.setPausa(pausado);
-  }, [control, activo, pausado]);
 }

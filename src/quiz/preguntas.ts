@@ -121,7 +121,49 @@ export const PREGUNTAS: Record<IdModuloAnalytics, Pregunta[]> = {
       explicacion: "Es cuánto se equivoca la recta en ese punto: lo que mide el dato menos lo que predice la recta.",
     },
   ],
+  // 4 opciones por pregunta (las otras tienen 3). El orden se baraja al mostrarlas.
+  gradient_descent: [
+    {
+      id: "que_hace",
+      enunciado: "¿Qué hace el descenso de gradiente?",
+      opciones: [
+        { id: "a", texto: "Sube hasta el punto más alto del error" },
+        { id: "b", texto: "Prueba valores al azar hasta acertar" },
+        { id: "c", texto: "Mueve los parámetros en la dirección en que el error baja más rápido" },
+        { id: "d", texto: "Memoriza los datos" },
+      ],
+      correcta: "c",
+      explicacion: "En cada paso mira hacia dónde baja más rápido el error (lo contrario del gradiente) y mueve los parámetros un poco hacia allá.",
+    },
+    {
+      id: "tasa_alta",
+      enunciado: "¿Qué pasa si la tasa de aprendizaje es muy alta?",
+      opciones: [
+        { id: "a", texto: "Llega más lento, pero seguro" },
+        { id: "b", texto: "Da pasos demasiado grandes, rebota y puede alejarse del mínimo" },
+        { id: "c", texto: "No cambia nada" },
+        { id: "d", texto: "Se queda quieta" },
+      ],
+      correcta: "b",
+      explicacion: "Cada paso se pasa del fondo y cae al otro lado; si es muy grande, cae cada vez más arriba y se aleja.",
+    },
+    {
+      id: "valles",
+      enunciado: "En un paisaje con varios valles, ¿qué puede pasar al bajar siempre cuesta abajo?",
+      opciones: [
+        { id: "a", texto: "Siempre llega al valle más hondo" },
+        { id: "b", texto: "Nunca se detiene" },
+        { id: "c", texto: "Sube por la ladera" },
+        { id: "d", texto: "Puede quedarse atascada en un valle que no es el más hondo (mínimo local)" },
+      ],
+      correcta: "d",
+      explicacion: "Solo ve el terreno que tiene cerca: si alrededor todo sube, se detiene, aunque haya un valle más hondo en otra parte.",
+    },
+  ],
 };
+
+/** ¿El módulo ya tiene sus preguntas? (si no, se salta el quiz) */
+export const tieneQuiz = (m: IdModuloAnalytics) => PREGUNTAS[m].length > 0;
 
 /** Copia barajada (Fisher–Yates); azar inyectable para las pruebas */
 export function barajar<T>(lista: readonly T[], azar: () => number = Math.random): T[] {
