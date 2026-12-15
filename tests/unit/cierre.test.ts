@@ -5,18 +5,20 @@ import { barajar, PREGUNTAS, puntuar } from "../../src/quiz/preguntas.ts";
 import { documentoFeedback, MAX_COMENTARIO, nuevoIdFeedback } from "../../src/servicios/documentoFeedback.ts";
 import { fuenteDeLaUrl } from "../../src/servicios/utm.ts";
 
-/** Módulos con el quiz pendiente (lista vacía en preguntas.ts, marcada PENDIENTE): se saltan el quiz */
-const QUIZ_PENDIENTE = new Set(["gradient_descent"]);
+/** Opciones por pregunta: 3, salvo «Bajar la montaña», con 4 */
+const OPCIONES: Record<string, number> = { gradient_descent: 4 };
 
-test("cada módulo tiene 3 preguntas de 3 opciones, con la correcta entre ellas y una explicación", () => {
+test("cada módulo tiene 3 preguntas (de 3 o 4 opciones), con la correcta entre ellas y una explicación", () => {
   for (const [modulo, ps] of Object.entries(PREGUNTAS)) {
-    if (QUIZ_PENDIENTE.has(modulo) && ps.length === 0) continue;
+    const n = OPCIONES[modulo] ?? 3;
     assert.equal(ps.length, 3, modulo);
+    // La correcta no siempre en el mismo lugar de la lista
+    if (n === 4) assert.ok(new Set(ps.map((p) => p.opciones.findIndex((o) => o.id === p.correcta))).size > 1, modulo);
     for (const p of ps) {
-      assert.equal(p.opciones.length, 3, p.id);
+      assert.equal(p.opciones.length, n, p.id);
       assert.ok(p.opciones.some((o) => o.id === p.correcta), p.id);
       assert.ok(p.explicacion.length > 20, p.id);
-      assert.equal(new Set(p.opciones.map((o) => o.id)).size, 3, p.id);
+      assert.equal(new Set(p.opciones.map((o) => o.id)).size, n, p.id);
     }
   }
 });

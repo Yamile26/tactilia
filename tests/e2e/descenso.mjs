@@ -55,9 +55,15 @@ const nav = await chromium.launch({
 
 const DEL_DETECTOR = /\/modelos\/(hand-landmarker|mediapipe-vision)|\/assets\/mediapipe-/;
 
-async function abrir({ w = 414, h = 896, ruta = "/modulo/descenso", intro = true, consulta = "" } = {}) {
-  const ctx = await nav.newContext({ viewport: { width: w, height: h }, permissions: ["camera"], serviceWorkers: "block", hasTouch: true });
-  await ctx.addInitScript((intro) => intro && localStorage.setItem("tactilia-intro-vista-gradient_descent", "1"), intro);
+async function abrir({ w = 414, h = 896, ruta = "/modulo/descenso", intro = true, quiz = true, consulta = "", tactil = true } = {}) {
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, permissions: ["camera"], serviceWorkers: "block", hasTouch: tactil });
+  await ctx.addInitScript(
+    ({ intro, quiz }) => {
+      if (intro) localStorage.setItem("tactilia-intro-vista-gradient_descent", "1");
+      if (quiz) localStorage.setItem("tactilia-quiz-pre-gradient_descent", "saltado");
+    },
+    { intro, quiz },
+  );
   await ctx.route(/google|firebase|gstatic/, (r) => r.abort());
   const pag = await ctx.newPage();
   const registro = { eventos: [], errores: [], descargas: [] };
@@ -129,13 +135,18 @@ console.log("\nA. Portada");
 // ---------------------------------------------------------------------------
 console.log("\nB. Con el dedo (414 px)");
 {
-  const { ctx, pag, registro } = await abrir({ intro: false });
+  const { ctx, pag, registro } = await abrir({ intro: false, quiz: false });
   await pag.locator(".intro").waitFor({ timeout: 10_000 }).catch(() => {});
   comprobar((await pag.locator(".intro").count()) === 1, "la introducción se abre la primera vez");
   const textoIntro = await pag.locator(".intro").innerText();
   comprobar(/Qué vas a aprender/.test(textoIntro) && /Cómo se juega/.test(textoIntro) && /Tu meta/.test(textoIntro), "intro con los tres bloques");
   await pag.getByRole("button", { name: "Entendido, empezar" }).click();
-  comprobar((await pag.getByText("Antes de empezar: 3 preguntas rápidas").count()) === 0, "sin quiz previo mientras las preguntas estén pendientes");
+  comprobar(await pag.getByText("Antes de empezar: 3 preguntas rápidas").isVisible(), "quiz previo");
+  const opciones = await pag.locator(".quiz__pregunta").evaluateAll((fs) => fs.map((f) => f.querySelectorAll("input[type=radio]").length));
+  comprobar(opciones.length === 3 && opciones.every((n) => n === 4), `3 preguntas de 4 opciones (${opciones.join(", ")})`);
+  comprobar(/dirección en que el error baja más rápido/.test(await pag.locator(".quiz").innerText()), "con las preguntas del descenso");
+  comprobar(!/Solo ve el terreno/.test(await pag.locator(".quiz").innerText()), "sin explicaciones en el previo");
+  await pag.getByRole("button", { name: "Saltar" }).click();
   comprobar(await pag.getByText(/video y los puntos de tu mano se procesan aquí/).isVisible(), "pantalla previa con el aviso de privacidad");
   await pag.getByRole("button", { name: "Jugar con el dedo" }).click();
   await pag.locator(".descenso__escena").waitFor();
@@ -235,9 +246,7 @@ console.log("\nB. Con el dedo (414 px)");
   comprobar(/mínimo local/.test(await pag.locator(".descenso__aviso").innerText()), "lo explica: «mínimo local»");
   comprobar(s.meta.valles, "meta 3 cumplida");
   await pag.waitForTimeout(300);
-  comprobar(await pag.getByText("¡Completaste el módulo!").first().isVisible(), "las tres metas completan el módulo");
-  comprobar((await pag.getByText("Ahora, las mismas 3 preguntas").count()) === 0, "sin quiz final mientras esté pendiente");
-  comprobar((await pag.locator(".feedback").count()) === 0, "sin «¿Qué tal estuvo?» (las reglas de Firestore aún no aceptan este módulo)");
+  comprobar((await pag.getByText("Ahora, las mismas 3 preguntas").count()) === 1, "las tres metas completan el módulo: aparece el quiz final");
   comprobar((await pag.locator(".descenso__hecho").count()) === 3, "las tres metas con ✓");
   // Desde el otro lado, al valle más hondo
   await arrastrar(pag, [s.bolita.a, s.bolita.b], [3.2, 1.5]);
@@ -249,6 +258,14 @@ console.log("\nB. Con el dedo (414 px)");
   await pag.getByText("1 · Valle simple").click();
   await pag.waitForTimeout(100);
   comprobar((await estado(pag)).mapa.pintados === 2, "volver al nivel 1 no repinta: sale de la caché");
+  // Quiz final: las correctas, y luego las explicaciones y la opinión
+  const quizFinal = pag.locator(".quiz").last();
+  for (const t of ["Mueve los parámetros", "Da pasos demasiado grandes", "Puede quedarse atascada"]) await quizFinal.getByText(t).click();
+  await quizFinal.getByRole("button", { name: "Ver mi resultado" }).click();
+  await pag.waitForTimeout(300);
+  const resultado = await pag.locator(".cierre").innerText();
+  comprobar(/3\/3/.test(resultado) && /Solo ve el terreno/.test(resultado), "resultado 3/3 con las explicaciones");
+  comprobar(await pag.getByText("¿Qué tal estuvo?").isVisible(), "pide la opinión (gradient_descent ya está en las reglas)");
   comprobar(/gradiente/.test(await pag.locator(".descenso__explicacion").innerText()) && /tasa de aprendizaje/.test(await pag.locator(".descenso__explicacion").innerText()), "texto «¿Qué es el gradiente?»");
 
   await pag.waitForTimeout(1700); // las métricas de la tasa esperan 1,5 s
@@ -306,7 +323,8 @@ console.log("\nD. Con la cámara (video falso de una mano)");
   comprobar(m1.detectadas >= 1, `ve la mano del video (${m1.detectadas}); ${m1.inferenciasPorSegundo} inferencias/s, ${m1.msInferencia} ms`);
   comprobar(/Veo tu mano/.test(await pag.locator(".manos-estado").innerText()), "lo dice: «Veo tu mano…»");
   comprobar(await pag.locator(".descenso__mini").isVisible(), "se ve la cámara en chico");
-  comprobar(/sepáralas para subirla/.test(await pag.locator(".descenso__tasa").innerText()), "explica la tasa con dos manos");
+  comprobar((await pag.getByRole("button", { name: "Tasa con dos manos" }).getAttribute("aria-pressed")) === "false", "pantalla táctil y estrecha: la tasa con dos manos empieza apagada");
+  comprobar(/Muévela con el control/.test(await pag.locator(".descenso__tasa").innerText()), "y se usa el control deslizante");
   comprobar(evento(registro, "camera_permission").some((e) => e.includes('"granted"')), "evento camera_permission(granted)");
   // En marcha con la cámara: el mapa no se repinta
   await pag.getByRole("button", { name: "Soltar" }).click();
@@ -317,7 +335,8 @@ console.log("\nD. Con la cámara (video falso de una mano)");
   comprobar((await pag.locator(".descenso__mini").count()) === 0, "«Ver la cámara» la oculta");
   await pag.getByRole("button", { name: "Tasa con dos manos" }).click();
   await pag.waitForTimeout(1500);
-  comprobar(!(await pag.evaluate(() => window.__manos.ultimoError)), "una mano: sin errores");
+  comprobar(/sepáralas para subirla/.test(await pag.locator(".descenso__tasa").innerText()), "el botón la enciende: explica la tasa con dos manos");
+  comprobar(!(await pag.evaluate(() => window.__manos.ultimoError)), "dos manos: sin errores");
 
   const ocultar = (oculta) =>
     pag.evaluate((oculta) => {
@@ -343,6 +362,18 @@ console.log("\nD. Con la cámara (video falso de una mano)");
   const fuera = await pag.evaluate(() => ({ manos: Boolean(window.__manos), descenso: Boolean(window.__descenso), video: [...document.querySelectorAll("video")].some((v) => v.srcObject) }));
   comprobar(!fuera.manos && !fuera.descenso && !fuera.video, "al salir del módulo: cámara, detector y escena fuera");
   comprobar(registro.errores.filter((e) => !/XNNPACK/.test(e)).length === 0, `sin errores${registro.errores.length ? ": " + registro.errores.slice(0, 3).join(" | ") : ""}`);
+  await ctx.close();
+}
+
+{
+  // Escritorio (ratón, ≥ 900 px): la tasa con dos manos empieza encendida, y el botón la apaga
+  const { ctx, pag } = await abrir({ w: 1440, h: 900, consulta: "?delegado=cpu", tactil: false });
+  await pag.getByRole("button", { name: "Activar cámara" }).click();
+  const boton = pag.getByRole("button", { name: "Tasa con dos manos" });
+  await boton.waitFor({ timeout: 60_000 });
+  comprobar((await boton.getAttribute("aria-pressed")) === "true", "escritorio: la tasa con dos manos empieza encendida");
+  await boton.click();
+  comprobar((await boton.getAttribute("aria-pressed")) === "false" && /Muévela con el control/.test(await pag.locator(".descenso__tasa").innerText()), "escritorio: el botón la apaga");
   await ctx.close();
 }
 

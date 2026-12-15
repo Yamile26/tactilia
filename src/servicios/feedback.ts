@@ -17,7 +17,7 @@ export { MAX_COMENTARIO, nuevoIdFeedback } from "./documentoFeedback";
 
 /** Módulos que firestore.rules acepta en feedback/{id}. Los demás no muestran
  *  «¿Qué tal estuvo?» hasta que se publiquen unas reglas que los incluyan. */
-export const OPINION_ACEPTADA: readonly IdModuloAnalytics[] = ["convolution", "knn", "linear_regression"];
+export const OPINION_ACEPTADA: readonly IdModuloAnalytics[] = ["convolution", "knn", "linear_regression", "gradient_descent"];
 
 const VERSION = 1;
 /** Sin respuesta en este tiempo, se avisa (el envío puede seguir en cola) */

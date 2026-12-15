@@ -39,7 +39,7 @@
 
 En «Recta con la mano», `feedback_sent` lleva `module: linear_regression`; la opinión se guarda cuando estén publicadas las reglas que lo aceptan.
 
-En «Bajar la montaña» (`gradient_descent`) aún no hay quiz (las preguntas están pendientes: `PENDIENTE(quiz descenso)` en `src/quiz/preguntas.ts`), así que no hay `quiz_pre_score`, `quiz_skipped` ni `quiz_post_score` para este módulo. Tampoco se pide opinión: `firestore.rules` no acepta `gradient_descent` en `feedback` (falta añadirlo a la regla y a `OPINION_ACEPTADA`).
+En «Bajar la montaña», el quiz tiene 4 opciones por pregunta (`total` sigue siendo 3: son 3 preguntas) y `feedback_sent` lleva `module: gradient_descent`; la opinión se guarda cuando estén publicadas las reglas que lo aceptan.
 
 Para añadir un evento, decláralo en la interfaz `EventosTactilIA`, que tipa sus datos.
 

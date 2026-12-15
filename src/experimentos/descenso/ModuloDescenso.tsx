@@ -115,7 +115,7 @@ export default function ModuloDescenso() {
   const camara = useCamara(video);
   const [fuente, setFuente] = useState<Fuente>("ninguna");
   const [previo, setPrevio] = useState<ResultadoPrevio | null>(() => leerPrevio(MODULO));
-  // PENDIENTE(quiz descenso): sin preguntas todavía, no hay quiz previo (preguntas.ts)
+  // Sin preguntas (tieneQuiz), el módulo se salta el quiz previo
   const conQuiz = tieneQuiz(MODULO);
 
   const inicio = useRef(performance.now());
@@ -190,7 +190,6 @@ export default function ModuloDescenso() {
               cierre={<Cierre modulo={MODULO} completado={completado} previo={previo} />}
             />
           ) : previo === null && conQuiz ? (
-            // PENDIENTE(quiz descenso): aquí entra el quiz previo en cuanto preguntas.ts tenga las 3 preguntas
             <Quiz
               modulo={MODULO}
               modo="pre"
@@ -295,7 +294,9 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
   const metaRef = useRef(meta);
   const [mostrarMano, setMostrarMano] = useState(true);
   const [verCamara, setVerCamara] = useState(true);
-  const [dosManos, setDosManos] = useState(true);
+  // Tasa con dos manos: encendida en escritorio; en pantallas táctiles o estrechas, apagada
+  // (se usa el control deslizante, y detectar 2 manos cuesta: ver docs/estado.md). El botón la cambia.
+  const [dosManos, setDosManos] = useState(dosManosPorDefecto);
   const [vistas, setVistas] = useState({ n: 0, gesto: "ninguno" as Gesto });
 
   const conCamara = fuente === "camara";
@@ -779,7 +780,8 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
         <section className="panel descenso__tasa" aria-labelledby="titulo-tasa">
           <h2 id="titulo-tasa">Tasa de aprendizaje</h2>
           <p className="descenso__ayuda-tasa">
-            Cuánto avanza en cada paso. {conCamara ? "Con dos manos: sepáralas para subirla, júntalas para bajarla." : "Muévela con el control."}
+            Cuánto avanza en cada paso.{" "}
+            {conCamara && dosManos ? "Con dos manos: sepáralas para subirla, júntalas para bajarla." : "Muévela con el control."}
           </p>
           <div className="deslizador">
             <div className="deslizador__cabecera">
@@ -927,6 +929,11 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
       {DEPURACION && <PanelDepuracion estado={conCamara ? manos.estado : "sin cámara (dedo)"} errorCamara={errorCamara && `cámara: ${errorCamara}`} />}
     </div>
   );
+}
+
+/** ¿Escritorio? Puntero fino (ratón) y pantalla ancha. Táctil o estrecha: no. */
+export function dosManosPorDefecto(): boolean {
+  return matchMedia("(pointer: fine) and (min-width: 900px)").matches;
 }
 
 function ItemMeta({ hecho, children }: { hecho: boolean; children: React.ReactNode }) {

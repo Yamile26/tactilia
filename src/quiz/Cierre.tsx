@@ -30,7 +30,7 @@ export function Cierre({ modulo, completado, previo }: Props) {
   const gracias = useRef<HTMLParagraphElement>(null);
 
   // Al completar: aparece el quiz final (una vez por visita) y se avisa.
-  // Un módulo sin preguntas todavía (PENDIENTE en preguntas.ts) pasa directo al final.
+  // Un módulo sin preguntas todavía (lista vacía en preguntas.ts) pasa directo al final.
   const conQuiz = tieneQuiz(modulo);
   useEffect(() => {
     if (!completado || paso) return;
@@ -60,7 +60,7 @@ export function Cierre({ modulo, completado, previo }: Props) {
           }}
         />
       )}
-      {/* PENDIENTE(quiz descenso): sin preguntas, solo la felicitación (y la opinión, si las reglas la aceptan) */}
+      {/* Sin preguntas: solo la felicitación (y la opinión, si las reglas la aceptan) */}
       {paso?.tipo === "sin_quiz" &&
         (opinion === "pendiente" ? (
           <>
