@@ -148,6 +148,11 @@ console.log("\nB. Con el dedo (414 px)");
   comprobar(/Qué vas a aprender/.test(textoIntro) && /Cómo se juega/.test(textoIntro) && /Tu meta/.test(textoIntro), "intro con los tres bloques");
   await pag.getByRole("button", { name: "Entendido, empezar" }).click();
   comprobar(await pag.getByText("Antes de empezar: 3 preguntas rápidas").isVisible(), "quiz previo");
+  const opciones = await pag.locator(".quiz__pregunta").evaluateAll((fs) => fs.map((f) => f.querySelectorAll("input[type=radio]").length));
+  comprobar(opciones.length === 3 && opciones.every((n) => n === 4), `3 preguntas de 4 opciones (${opciones.join(", ")})`);
+  const textoQuiz = await pag.locator(".quiz").innerText();
+  comprobar(/Inclinación|inclinación/.test(textoQuiz) && /x = 0/.test(textoQuiz), "con el vocabulario del módulo (inclinación, altura en x = 0)");
+  comprobar(!/cada paso a la derecha/.test(textoQuiz), "sin explicaciones en el previo");
   await pag.getByRole("button", { name: "Saltar" }).click();
   comprobar(await pag.getByText(/video y los puntos de tu mano se procesan aquí/).isVisible(), "pantalla previa con el aviso de privacidad");
   await pag.getByRole("button", { name: "Jugar con el dedo" }).click();
@@ -197,7 +202,14 @@ console.log("\nB. Con el dedo (414 px)");
   await pag.getByRole("button", { name: "Subir Altura en x = 0 (b)" }).click();
   await pag.waitForTimeout(300);
   comprobar((await pag.getByText("Ahora, las mismas 3 preguntas").count()) === 1, "moverla tú cerca del mínimo completa el módulo (aparece el quiz final)");
-  comprobar((await pag.locator(".feedback, [aria-labelledby='titulo-feedback']").count()) === 0, "sin «¿Qué tal estuvo?» (las reglas de Firestore aún no aceptan este módulo)");
+  // Quiz final: las correctas, y luego las explicaciones y la opinión
+  const quizFinal = pag.locator(".quiz").last();
+  for (const t of ["El promedio de las distancias verticales", "Que tiene el menor error posible", "La inclinación de la recta"]) await quizFinal.getByText(t).click();
+  await quizFinal.getByRole("button", { name: "Ver mi resultado" }).click();
+  await pag.waitForTimeout(300);
+  const resultado = await pag.locator(".cierre").innerText();
+  comprobar(/3\/3/.test(resultado) && /cada paso a la derecha/.test(resultado), "resultado 3/3 con las explicaciones");
+  comprobar(await pag.getByText("¿Qué tal estuvo?").isVisible(), "pide la opinión");
 
   await pag.waitForTimeout(1700); // las métricas esperan 1,5 s
   for (const n of ["module_started", "points_added", "line_moved", "best_fit_clicked", "module_completed"])

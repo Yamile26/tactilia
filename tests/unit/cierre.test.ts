@@ -5,8 +5,8 @@ import { barajar, PREGUNTAS, puntuar } from "../../src/quiz/preguntas.ts";
 import { documentoFeedback, MAX_COMENTARIO, nuevoIdFeedback } from "../../src/servicios/documentoFeedback.ts";
 import { fuenteDeLaUrl } from "../../src/servicios/utm.ts";
 
-/** Opciones por pregunta: 3, salvo «Bajar la montaña», con 4 */
-const OPCIONES: Record<string, number> = { gradient_descent: 4 };
+/** Opciones por pregunta: 3, salvo «Recta con la mano» y «Bajar la montaña», con 4 */
+const OPCIONES: Record<string, number> = { linear_regression: 4, gradient_descent: 4 };
 
 test("cada módulo tiene 3 preguntas (de 3 o 4 opciones), con la correcta entre ellas y una explicación", () => {
   for (const [modulo, ps] of Object.entries(PREGUNTAS)) {

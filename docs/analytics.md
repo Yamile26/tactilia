@@ -37,7 +37,7 @@
 | `share_clicked` | `module`: `convolution`, `knn`, `linear_regression`, `gradient_descent` o `home` (portada); `method`: `native` (hoja del sistema), `copy` o `whatsapp` | Se pulsa «Compartir TáctilIA» (con Web Share) o una de sus alternativas |
 | `app_open` | `source`: el `utm_source` del enlace (p. ej. `share`) | La app se abre con `?utm_source=…`. Sin consentimiento al llegar, se envía si la persona acepta en esa misma visita |
 
-En «Recta con la mano», `feedback_sent` lleva `module: linear_regression` (las reglas publicadas lo aceptan).
+En «Recta con la mano», el quiz tiene 4 opciones por pregunta (`total` sigue siendo 3) y `feedback_sent` lleva `module: linear_regression` (las reglas publicadas lo aceptan).
 
 En «Bajar la montaña», el quiz tiene 4 opciones por pregunta (`total` sigue siendo 3: son 3 preguntas) y `feedback_sent` lleva `module: gradient_descent` (las reglas publicadas lo aceptan).
 

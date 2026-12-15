@@ -220,7 +220,7 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **Piezas de vista compartidas** (salieron de «Recta» al hacer «Bajar la montaña»): `EstadoManos.tsx` (+ `estado.css`, clase `manos-estado`: sin cámara, errores con «Intentar de nuevo»/«Reintentar» y «Seguir con el dedo», descarga con progreso, «Veo tu mano…») y `vista.ts` (`usePantallaAncha`, `useAspectoVideo`, `useVideoEspejo`, `useFondoQuieto`). «Recta» las usa igual que antes (`npm run test:recta` pasa).
 
 ### Módulo «Recta con la mano» (regresión lineal), en `src/experimentos/recta/`
-- **Ruta:** `/modulo/recta`, tercera tarjeta de la portada. Flujo: introducción → quiz previo (3 preguntas) → pantalla de permiso (o «Jugar con el dedo») → laboratorio → quiz final.
+- **Ruta:** `/modulo/recta`, tercera tarjeta de la portada. Flujo: introducción → quiz previo (3 preguntas de 4 opciones: qué mide el MSE, qué es la «mejor» recta, qué controla m; con el vocabulario del módulo: «Inclinación (m)», «Altura en x = 0 (b)», «Ajuste óptimo») → pantalla de permiso (o «Jugar con el dedo») → laboratorio → quiz final → opinión.
 - **Gráfico** (lienzo con ejes 0–10, sobre el video con un velo del color del fondo):
   - Modo «Poner puntos»: pellizco o toque pone un punto; sobre un punto, lo quita (30 como mucho).
   - Modo «Mover recta»: una mano (o un dedo) arrastra la recta entera; con dos manos (o dos dedos), una fija el pivote y la otra la inclinación. Con el dedo también hay manijas: el centro mueve, el extremo inclina.
@@ -339,7 +339,6 @@ Ruta `/modulo/camara`, tarjeta «> clasificación». MobileNet convierte cada cu
 - **og:image absoluta:** hoy es relativa. En Vercel se completa sola con el dominio de producción; si no, definir `VITE_SITIO_URL`.
 - **Recta con la mano (en `main` desde 2026-12-14):**
   - Probar en teléfonos reales (lista en el mensaje de entrega): el detector en GPU real, la distancia de la mano, el pellizco con poca luz.
-  - Revisar las 3 preguntas del quiz (`linear_regression` en `src/quiz/preguntas.ts`).
   - Comprobar que Vercel sirva comprimidos el modelo y el wasm de `public/modelos/` (el wasm baja de 14,8 a ~4,2 MB con gzip).
 - **Bajar la montaña (en `main` desde 2026-12-14):**
   - Probar en teléfonos reales: la palma abierta y el puño con poca luz, la tasa con dos manos (¿se distinguen bien juntas?) y el costo de detectar 2 manos en gama baja.
