@@ -33,6 +33,22 @@
   font-size: var(--t-2);
 }
 
+/* Para qué sirve: la primera frase, más grande y en el color del texto */
+.intro .intro__proposito {
+  font-size: var(--t-2);
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--c-texto);
+  max-width: 48ch;
+}
+
+/* La analogía: con una franja de luz, como una cita */
+.intro .intro__analogia {
+  padding-left: var(--e-3);
+  border-left: 3px solid var(--c-luz);
+  color: var(--c-texto);
+}
+
 .intro p {
   color: var(--c-texto-suave);
 }
@@ -181,6 +197,11 @@
   .intro__paso {
     font-size: var(--t-0);
     line-height: 1.45;
+  }
+
+  .intro .intro__proposito {
+    font-size: var(--t-1);
+    line-height: 1.35;
   }
 
   .intro__bloques {

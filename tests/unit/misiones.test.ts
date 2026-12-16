@@ -3,19 +3,25 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  acierta,
   avanzar,
   esperaActual,
   estadoInicial,
   INACTIVIDAD_MS,
+  logroDe,
   mostrarPista,
   palabrasFraseMasLarga,
+  pasoPrediccion,
   pistaActual,
   terminada,
   textosDe,
+  textosSentido,
   tocaPista,
   vistaPaso,
+  vistaPrediccion,
   type Mision,
 } from "../../src/misiones/motor.ts";
+import { votar } from "../../src/experimentos/camara/votacion.ts";
 import { NOMBRE_DEMO } from "../../src/misiones/demos.ts";
 import { ESTADOS_DE_ESPERA_KNN, MISION_KNN, type EstadoKnn } from "../../src/experimentos/camara/mision.ts";
 import { MISION_FILTROS, MUESTRAS_FILTROS, type EstadoFiltros } from "../../src/experimentos/filtros/mision.ts";
@@ -118,7 +124,7 @@ test("frases: cuenta las palabras de la más larga", () => {
 });
 
 // ---------- k-NN ----------
-const base: EstadoKnn = { fase: "permiso", camara: "inactiva", ejemplos: [0, 0], maximo: 30, cambiosK: 0 };
+const base: EstadoKnn = { fase: "permiso", camara: "inactiva", ejemplos: [0, 0], maximo: 30, cambiosK: 0, ganadora: null };
 
 test("k-NN: el flujo completo con el estado real del módulo", () => {
   let e = estadoInicial();
@@ -147,6 +153,100 @@ test("k-NN: sin cámara lo dice y no da pistas", () => {
   const sin = { ...base, camara: "error" as const };
   assert.match(esperaActual(MISION_KNN, estadoInicial(), sin) ?? "", /Sin cámara/);
   assert.equal(tocaPista(MISION_KNN, estadoInicial(), sin, 60_000), false);
+});
+
+// ---------- Capa de sentido ----------
+const MS: Mision<E> = {
+  proposito: "Para qué sirve.",
+  pasos: [
+    { id: "uno", idea: "Idea uno.", texto: "Haz a.", pistas: [], hecho: (x) => x.a, logro: "Hiciste a." },
+    {
+      id: "dos",
+      idea: "Idea dos.",
+      texto: "Sube b.",
+      pistas: [],
+      hecho: (x) => x.b > 0,
+      prediccion: {
+        pregunta: "¿Subirá?",
+        opciones: [
+          { id: "si", texto: "Sí" },
+          { id: "no", texto: "No" },
+        ],
+        correcta: "si",
+        esperando: "Súbelo y mira.",
+        resultado: (x) => (x.b > 0 ? `Subió a ${x.b}.` : null),
+        explicacion: "Porque sí.",
+      },
+    },
+    { id: "tres", idea: "Idea tres.", texto: "Sin logro.", pistas: [], hecho: (x) => x.b >= 10 },
+  ],
+  final: "¡Bien!",
+};
+
+test("sentido: el primer paso dice para qué sirve (el propósito, en lugar de su idea)", () => {
+  assert.equal(vistaPaso(MS, 0, ini).idea, "Para qué sirve.");
+  assert.equal(vistaPaso(MS, 1, ini).idea, "Idea dos.");
+  assert.equal(vistaPaso(M, 0, ini).idea, undefined, "sin propósito, la idea del paso");
+});
+
+test("sentido: «qué acaba de pasar» es el del último paso completado que lo tenga", () => {
+  assert.equal(logroDe(MS, [0]), "Hiciste a.");
+  assert.equal(logroDe(MS, [0, 1]), "Hiciste a.", "el dos no tiene: queda el del uno");
+  assert.equal(logroDe(MS, [2]), null);
+  assert.equal(logroDe(MS, []), null);
+});
+
+test("predicción: se pregunta en su paso, antes de responder", () => {
+  assert.equal(pasoPrediccion(MS), 1);
+  assert.equal(pasoPrediccion(M), -1);
+  assert.equal(vistaPrediccion(MS, { paso: 0, pistas: 0 }, null), null);
+  assert.equal(vistaPrediccion(MS, { paso: 1, pistas: 0 }, null), "pregunta");
+  assert.equal(vistaPrediccion(MS, { paso: 2, pistas: 0 }, null), null, "si se hizo sin responder, ya no se pregunta");
+  assert.equal(vistaPrediccion(M, { paso: 1, pistas: 0 }, null), null, "sin predicción, nada");
+});
+
+test("predicción: tras responder, el resultado en su paso y el siguiente, hasta «Seguir»", () => {
+  const r = { opcion: "no", cerrada: false };
+  assert.equal(vistaPrediccion(MS, { paso: 1, pistas: 0 }, r), "resultado");
+  assert.equal(vistaPrediccion(MS, { paso: 2, pistas: 0 }, r), "resultado");
+  assert.equal(vistaPrediccion(MS, { paso: 3, pistas: 0 }, r), null, "al completar el siguiente se va");
+  assert.equal(vistaPrediccion(MS, { paso: 2, pistas: 0 }, { ...r, cerrada: true }), null, "«Seguir» la cierra");
+});
+
+test("predicción: el resultado sale del estado real; acierta solo es para métricas", () => {
+  const q = MS.pasos[1].prediccion!;
+  assert.equal(q.resultado(ini), null);
+  assert.equal(q.resultado({ a: true, b: 3 }), "Subió a 3.");
+  assert.equal(acierta(MS, "si"), true);
+  assert.equal(acierta(MS, "no"), false);
+  assert.equal(acierta(M, "si"), false);
+});
+
+test("sentido: textosSentido reúne propósito, logros, predicción y resumen", () => {
+  assert.deepEqual(textosSentido(MS), ["Para qué sirve.", "Hiciste a.", "¿Subirá?", "Sí", "No", "Súbelo y mira.", "Porque sí."]);
+});
+
+test("k-NN: la predicción dice lo que hace la votación de verdad (siempre elige un grupo enseñado)", () => {
+  const q = MISION_KNN.pasos[pasoPrediccion(MISION_KNN)].prediccion!;
+  assert.equal(q.correcta, "grupo");
+  // Algo «nuevo»: lejos de todos los ejemplos (similitudes bajas, incluso negativas)
+  for (const sim of [[-0.9, -0.8, -0.95, -0.7], [0.01, 0.02, 0, 0.01], [0.5, 0.5, 0.5, 0.5]]) {
+    for (const k of [1, 2, 3, 4]) {
+      const v = votar(sim, ["A", "A", "B", "B"], k)!;
+      assert.ok(["A", "B"].includes(v.ganadora), `k=${k}: ${v.ganadora}`);
+    }
+  }
+  assert.equal(q.resultado({ ...base, ganadora: null }), null);
+  assert.equal(q.resultado({ ...base, ganadora: "Puño" }), "Ahora digo «Puño».");
+  assert.ok(doc.includes("Ahora digo «*nombre del grupo*»."), "la plantilla del resultado está en el documento");
+});
+
+test("k-NN: se pregunta antes de ver (en el paso del grupo B, cuando aún no adivina)", () => {
+  const i = pasoPrediccion(MISION_KNN);
+  assert.equal(MISION_KNN.pasos[i].id, "clase-b");
+  const q = MISION_KNN.pasos[i].prediccion!;
+  assert.ok(q.opciones.length >= 2 && q.opciones.length <= 3);
+  assert.ok(q.opciones.some((o) => o.id === q.correcta));
 });
 
 // ---------- Variantes (con la cámara o con el dedo) ----------
@@ -352,12 +452,37 @@ for (const { nombre, mision, esperas } of MISIONES) {
   });
 
   test(`${nombre}: cada paso tiene idea, y la idea va antes del nombre técnico (si lo hay, entre paréntesis al final)`, () => {
-    for (const p of mision.pasos) {
-      assert.ok(p.idea, `${p.id} sin idea`);
-      const parentesis = p.idea.match(/\(([^)]*)\)/g) ?? [];
+    mision.pasos.forEach((p, i) => {
+      // El primer paso puede usar el propósito como idea
+      const idea = vistaPaso(mision as Mision<unknown>, i, esperas[0]).idea;
+      assert.ok(idea, `${p.id} sin idea`);
+      const parentesis = idea.match(/\(([^)]*)\)/g) ?? [];
       assert.ok(parentesis.length <= 1, p.id);
-      if (parentesis.length) assert.match(p.idea, /\([^)]*\)\.$/, `${p.id}: el nombre técnico va al final`);
-    }
+      if (parentesis.length) assert.match(idea, /\([^)]*\)\.$/, `${p.id}: el nombre técnico va al final`);
+    });
+  });
+}
+
+// ---------- Textos de la capa de sentido (por ahora, k-NN) ----------
+const CON_SENTIDO = [{ nombre: "k-NN", mision: MISION_KNN }];
+
+for (const { nombre, mision } of CON_SENTIDO) {
+  const m = mision as Mision<unknown>;
+  test(`${nombre} · sentido: todos los textos están en docs/guia-textos.md`, () => {
+    assert.deepEqual(textosSentido(m).filter((t) => !doc.includes(t)), []);
+  });
+
+  test(`${nombre} · sentido: frases de 15 palabras como mucho`, () => {
+    assert.deepEqual(textosSentido(m).filter((t) => palabrasFraseMasLarga(t) > 15), []);
+  });
+
+  test(`${nombre} · sentido: propósito, analogía (nombre técnico al final), un «qué pasó» por paso, una predicción y el resumen`, () => {
+    assert.ok(m.proposito);
+    assert.match(m.analogia ?? "", /\([^)]*\)\.$/);
+    for (const p of m.pasos) assert.ok(p.logro, `${p.id} sin «qué acaba de pasar»`);
+    assert.equal(m.pasos.filter((p) => p.prediccion).length, 1, "una sola pregunta de predicción");
+    assert.equal(m.resumen?.puntos.length, 3);
+    assert.ok(m.resumen?.vidaReal && m.resumen.idea);
   });
 }
 

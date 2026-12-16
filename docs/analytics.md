@@ -32,6 +32,8 @@
 | `guide_hint_shown` | `module`, `step` | Aparece una pista tras unos 8 s sin acción en ese paso. Como mucho 2 por paso |
 | `guide_skipped` | `module`, `step` (el paso en que estaba), `exit_method`: `skip` («Saltar guía») o `explore` («Explorar por mi cuenta», que deja «Seguir la guía») | Se deja la guía. Con `explore` se puede seguir después: puede haber un `guide_completed` posterior |
 | `guide_completed` | `module`, `seconds` desde `guide_started` | Se completan todos los pasos (una vez por vuelta de la guía) |
+| `prediction_answered` | `module`, `step` (el paso de la guía con la pregunta), `correct`: `true` o `false` (si eligió lo que pasa de verdad) | Se toca una respuesta de «Predice antes de ver». Una pregunta por módulo y vuelta de la guía. No es nota: en pantalla no se puntúa. Por ahora solo en k-NN (paso 3) |
+| `recap_viewed` | `module` | «Lo que descubriste» (antes del quiz final) se ve al menos a medias en pantalla. Una vez por visita. Si aparece abajo y no se llega a ver, no cuenta. Por ahora solo en k-NN |
 | `intro_viewed` | `module`: `convolution`, `knn`, `linear_regression` o `gradient_descent` | Se muestra la introducción del módulo: sola la primera vez (o en cada visita sin localStorage) o al reabrirla |
 | `intro_dismissed` | `module`, `seconds` que estuvo abierta | Se cierra con «Entendido, empezar» o Escape |
 | `intro_reopened` | `module` | Se pulsa «Ver instrucciones» (si ya estaba abierta, no cuenta) |
@@ -80,6 +82,13 @@ Hay que registrar dos definiciones nuevas, además de `Módulo` y `Segundos del 
    - `Paso de la guía`, parámetro `step`.
    - `Salida de la guía`, parámetro `exit_method`. (No `method`: ese ya está registrado como «Método de compartir».)
 2. `seconds` de `guide_completed` usa la métrica `Segundos del quiz` (el mismo parámetro). Si prefieres otro nombre en los informes, puedes renombrarla a `Segundos`: GA4 la identifica por el parámetro, no por el nombre.
+
+**Predice antes de ver y «Lo que descubriste».** Una dimensión nueva (`module` y `step` ya están registrados):
+
+1. **Administrar** → **Definiciones personalizadas** → **Crear dimensión personalizada**, alcance **Evento**: `Predicción acertada`, parámetro `correct`. (No existe otro `correct`: no se mezcla con nada.)
+2. `recap_viewed` no necesita nada nuevo: usa `Módulo`.
+
+Para ver cuántos predicen bien: exploración libre, filas `Módulo`, columnas `Predicción acertada`, métrica `Recuento de eventos`, filtro `Nombre del evento` = `prediction_answered`. Para ver cuántos llegan a leer el resumen, compara `recap_viewed` con `quiz_post_score` por `Módulo`.
 
 **Embudo de la guía.** En **Explorar** → **Exploración de embudo**:
 1. Paso 1: `guide_started`.

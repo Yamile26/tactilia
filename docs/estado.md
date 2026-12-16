@@ -104,10 +104,34 @@ Los testers no sabían qué hacer. Ahora la guía da una instrucción a la vez y
   5. Soltarla con una tasa distinta de la vez anterior.
 - **Cómo lo sabe cada módulo:** `useCuentas()` lleva contadores de las acciones de la persona (filtros tocados, números cambiados, recta movida…). El laboratorio también informa del estado que ya tenía (puntos, modo, imagen quieta). La guía compara con lo que había al empezar.
 - **Verificado:**
-  - `tests/unit/misiones.test.ts`: el motor (con variantes), el flujo de las 4 misiones y sus textos (en el doc, ≤ 12 palabras, 2 pistas distintas por paso y variante, idea con el nombre técnico al final).
+  - `tests/unit/misiones.test.ts`: el motor (con variantes), el flujo de las 4 misiones y sus textos (en el doc, ≤ 12 palabras, 2 pistas distintas por paso y variante, idea con el nombre técnico al final; en k-NN, la idea del paso 1 es el propósito).
   - `tests/e2e/mision-knn.mjs` (`npm run test:mision-knn`, con el build de pruebas): flujo completo, saltar y explorar, pistas, movimiento reducido, 5 anchos, sin cámara y sin localStorage.
   - `tests/e2e/mision-filtros.mjs`, `mision-recta.mjs` y `mision-descenso.mjs` (`npm run test:mision-filtros`, etc.): lo mismo con el flujo propio de cada módulo, usando `tests/e2e/mision-comun.mjs`. Recta y Descenso hacen el flujo con el dedo y prueban aparte que, con la cámara, las instrucciones hablan del pellizco y de la palma.
   - `scripts/contraste.py`: filas «Guía».
+
+### Capa de sentido sobre las misiones: por ahora, k-NN
+Los testers sabían qué hacer, pero no por qué. Encima de la guía hay ahora una capa que explica el sentido. Los textos están en `docs/guia-textos.md`, con frases de 15 palabras como mucho.
+- **Propósito** (`Mision.proposito`): una frase con un ejemplo real. Va arriba en la intro (`ContenidoIntro.proposito`) y como idea del paso 1 (`vistaPaso` la pone).
+- **Analogía** (`Mision.analogia`): el concepto central con un ejemplo cotidiano. El nombre técnico va al final, entre paréntesis. Está en la intro, en «Qué vas a aprender».
+- **«Qué acaba de pasar»** (`PasoMision.logro`): al completar un paso, una frase de causa y efecto.
+  - Dura unos 7 s y no se va mientras el puntero está sobre la barra. Ocupa el lugar de la idea; en el paso de la pregunta, va encima de ella.
+  - Se anuncia en una región viva aparte (`data-mision-sentido`), con cada parte en su nodo: cuando se va, no se repite lo demás.
+- **Predice antes de ver** (`PasoMision.prediccion`, una por misión):
+  - Una pregunta con 2 o 3 botones en el paso clave. `correcta` es fija, porque es una regla del algoritmo. `resultado(actual)` lee el resultado real del módulo, en vivo.
+  - Al responder: la tarjeta dice lo elegido, el resultado real y la explicación, sin nota. El foco pasa a la tarjeta, porque el botón desaparece.
+  - «Seguir» la cierra y lleva el foco a la instrucción. Si el paso se hace sin responder, la pregunta se va: ya se vio la respuesta.
+  - k-NN pregunta en el paso 3, porque hasta que B tiene ejemplos la cámara no adivina. La pregunta es qué dirá con algo nuevo, y la respuesta real es «A o B». Una prueba unitaria comprueba con `votar()` que siempre elige un grupo enseñado.
+- **Móvil:** mientras se ve la pregunta o el resultado, la demostración espera (vuelve después). Con el resultado, también espera la instrucción: una cosa a la vez.
+  - A 360×740, la barra con la pregunta y «qué pasó» mide 263 px (35 %, unos 7 s; después baja), y no tapa el video ni el botón B. Con el resultado mide 190 px (26 %), y el control k se ve entero.
+- **El control resaltado no queda tapado:** durante 4 s tras cambiar de paso, si la barra crece (la pregunta) o algo aparece y empuja el control detrás de ella (como el aviso «Tu dispositivo va más lento»), la página vuelve a desplazarse hasta él. Usa `block: "nearest"`: si el control ya se ve, no se mueve nada. Después de esos 4 s no se toca el desplazamiento, para no mover la página mientras la persona explora.
+- **«Lo que descubriste»** (`src/quiz/LoQueDescubriste.tsx`): en `Cierre`, justo antes del quiz final, cuando el módulo tiene `resumen`.
+  - Tiene 3 puntos, «Dónde se usa en la vida real» y «La idea en una frase». «Cerrar» lleva el foco al título del quiz.
+  - `recap_viewed` se envía una vez, cuando se ve al menos la mitad (IntersectionObserver).
+- **Eventos:** `prediction_answered(module, step, correct)` y `recap_viewed(module)`. En GA4 hay que registrar una dimensión nueva: `Predicción acertada` (`correct`).
+- **Verificado:**
+  - `tests/unit/misiones.test.ts`: motor (propósito, logros, cuándo se ve la pregunta o el resultado) y textos en el doc con ≤ 15 palabras.
+  - `tests/e2e/mision-knn.mjs`: el flujo completo, más la prueba `sentido` (que el logro se vaya solo, otra respuesta, sin responder, movimiento reducido y medidas a 360 px).
+  - `scripts/contraste.py`: filas nuevas de la guía, «Lo que descubriste» e intro.
 
 ### Quiz antes/después, opinión y compartir (`src/quiz/`, `Feedback.tsx`, `Compartir.tsx`)
 - **Flujo de cada módulo:** intro → «Antes de empezar: 3 preguntas rápidas» (con «Saltar») → laboratorio → al completar el módulo, «Ahora, las mismas 3 preguntas» al final del laboratorio (aparece y se anuncia; no roba el foco a quien está jugando) → «Pasaste de X/3 a Y/3» con la explicación de cada respuesta → «¿Qué tal estuvo?» → «Compartir TáctilIA».

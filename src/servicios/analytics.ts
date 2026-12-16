@@ -84,6 +84,10 @@ export interface EventosTactilIA {
   guide_skipped: { module: IdModuloAnalytics; step: number; exit_method: SalidaGuia };
   /** Misión guiada: se completaron todos los pasos (seconds: desde que empezó la guía) */
   guide_completed: { module: IdModuloAnalytics; seconds: number };
+  /** «Predice antes de ver» respondida (step: el paso de la guía; correct: si eligió lo que pasa de verdad). No es nota */
+  prediction_answered: { module: IdModuloAnalytics; step: number; correct: boolean };
+  /** Se vio «Lo que descubriste» (la mitad en pantalla), antes del quiz final. Una vez por visita */
+  recap_viewed: { module: IdModuloAnalytics };
 }
 
 /** Cómo se dejó la guía: «Saltar guía» o «Explorar por mi cuenta» (se puede seguir después) */

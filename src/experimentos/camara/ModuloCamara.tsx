@@ -35,6 +35,8 @@ const claseNueva = (id: number, letra: string): Clase => ({ id: `c${id}`, letra,
 
 /** Módulo «¿Qué ve la cámara?»: MobileNet + k-NN con lo que tú le enseñes */
 const INTRO: ContenidoIntro = {
+  proposito: MISION_KNN.proposito,
+  analogia: MISION_KNN.analogia,
   aprender: (
     <>
       Cómo una IA reconoce cosas comparándolas con ejemplos que tú le das. Se llama <span className="sin-corte">k-NN</span>: «te
@@ -97,9 +99,9 @@ export default function ModuloCamara() {
   const error = camara.estado === "error" ? camara.error : null;
 
   // ---------- Misión guiada: mira el estado real del módulo ----------
-  const [infoLab, setInfoLab] = useState<InfoLab>({ ejemplos: [0, 0], cambiosK: 0 });
+  const [infoLab, setInfoLab] = useState<InfoLab>({ ejemplos: [0, 0], cambiosK: 0, ganadora: null });
   const estadoMision = useMemo<EstadoKnn>(
-    () => ({ fase, camara: camara.estado, ejemplos: infoLab.ejemplos, maximo: MAX_EJEMPLOS, cambiosK: infoLab.cambiosK }),
+    () => ({ fase, camara: camara.estado, ejemplos: infoLab.ejemplos, maximo: MAX_EJEMPLOS, cambiosK: infoLab.cambiosK, ganadora: infoLab.ganadora }),
     [fase, camara.estado, infoLab],
   );
   const mision = useMision("knn", MISION_KNN, estadoMision, !intro.abierta && fase !== "quiz");
@@ -201,6 +203,8 @@ interface InfoLab {
   /** Ejemplos de las dos primeras clases */
   ejemplos: [number, number];
   cambiosK: number;
+  /** Nombre del grupo que adivina ahora (null: aún no adivina) */
+  ganadora: string | null;
 }
 
 interface Resultado {
@@ -570,10 +574,15 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
     return () => clearTimeout(t);
   }, [k, anunciar]);
 
-  // La guía mira cuántos ejemplos tienen las dos primeras clases y si se cambió k
+  // La guía mira cuántos ejemplos tienen las dos primeras clases, si se cambió k y qué adivina
   const ejemplosA = clases[0]?.ejemplos.length ?? 0;
   const ejemplosB = clases[1]?.ejemplos.length ?? 0;
-  useEffect(() => alInfo({ ejemplos: [ejemplosA, ejemplosB], cambiosK }), [ejemplosA, ejemplosB, cambiosK, alInfo]);
+  const claseQueGana = votacion ? clases.find((c) => c.id === votacion.ganadora) : undefined;
+  const ganadoraInfo = claseQueGana ? nombreDe(claseQueGana) : null;
+  useEffect(
+    () => alInfo({ ejemplos: [ejemplosA, ejemplosB], cambiosK, ganadora: ganadoraInfo }),
+    [ejemplosA, ejemplosB, cambiosK, ganadoraInfo, alInfo],
+  );
 
   // ---------- Completado: 2 clases con 5 ejemplos o más, y una predicción vista ----------
   const completado = useRef(false);
@@ -828,7 +837,7 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
           )}
         </section>
 
-        <Cierre modulo="knn" completado={hecho} previo={previo} />
+        <Cierre modulo="knn" completado={hecho} previo={previo} resumen={MISION_KNN.resumen} />
 
         <section className="panel siguiente" aria-labelledby="titulo-reto">
           <h2 id="titulo-reto" className="solo-lector">

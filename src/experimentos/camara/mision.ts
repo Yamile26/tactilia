@@ -14,6 +14,8 @@ export interface EstadoKnn {
   maximo: number;
   /** Veces que se cambió k */
   cambiosK: number;
+  /** Lo que adivina ahora (nombre del grupo ganador); null si aún no adivina */
+  ganadora: string | null;
 }
 
 export const EJEMPLOS_POR_CLASE = 5;
@@ -26,15 +28,18 @@ const sinCamara = (a: EstadoKnn) =>
   a.camara === "error" ? "Sin cámara no puedo aprender. Puedes saltar la guía." : null;
 
 export const MISION_KNN: Mision<EstadoKnn> = {
+  // El primer paso usa el propósito como idea (ver vistaPaso)
+  proposito: "Vas a enseñarle a tu cámara a reconocer cosas, como una app que reconoce caras.",
+  analogia: "Como el refrán: dime con quién andas y te diré quién eres (vecinos más cercanos, k-NN).",
   pasos: [
     {
       id: "camara",
-      idea: "Voy a aprender a reconocer cosas, como un niño mirando fotos.",
       texto: "Toca «Activar cámara» para empezar.",
       objetivo: '[data-mision="activar-camara"]',
       demo: "tocar",
       pistas: ["Busca el botón azul que dice «Activar cámara».", "Si el navegador pregunta, elige «Permitir»."],
       hecho: (a) => a.fase === "lab" && a.camara === "activa",
+      logro: "Encendiste la cámara, así que ya puedo ver lo que me muestras.",
       espera: (a) =>
         a.fase === "carga" ? "Estoy preparando todo. Espera unos segundos." : a.fase === "permiso" ? sinCamara(a) : null,
     },
@@ -49,6 +54,7 @@ export const MISION_KNN: Mision<EstadoKnn> = {
         "Mueve un poco la mano mientras aprietas. Así aprendo mejor.",
       ],
       hecho: ensenada(0),
+      logro: "Me diste fotos del grupo A: así aprendo, viendo ejemplos.",
       espera: (a) => (a.camara === "error" ? sinCamara(a) : a.camara !== "activa" ? "Espera a que se encienda la cámara." : null),
     },
     {
@@ -59,6 +65,21 @@ export const MISION_KNN: Mision<EstadoKnn> = {
       demo: "mantener",
       pistas: ["El botón B está debajo del grupo A.", "Cada grupo necesita al menos 5 fotos."],
       hecho: ensenada(1),
+      logro: "Ya tengo dos grupos para comparar: por eso empecé a adivinar.",
+      // Las predicciones aparecen cuando dos grupos tienen ejemplos: se pregunta antes de verlas.
+      // votar() siempre elige uno de los grupos enseñados (no hay «no sé»): es una regla fija.
+      prediccion: {
+        pregunta: "Si me muestras algo nuevo, como una taza, ¿qué diré?",
+        opciones: [
+          { id: "no-se", texto: "«No sé»" },
+          { id: "taza", texto: "«Taza»" },
+          { id: "grupo", texto: "«A» o «B»" },
+        ],
+        correcta: "grupo",
+        esperando: "Enseña el grupo B. Después muéstrame algo nuevo y mira qué digo.",
+        resultado: (a) => (a.ganadora ? `Ahora digo «${a.ganadora}».` : null),
+        explicacion: "Solo conozco tus grupos: siempre elijo el más parecido, aunque sea otra cosa.",
+      },
       espera: (a) => (a.camara === "error" ? sinCamara(a) : a.camara !== "activa" ? "Espera a que se encienda la cámara." : null),
     },
     {
@@ -72,15 +93,25 @@ export const MISION_KNN: Mision<EstadoKnn> = {
         "También puedes tocar los botones − y + junto al control.",
       ],
       hecho: (a, ini) => a.cambiosK > ini.cambiosK,
+      logro: "Cambiaste k: votan más o menos fotos, y eso puede cambiar mi respuesta.",
     },
   ],
   final: "¡Lo lograste! Ya enseñaste a una IA. Ahora explora libre.",
+  resumen: {
+    puntos: [
+      "Aprendió de los ejemplos que tú le diste.",
+      "Para adivinar, compara lo que ve con esos ejemplos.",
+      "Los k ejemplos más parecidos votan, y gana el grupo con más votos.",
+    ],
+    vidaReal: "Tu teléfono te reconoce comparando tu cara con la que guardaste.",
+    idea: "Una IA puede reconocer cosas comparándolas con ejemplos que ya conoce.",
+  },
 };
 
 /** Estados con los que se ven todos los textos de espera (para docs y pruebas) */
 export const ESTADOS_DE_ESPERA_KNN: EstadoKnn[] = [
-  { fase: "carga", camara: "inactiva", ejemplos: [0, 0], maximo: 30, cambiosK: 0 },
-  { fase: "permiso", camara: "error", ejemplos: [0, 0], maximo: 30, cambiosK: 0 },
-  { fase: "lab", camara: "error", ejemplos: [0, 0], maximo: 30, cambiosK: 0 },
-  { fase: "lab", camara: "pidiendo", ejemplos: [0, 0], maximo: 30, cambiosK: 0 },
+  { fase: "carga", camara: "inactiva", ejemplos: [0, 0], maximo: 30, cambiosK: 0, ganadora: null },
+  { fase: "permiso", camara: "error", ejemplos: [0, 0], maximo: 30, cambiosK: 0, ganadora: null },
+  { fase: "lab", camara: "error", ejemplos: [0, 0], maximo: 30, cambiosK: 0, ganadora: null },
+  { fase: "lab", camara: "pidiendo", ejemplos: [0, 0], maximo: 30, cambiosK: 0, ganadora: null },
 ];

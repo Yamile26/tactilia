@@ -142,7 +142,9 @@ export function comprobarEventosCompleta(eventos, cfg) {
 
 /** Tras la felicitación: libre; la segunda visita también; «Ver la guía otra vez» la reinicia */
 export async function comprobarFinalYSegundaVisita(pag, eventos, errores, h) {
-  comprobar((await pag.locator("[data-mision-resalte]").count()) === 0, "sin resaltes al terminar");
+  // El resalte se quita en el efecto que sigue a la felicitación: se espera un momento
+  const sinResaltes = await pag.waitForFunction(() => !document.querySelector("[data-mision-resalte]"), null, { timeout: 2000 }).then(() => true, () => false);
+  comprobar(sinResaltes, "sin resaltes al terminar");
   await barra(pag).waitFor({ state: "detached", timeout: 12_000 });
   comprobar(true, "la felicitación se va sola: modo libre");
   await pag.reload();

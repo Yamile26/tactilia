@@ -39,6 +39,44 @@ export interface PasoMision<E> {
   espera?(actual: E): string | null;
   /** Otra instrucción, demo, control o pistas según el estado (con la mano en vez del dedo) */
   segun?(actual: E): VariantePaso | null;
+  /** «Qué acaba de pasar»: al completarse, une la acción con la idea (causa y efecto) */
+  logro?: string;
+  /** «Predice antes de ver»: una pregunta en este paso (uno por misión como mucho) */
+  prediccion?: Prediccion<E>;
+}
+
+/** Una opción de la predicción: un botón */
+export interface OpcionPrediccion {
+  id: string;
+  texto: string;
+}
+
+/**
+ * Pregunta de «predice antes de ver». No es un quiz: no da nota ni penaliza.
+ * Lo que pasa es una regla del algoritmo (siempre igual): por eso `correcta`
+ * es fija; `resultado` lo muestra con el estado real del módulo.
+ */
+export interface Prediccion<E> {
+  pregunta: string;
+  /** 2 o 3 opciones */
+  opciones: readonly OpcionPrediccion[];
+  correcta: string;
+  /** Tras responder, mientras el resultado aún no se ve: qué hacer para verlo */
+  esperando: string;
+  /** Lo que pasó de verdad, leído del módulo (null: todavía no se ve) */
+  resultado(actual: E): string | null;
+  /** Una frase que explica el resultado */
+  explicacion: string;
+}
+
+/** Pantalla «Lo que descubriste», justo antes del quiz final */
+export interface Resumen {
+  /** 3 puntos cortos */
+  puntos: readonly [string, string, string];
+  /** Dónde se usa en la vida real (una frase) */
+  vidaReal: string;
+  /** La idea central en una sola frase */
+  idea: string;
 }
 
 /** Cómo se ve el paso ahora: la instrucción, la demo, el control y las pistas que tocan */
@@ -54,6 +92,11 @@ export interface Mision<E> {
   pasos: readonly PasoMision<E>[];
   /** Felicitación corta al terminar */
   final: string;
+  /** Para qué sirve, con un ejemplo real: va en la intro y como idea del primer paso */
+  proposito?: string;
+  /** Analogía cotidiana del concepto central; el nombre técnico al final, entre paréntesis */
+  analogia?: string;
+  resumen?: Resumen;
 }
 
 export interface EstadoMision {
@@ -87,7 +130,8 @@ export function vistaPaso<E>(m: Mision<E>, i: number, actual: E): VistaPaso {
   const p = m.pasos[Math.min(i, m.pasos.length - 1)];
   const v = p.segun?.(actual) ?? {};
   return {
-    idea: p.idea,
+    // El primer paso dice para qué sirve todo (el propósito), si la misión lo tiene
+    idea: p === m.pasos[0] && m.proposito ? m.proposito : p.idea,
     texto: v.texto ?? p.texto,
     demo: v.demo ?? p.demo,
     objetivo: v.objetivo ?? p.objetivo,
@@ -119,6 +163,58 @@ export function pistaActual<E>(m: Mision<E>, e: EstadoMision, actual: E): string
   if (!m.pasos[e.paso] || e.pistas <= 0) return null;
   const { pistas } = vistaPaso(m, e.paso, actual);
   return pistas[Math.min(e.pistas, pistas.length) - 1] ?? null;
+}
+
+// ---------- Capa de sentido: qué acaba de pasar y «predice antes de ver» ----------
+
+/** «Qué acaba de pasar» de los pasos recién completados: el del último que lo tenga */
+export function logroDe<E>(m: Mision<E>, completados: readonly number[]): string | null {
+  for (let i = completados.length - 1; i >= 0; i--) {
+    const l = m.pasos[completados[i]]?.logro;
+    if (l) return l;
+  }
+  return null;
+}
+
+/** Índice del paso con la pregunta de predicción (-1: la misión no tiene) */
+export const pasoPrediccion = <E>(m: Mision<E>) => m.pasos.findIndex((p) => p.prediccion);
+
+/** Lo que se respondió a la predicción; `cerrada`: ya se leyó el resultado («Seguir») */
+export interface RespuestaPrediccion {
+  opcion: string;
+  cerrada: boolean;
+}
+
+/**
+ * Qué se ve de la predicción:
+ * - «pregunta» en su paso, antes de responder (si se hace el paso sin responder, ya no se pregunta: se vio);
+ * - «resultado» tras responder, en su paso y el siguiente, hasta «Seguir» (o hasta completar el siguiente);
+ * - null en otro caso.
+ */
+export function vistaPrediccion<E>(m: Mision<E>, e: EstadoMision, r: RespuestaPrediccion | null): "pregunta" | "resultado" | null {
+  const i = pasoPrediccion(m);
+  if (i < 0) return null;
+  if (!r) return e.paso === i ? "pregunta" : null;
+  return !r.cerrada && e.paso >= i && e.paso <= i + 1 ? "resultado" : null;
+}
+
+/** ¿La opción elegida es lo que pasa de verdad? (Solo para métricas: en pantalla no hay nota) */
+export function acierta<E>(m: Mision<E>, opcion: string): boolean {
+  return m.pasos[pasoPrediccion(m)]?.prediccion?.correcta === opcion;
+}
+
+/** Textos de la capa de sentido (frases de ~15 palabras como mucho), para revisarlos */
+export function textosSentido<E>(m: Mision<E>): string[] {
+  const t: string[] = [];
+  if (m.proposito) t.push(m.proposito);
+  if (m.analogia) t.push(m.analogia);
+  for (const p of m.pasos) {
+    if (p.logro) t.push(p.logro);
+    const q = p.prediccion;
+    if (q) t.push(q.pregunta, ...q.opciones.map((o) => o.texto), q.esperando, q.explicacion);
+  }
+  if (m.resumen) t.push(...m.resumen.puntos, m.resumen.vidaReal, m.resumen.idea);
+  return [...new Set(t)];
 }
 
 /**

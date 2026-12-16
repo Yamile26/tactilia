@@ -1,12 +1,14 @@
 /* Cierre del módulo, al final del laboratorio:
- *   completado → quiz final → resultado con explicaciones → «¿Qué tal estuvo?» → gracias
+ *   completado → «Lo que descubriste» (si el módulo lo tiene) y el quiz final → resultado con explicaciones → «¿Qué tal estuvo?» → gracias
  * y siempre, abajo, «Compartir TáctilIA». */
 import { useEffect, useRef, useState } from "react";
 import { useAnunciar } from "../componentes/Anunciador";
 import { Compartir } from "../componentes/Compartir";
 import { Feedback } from "../componentes/Feedback";
+import type { Resumen } from "../misiones/motor";
 import { track, type IdModuloAnalytics } from "../servicios/analytics";
 import { OPINION_ACEPTADA } from "../servicios/feedback";
+import { LoQueDescubriste } from "./LoQueDescubriste";
 import { tieneQuiz } from "./preguntas";
 import type { ResultadoPrevio } from "./estado";
 import { Quiz, ResultadoQuiz, type Respuestas } from "./Quiz";
@@ -18,9 +20,11 @@ interface Props {
   completado: boolean;
   /** Lo que pasó con el quiz previo (null: no se hizo en esta ni en otra visita) */
   previo: ResultadoPrevio | null;
+  /** «Lo que descubriste», justo antes del quiz final */
+  resumen?: Resumen;
 }
 
-export function Cierre({ modulo, completado, previo }: Props) {
+export function Cierre({ modulo, completado, previo, resumen }: Props) {
   const anunciar = useAnunciar();
   const [paso, setPaso] = useState<Paso | null>(null);
   // Sin reglas de Firestore para este módulo, no se pide opinión (fallaría al enviar)
@@ -40,8 +44,12 @@ export function Cierre({ modulo, completado, previo }: Props) {
       return;
     }
     setPaso({ tipo: "quiz", desde: performance.now() });
-    anunciar("¡Completaste el módulo! Abajo te esperan las mismas 3 preguntas del principio.");
-  }, [completado, paso, anunciar, conQuiz]);
+    anunciar(
+      resumen
+        ? "¡Completaste el módulo! Abajo verás lo que descubriste y las mismas 3 preguntas del principio."
+        : "¡Completaste el módulo! Abajo te esperan las mismas 3 preguntas del principio.",
+    );
+  }, [completado, paso, anunciar, conQuiz, resumen]);
 
   const pedida = useRef(opinion === "pendiente");
   useEffect(() => {
@@ -50,6 +58,7 @@ export function Cierre({ modulo, completado, previo }: Props) {
 
   return (
     <div className="cierre">
+      {paso && resumen && <LoQueDescubriste modulo={modulo} resumen={resumen} />}
       {paso?.tipo === "quiz" && (
         <Quiz
           modulo={modulo}

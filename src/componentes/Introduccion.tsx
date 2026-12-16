@@ -11,7 +11,11 @@ import "./introduccion.css";
 export type Icono = "camara" | "lista" | "cuadricula" | "toque" | "etiqueta" | "mano" | "ojo" | "recta" | "pellizco" | "montana" | "tasa";
 
 export interface ContenidoIntro {
+  /** Para qué sirve, con un ejemplo real (el mismo que el primer paso de la guía) */
+  proposito?: string;
   aprender: ReactNode;
+  /** Analogía cotidiana del concepto central, con el nombre técnico entre paréntesis */
+  analogia?: string;
   pasos: { icono: Icono; texto: ReactNode }[];
   meta: ReactNode;
 }
@@ -149,12 +153,14 @@ export function Introduccion({ modulo, titulo, contenido, reabierta, origen, alC
       <h2 id="titulo-intro" className="solo-lector">
         Instrucciones: {titulo}
       </h2>
+      {contenido.proposito && <p className="intro__proposito">{contenido.proposito}</p>}
       <div className="intro__bloques">
         <section className="intro__bloque" aria-labelledby="intro-aprender">
           <h3 id="intro-aprender" className="intro__titulo">
             Qué vas a aprender
           </h3>
           <p>{contenido.aprender}</p>
+          {contenido.analogia && <p className="intro__analogia">{contenido.analogia}</p>}
         </section>
         <section className="intro__bloque" aria-labelledby="intro-como">
           <h3 id="intro-como" className="intro__titulo">

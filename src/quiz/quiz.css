@@ -144,6 +144,67 @@
   min-width: 0;
 }
 
+/* «Lo que descubriste»: antes del quiz final */
+.descubriste {
+  display: grid;
+  gap: var(--e-3);
+  border-left: 3px solid var(--c-luz);
+}
+
+.descubriste__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+}
+
+.descubriste h2 {
+  font-size: var(--t-2);
+}
+
+.descubriste h3 {
+  font-size: var(--t-0);
+  color: var(--c-texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.descubriste p,
+.descubriste li {
+  margin: 0;
+  color: var(--c-texto);
+  line-height: 1.45;
+}
+
+.descubriste__puntos {
+  display: grid;
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.descubriste__puntos li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--e-2);
+}
+
+.descubriste__puntos li::before {
+  content: "✓" / ""; /* decorativo: el lector no lo lee */
+  color: var(--c-luz);
+  font-weight: 700;
+}
+
+.descubriste__bloque {
+  display: grid;
+  gap: var(--e-1);
+}
+
+.descubriste__idea p {
+  font-weight: 700;
+}
+
 .cierre__gracias {
   font: 700 var(--t-1) / 1.35 var(--f-mono);
 }

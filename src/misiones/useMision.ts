@@ -3,7 +3,19 @@
  * entre visitas y los eventos de uso. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { track, type IdModuloAnalytics } from "../servicios/analytics";
-import { avanzar, estadoInicial, mostrarPista, terminada, tocaPista, type EstadoMision, type Mision } from "./motor";
+import {
+  acierta,
+  avanzar,
+  estadoInicial,
+  logroDe,
+  mostrarPista,
+  pasoPrediccion,
+  terminada,
+  tocaPista,
+  type EstadoMision,
+  type Mision,
+  type RespuestaPrediccion,
+} from "./motor";
 import { guiaVista, marcarGuiaVista } from "./persistencia";
 
 /**
@@ -26,6 +38,13 @@ export interface ControlMision<E> {
   estado: EstadoMision;
   /** Se puede mostrar ahora (no hay intro ni quiz delante) */
   disponible: boolean;
+  /** «Qué acaba de pasar» del último paso completado; `n` cambia con cada uno (la barra lo muestra unos segundos) */
+  logro: { texto: string; n: number } | null;
+  /** Lo respondido a «predice antes de ver» (null: aún no) */
+  respuesta: RespuestaPrediccion | null;
+  responder(opcion: string): void;
+  /** «Seguir»: se leyó el resultado de la predicción */
+  cerrarPrediccion(): void;
   saltar(): void;
   explorar(): void;
   reanudar(): void;
@@ -39,6 +58,8 @@ export function useMision<E>(modulo: IdModuloAnalytics, mision: Mision<E>, actua
   const [estado, setEstado] = useState<EstadoMision>(estadoInicial);
   /** Cada «Ver la guía otra vez» empieza una vuelta nueva */
   const [vuelta, setVuelta] = useState(0);
+  const [logro, setLogro] = useState<{ texto: string; n: number } | null>(null);
+  const [respuesta, setRespuesta] = useState<RespuestaPrediccion | null>(null);
   const estadoRef = useRef(estado);
   estadoRef.current = estado;
   const actualRef = useRef(actual);
@@ -66,6 +87,8 @@ export function useMision<E>(modulo: IdModuloAnalytics, mision: Mision<E>, actua
     for (const i of completados) track("guide_step_completed", { module: modulo, step: i + 1 });
     estadoRef.current = nuevo;
     setEstado(nuevo);
+    const texto = logroDe(mision, completados);
+    if (texto) setLogro((l) => ({ texto, n: (l?.n ?? 0) + 1 }));
     if (terminada(mision, nuevo)) {
       track("guide_completed", { module: modulo, seconds: Math.round((performance.now() - desde.current) / 1000) });
       setModo("felicitando");
@@ -126,10 +149,38 @@ export function useMision<E>(modulo: IdModuloAnalytics, mision: Mision<E>, actua
     const e = estadoInicial();
     estadoRef.current = e;
     setEstado(e);
+    setLogro(null);
+    setRespuesta(null);
     setVuelta((v) => v + 1);
     setModo("guiada");
   }, []);
   const cerrar = useCallback(() => setModo("libre"), []);
 
-  return { modulo, mision, actual, modo, estado, disponible, saltar, explorar, reanudar, reiniciar, cerrar };
+  // ---------- Predice antes de ver (sin nota: la respuesta solo va a las métricas) ----------
+  const responder = useCallback(
+    (opcion: string) => {
+      track("prediction_answered", { module: modulo, step: pasoPrediccion(mision) + 1, correct: acierta(mision, opcion) });
+      setRespuesta({ opcion, cerrada: false });
+    },
+    [modulo, mision],
+  );
+  const cerrarPrediccion = useCallback(() => setRespuesta((r) => (r ? { ...r, cerrada: true } : r)), []);
+
+  return {
+    modulo,
+    mision,
+    actual,
+    modo,
+    estado,
+    disponible,
+    logro,
+    respuesta,
+    responder,
+    cerrarPrediccion,
+    saltar,
+    explorar,
+    reanudar,
+    reiniciar,
+    cerrar,
+  };
 }

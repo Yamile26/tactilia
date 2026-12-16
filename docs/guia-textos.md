@@ -1,13 +1,14 @@
 # Textos de las misiones guiadas
 
-Para revisar. Todos los textos que dice la guía, por módulo y paso. Ninguno está marcado PENDIENTE.
+Para revisar. Todos los textos que dice la guía, por módulo y paso. Hay **un** texto marcado PENDIENTE (k-NN, «Dónde se usa en la vida real»).
 
 **Reglas:**
 - Español muy sencillo (nivel de secundaria) y sin jerga.
 - Primero la idea, con un ejemplo cotidiano. El nombre técnico va después y entre paréntesis.
-- Frases de 12 palabras como mucho.
+- Frases de 12 palabras como mucho en las instrucciones, ideas y pistas.
+- Capa de sentido (propósito, analogía, «qué acaba de pasar», predicción y «Lo que descubriste»): frases de 15 palabras como mucho.
 
-`tests/unit/misiones.test.ts` comprueba que cada texto del código esté aquí, escrito igual, y que ninguna frase pase de 12 palabras. Si cambias un texto aquí, cámbialo también en el archivo de la misión (se indica en cada módulo), o la prueba avisará.
+`tests/unit/misiones.test.ts` comprueba que cada texto del código esté aquí, escrito igual, y que ninguna frase pase de su límite. Si cambias un texto aquí, cámbialo también en el archivo de la misión (se indica en cada módulo), o la prueba avisará.
 
 **PENDIENTE** marca lo que necesita revisión técnica antes de publicarse.
 
@@ -52,6 +53,28 @@ Algunos pasos tienen una **variante**: otra instrucción, demostración o pistas
 | palma | abrir la mano para soltar |
 | lienzo | tocar un punto de la imagen |
 
+**Capa de sentido** (por ahora, solo en k-NN):
+
+| Dónde | Texto |
+|---|---|
+| «Qué acaba de pasar» (unos 7 s tras completar un paso, en el lugar de la idea; en el paso de la pregunta, encima de ella; no se va mientras el puntero está sobre la barra) | ✓ *texto del paso* |
+| Etiqueta de la pregunta | Predice |
+| Etiqueta tras responder | Tu respuesta |
+| Si eligió lo que pasa de verdad (solo cuando ya se ve el resultado) | ¡Bien pensado! |
+| Botón tras ver el resultado | Seguir |
+| Lector de pantalla, al aparecer la pregunta | Predice: *pregunta* |
+| Título de la pantalla de cierre | Lo que descubriste |
+| Subtítulo | Dónde se usa en la vida real |
+| Subtítulo | La idea en una frase |
+| Botón (lector: «Cerrar «Lo que descubriste»») | Cerrar |
+| Aviso al completar el módulo (lector) | ¡Completaste el módulo! Abajo verás lo que descubriste y las mismas 3 preguntas del principio. |
+
+**Cómo funciona la predicción:**
+- Sale en un solo paso por módulo, antes de que se vea el resultado. No es un quiz: no da nota ni resta.
+- Al responder, la tarjeta dice qué elegiste y el resultado real, leído del módulo, en vivo.
+- Después viene la frase que lo explica. «¡Bien pensado!» solo aparece si eligió lo que pasa de verdad. Si no, no se dice nada negativo.
+- Si se hace el paso sin responder, la pregunta desaparece: ya se vio el resultado.
+
 **Qué hace cada botón:**
 - **«Saltar guía»** cierra la guía. Vuelve con «Ver la guía otra vez».
 - **«Explorar por mi cuenta»** la esconde y deja el botón «Seguir la guía». Mientras tanto, los pasos se siguen marcando solos.
@@ -60,11 +83,16 @@ Algunos pasos tienen una **variante**: otra instrucción, demostración o pistas
 
 Código: `src/experimentos/camara/mision.ts`.
 
+### Para qué sirve y la analogía
+- **Propósito** (arriba en la intro, y como idea del paso 1): Vas a enseñarle a tu cámara a reconocer cosas, como una app que reconoce caras.
+- **Analogía** (intro, en «Qué vas a aprender»): Como el refrán: dime con quién andas y te diré quién eres (vecinos más cercanos, k-NN).
+
 ### Paso 1 · Encender la cámara
 - **Control resaltado:** botón «Activar cámara».
 - **Demostración:** tocar.
 - **Se completa** cuando la cámara está encendida y se ve el laboratorio.
-- **Idea:** Voy a aprender a reconocer cosas, como un niño mirando fotos.
+- **Idea:** el propósito (arriba).
+- **Qué acaba de pasar:** Encendiste la cámara, así que ya puedo ver lo que me muestras.
 - **Instrucción:** Toca «Activar cámara» para empezar.
 - **Pista 1:** Busca el botón azul que dice «Activar cámara».
 - **Pista 2:** Si el navegador pregunta, elige «Permitir».
@@ -79,6 +107,7 @@ Código: `src/experimentos/camara/mision.ts`.
 - **Instrucción:** Muestra tu mano abierta y mantén pulsado el botón A.
 - **Pista 1:** Deja el dedo apretado sobre el botón unos segundos.
 - **Pista 2:** Mueve un poco la mano mientras aprietas. Así aprendo mejor.
+- **Qué acaba de pasar:** Me diste fotos del grupo A: así aprendo, viendo ejemplos.
 - **Espera (cámara encendiéndose):** Espera a que se encienda la cámara.
 - **Espera (sin cámara):** Sin cámara no puedo aprender. Puedes saltar la guía.
 
@@ -91,6 +120,15 @@ Código: `src/experimentos/camara/mision.ts`.
 - **Pista 1:** El botón B está debajo del grupo A.
 - **Pista 2:** Cada grupo necesita al menos 5 fotos.
 - **Espera:** las mismas del paso 2.
+- **Qué acaba de pasar:** Ya tengo dos grupos para comparar: por eso empecé a adivinar.
+- **Predice antes de ver** (en lugar de la idea; la cámara aún no adivina, porque falta el grupo B):
+  - **Pregunta:** Si me muestras algo nuevo, como una taza, ¿qué diré?
+  - **Botones:** «No sé» · «Taza» · «A» o «B»
+  - **Lo que pasa de verdad:** «A» o «B». La votación siempre elige uno de los grupos enseñados: no tiene «no sé». Lo comprueba una prueba con `votar()`.
+  - **Tras responder, mientras no adivina:** Enseña el grupo B. Después muéstrame algo nuevo y mira qué digo.
+  - **Resultado real (en vivo):** Ahora digo «*nombre del grupo*».
+  - **Explicación:** Solo conozco tus grupos: siempre elijo el más parecido, aunque sea otra cosa.
+  - La tarjeta sigue en el paso 4, hasta «Seguir» o hasta cambiar k.
 
 ### Paso 4 · Cambiar cuántos votan
 - **Control resaltado:** el control «k: cuántos vecinos votan», con sus botones − y +.
@@ -100,13 +138,26 @@ Código: `src/experimentos/camara/mision.ts`.
 - **Instrucción:** Mueve el control k para cambiar cuántas fotos votan.
 - **Pista 1:** Busca «Quién votó» y arrastra el círculo del control.
 - **Pista 2:** También puedes tocar los botones − y + junto al control.
+- **Qué acaba de pasar** (junto a la felicitación): Cambiaste k: votan más o menos fotos, y eso puede cambiar mi respuesta.
 
 ### Al terminar
 ¡Lo lograste! Ya enseñaste a una IA. Ahora explora libre.
 
+### Lo que descubriste (antes del quiz final)
+- Aprendió de los ejemplos que tú le diste.
+- Para adivinar, compara lo que ve con esos ejemplos.
+- Los k ejemplos más parecidos votan, y gana el grupo con más votos.
+- **Dónde se usa en la vida real:** Tu teléfono te reconoce comparando tu cara con la que guardaste. **PENDIENTE:** es una simplificación. El teléfono guarda un modelo de tu cara, no fotos, y no dice que use k-NN. La idea común es «comparar con lo guardado». Revisa si te parece justa o prefieres otro ejemplo.
+- **La idea en una frase:** Una IA puede reconocer cosas comparándolas con ejemplos que ya conoce.
+
 ### Decisiones confirmadas
 - «Fotos» simplifica «cuadros de la cámara» (cada ejemplo es una imagen del video).
 - «Mano abierta» y «puño» son una sugerencia: se puede enseñar cualquier cosa. La intro usa el mismo ejemplo.
+
+### Para revisar (capa de sentido)
+- La idea del paso 1 era «Voy a aprender a reconocer cosas, como un niño mirando fotos.». Ahora es el propósito, que usa tu ejemplo de las caras.
+- La analogía del refrán es mía. Encaja con lo que ya dice la intro: «te pareces a tus vecinos más cercanos».
+- La predicción va en el paso 3 y no en el 4, porque es el último momento en que aún no se ve ninguna respuesta. Pregunta por algo que nunca vio porque eso es fijo: siempre elige A o B. Lo que pasa al cambiar k depende de lo que haya frente a la cámara.
 
 ## Filtros en vivo (convolución)
 
