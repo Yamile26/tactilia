@@ -30,7 +30,7 @@
 | `guide_started` | `module` | Empieza la misión guiada: en la primera visita, al verse por primera vez (después de la intro y del quiz previo), o al pulsar «Ver la guía otra vez» |
 | `guide_step_completed` | `module`, `step` (1, 2, 3…) | La guía detecta, con el estado real del módulo, que se hizo un paso. Si se hicieron varios de golpe, uno por paso, en orden |
 | `guide_hint_shown` | `module`, `step` | Aparece una pista tras unos 8 s sin acción en ese paso. Como mucho 2 por paso |
-| `guide_skipped` | `module`, `step` (el paso en que estaba), `method`: `skip` («Saltar guía») o `explore` («Explorar por mi cuenta», que deja «Seguir la guía») | Se deja la guía. Con `explore` se puede seguir después: puede haber un `guide_completed` posterior |
+| `guide_skipped` | `module`, `step` (el paso en que estaba), `exit_method`: `skip` («Saltar guía») o `explore` («Explorar por mi cuenta», que deja «Seguir la guía») | Se deja la guía. Con `explore` se puede seguir después: puede haber un `guide_completed` posterior |
 | `guide_completed` | `module`, `seconds` desde `guide_started` | Se completan todos los pasos (una vez por vuelta de la guía) |
 | `intro_viewed` | `module`: `convolution`, `knn`, `linear_regression` o `gradient_descent` | Se muestra la introducción del módulo: sola la primera vez (o en cada visita sin localStorage) o al reabrirla |
 | `intro_dismissed` | `module`, `seconds` que estuvo abierta | Se cierra con «Entendido, empezar» o Escape |
@@ -78,7 +78,7 @@ Hay que registrar dos definiciones nuevas, además de `Módulo` y `Segundos del 
 
 1. **Administrar** → **Definiciones personalizadas** → **Crear dimensión personalizada**, alcance **Evento**:
    - `Paso de la guía`, parámetro `step`.
-   - `Salida de la guía`, parámetro `method`.
+   - `Salida de la guía`, parámetro `exit_method`. (No `method`: ese ya está registrado como «Método de compartir».)
 2. `seconds` de `guide_completed` usa la métrica `Segundos del quiz` (el mismo parámetro). Si prefieres otro nombre en los informes, puedes renombrarla a `Segundos`: GA4 la identifica por el parámetro, no por el nombre.
 
 **Embudo de la guía.** En **Explorar** → **Exploración de embudo**:

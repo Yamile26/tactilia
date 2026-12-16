@@ -75,7 +75,7 @@ Los testers no sabían qué hacer. Ahora la guía da una instrucción a la vez y
   - «Explorar por mi cuenta» la esconde y deja «Seguir la guía». Mientras tanto, los pasos se siguen marcando.
   - Al terminar, una felicitación de 8 s (o «Cerrar»).
 - **Accesibilidad:** región viva educada propia (no compite con los anuncios del módulo). Objetivos de 44 px. Funciona con teclado.
-- **Eventos:** `guide_started`, `guide_step_completed`, `guide_hint_shown`, `guide_skipped` (con `method`) y `guide_completed` (ver `docs/analytics.md`).
+- **Eventos:** `guide_started`, `guide_step_completed`, `guide_hint_shown`, `guide_skipped` (con `exit_method`) y `guide_completed` (ver `docs/analytics.md`).
 - **Textos:** todos están en `docs/guia-textos.md`. Una prueba comprueba que coincidan con el código y que ninguna frase pase de 12 palabras.
 - **k-NN** (`src/experimentos/camara/mision.ts`), 4 pasos:
   1. Activar la cámara.

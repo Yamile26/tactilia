@@ -199,13 +199,13 @@ async function saltarYExplorar() {
   await esperarPaso(pag, 2, 5000);
   comprobar(true, "explorando se siguió marcando: al volver está en el paso 2");
   const ex = eventosDe(eventos, "guide_skipped");
-  comprobar(ex.length === 1 && ex[0].datos.method === "explore" && ex[0].datos.step === 1, `guide_skipped(step 1, method explore)`);
+  comprobar(ex.length === 1 && ex[0].datos.exit_method === "explore" && ex[0].datos.step === 1, `guide_skipped(step 1, exit_method explore)`);
 
   await pag.getByRole("button", { name: "Saltar guía" }).click();
   await pag.waitForTimeout(300);
   comprobar((await barra(pag).count()) === 0 && (await pag.getByRole("button", { name: "Seguir la guía" }).count()) === 0, "«Saltar guía» la cierra del todo");
   const sk = eventosDe(eventos, "guide_skipped").at(-1);
-  comprobar(sk?.datos.method === "skip" && sk.datos.step === 2, `guide_skipped(step 2, method skip)`);
+  comprobar(sk?.datos.exit_method === "skip" && sk.datos.step === 2, `guide_skipped(step 2, exit_method skip)`);
   await pag.reload();
   await pag.locator('[data-mision="activar-camara"]').waitFor({ timeout: 120_000 });
   await pag.waitForTimeout(1000);

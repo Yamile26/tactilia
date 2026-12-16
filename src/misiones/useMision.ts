@@ -113,11 +113,11 @@ export function useMision<E>(modulo: IdModuloAnalytics, mision: Mision<E>, actua
 
   const pasoVisible = () => Math.min(estadoRef.current.paso, mision.pasos.length - 1) + 1;
   const saltar = useCallback(() => {
-    track("guide_skipped", { module: modulo, step: pasoVisible(), method: "skip" });
+    track("guide_skipped", { module: modulo, step: pasoVisible(), exit_method: "skip" });
     setModo("libre");
   }, [modulo]);
   const explorar = useCallback(() => {
-    track("guide_skipped", { module: modulo, step: pasoVisible(), method: "explore" });
+    track("guide_skipped", { module: modulo, step: pasoVisible(), exit_method: "explore" });
     setModo("minimizada");
   }, [modulo]);
   const reanudar = useCallback(() => setModo("guiada"), []);

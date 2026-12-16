@@ -101,8 +101,8 @@ Código: `src/experimentos/camara/mision.ts`.
 ### Al terminar
 ¡Lo lograste! Ya enseñaste a una IA. Ahora explora libre.
 
-### Para revisar
-- «Fotos» simplifica «cuadros de la cámara» (cada ejemplo es una imagen del video). Me parece correcto para este nivel.
+### Decisiones confirmadas
+- «Fotos» simplifica «cuadros de la cámara» (cada ejemplo es una imagen del video).
 - «Mano abierta» y «puño» son una sugerencia: se puede enseñar cualquier cosa. La intro usa el mismo ejemplo.
 
 ## Filtros en vivo (convolución)

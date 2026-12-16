@@ -80,8 +80,8 @@ export interface EventosTactilIA {
   guide_step_completed: { module: IdModuloAnalytics; step: number };
   /** Misión guiada: apareció una pista por inactividad en ese paso (2 por paso como mucho) */
   guide_hint_shown: { module: IdModuloAnalytics; step: number };
-  /** Misión guiada: se dejó en ese paso (method: skip = «Saltar guía», explore = «Explorar por mi cuenta») */
-  guide_skipped: { module: IdModuloAnalytics; step: number; method: SalidaGuia };
+  /** Misión guiada: se dejó en ese paso (exit_method: skip = «Saltar guía», explore = «Explorar por mi cuenta») */
+  guide_skipped: { module: IdModuloAnalytics; step: number; exit_method: SalidaGuia };
   /** Misión guiada: se completaron todos los pasos (seconds: desde que empezó la guía) */
   guide_completed: { module: IdModuloAnalytics; seconds: number };
 }
