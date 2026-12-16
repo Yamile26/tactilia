@@ -64,7 +64,7 @@ export function PantallaPermiso({ children, privacidad, error, pidiendo, alActiv
       </p>
       {error && <AvisoCamara error={error} />}
       <div className="permiso__acciones">
-        <button className="boton" type="button" aria-busy={pidiendo || undefined} onClick={() => !pidiendo && alActivar()}>
+        <button className="boton" type="button" data-mision="activar-camara" aria-busy={pidiendo || undefined} onClick={() => !pidiendo && alActivar()}>
           {pidiendo ? "Esperando permiso…" : error ? "Intentar de nuevo" : "Activar cámara"}
         </button>
         {alternativa && (

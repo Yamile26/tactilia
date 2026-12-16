@@ -102,9 +102,11 @@ interface Props {
   reabierta: boolean;
   origen?: React.RefObject<HTMLElement | null>;
   alCerrar(): void;
+  /** Si se da, al reabrirla se ofrece «Ver la guía otra vez» (la misión guiada desde el paso 1) */
+  alVerGuia?(): void;
 }
 
-export function Introduccion({ modulo, titulo, contenido, reabierta, origen, alCerrar }: Props) {
+export function Introduccion({ modulo, titulo, contenido, reabierta, origen, alCerrar, alVerGuia }: Props) {
   const boton = useRef<HTMLButtonElement>(null);
   const desde = useRef(performance.now());
   const contado = useRef(false);
@@ -186,6 +188,18 @@ export function Introduccion({ modulo, titulo, contenido, reabierta, origen, alC
         <button ref={boton} id="boton-entendido" className="boton" type="button" onClick={cerrar}>
           Entendido, empezar
         </button>
+        {reabierta && alVerGuia && (
+          <button
+            className="boton boton--secundario"
+            type="button"
+            onClick={() => {
+              cerrar();
+              alVerGuia();
+            }}
+          >
+            Ver la guía otra vez
+          </button>
+        )}
       </div>
     </section>
   );

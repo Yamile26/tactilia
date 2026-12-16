@@ -98,6 +98,8 @@
 
 .intro__acciones {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
 }
 
 /* Botón «Ver instrucciones» de la barra del módulo: a la derecha; si no

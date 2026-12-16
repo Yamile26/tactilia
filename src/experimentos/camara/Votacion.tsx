@@ -58,7 +58,7 @@ interface PropsK {
 export function ControlK({ k, ejemplos, alCambiar }: PropsK) {
   const pct = ((k - K_MIN) / (K_MAX - K_MIN)) * 100;
   return (
-    <div className="deslizador knn__k">
+    <div className="deslizador knn__k" data-mision="control-k">
       <div className="deslizador__cabecera">
         <label htmlFor="control-k">k: cuántos vecinos votan</label>
         <output className="deslizador__valor" htmlFor="control-k" aria-hidden="true">

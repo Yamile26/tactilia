@@ -27,6 +27,11 @@
 | `learning_rate_changed` | `value` (la tasa), `source`: `hands` (distancia entre las dos manos) o `slider` (control deslizante y sus botones − y +) | Descenso: se cambia la tasa. Se envía tras 1,5 s sin cambios, no uno por movimiento |
 | `diverged` | `level`, `learning_rate`, `steps` (pasos hasta salirse) | Descenso: la bolita se sale del mapa (más allá de 3 veces su tamaño) porque la tasa es demasiado alta |
 | `level_changed` | `level`: 1 (valle simple) o 2 (varios valles) | Descenso: se cambia de nivel |
+| `guide_started` | `module` | Empieza la misión guiada: en la primera visita, al verse por primera vez (después de la intro y del quiz previo), o al pulsar «Ver la guía otra vez» |
+| `guide_step_completed` | `module`, `step` (1, 2, 3…) | La guía detecta, con el estado real del módulo, que se hizo un paso. Si se hicieron varios de golpe, uno por paso, en orden |
+| `guide_hint_shown` | `module`, `step` | Aparece una pista tras unos 8 s sin acción en ese paso. Como mucho 2 por paso |
+| `guide_skipped` | `module`, `step` (el paso en que estaba), `method`: `skip` («Saltar guía») o `explore` («Explorar por mi cuenta», que deja «Seguir la guía») | Se deja la guía. Con `explore` se puede seguir después: puede haber un `guide_completed` posterior |
+| `guide_completed` | `module`, `seconds` desde `guide_started` | Se completan todos los pasos (una vez por vuelta de la guía) |
 | `intro_viewed` | `module`: `convolution`, `knn`, `linear_regression` o `gradient_descent` | Se muestra la introducción del módulo: sola la primera vez (o en cada visita sin localStorage) o al reabrirla |
 | `intro_dismissed` | `module`, `seconds` que estuvo abierta | Se cierra con «Entendido, empezar» o Escape |
 | `intro_reopened` | `module` | Se pulsa «Ver instrucciones» (si ya estaba abierta, no cuenta) |
@@ -66,6 +71,27 @@ Notas:
 - Pre y post son poblaciones parecidas, pero no las mismas personas: quien salta el previo o no completa el módulo cuenta en un lado y no en el otro. `quiz_skipped` dice cuántos saltan.
 - Para emparejar persona a persona haría falta exportar a BigQuery (vínculo gratuito en **Administrar** → **Vínculos de BigQuery**) y unir por `user_pseudo_id`.
 - `feedback_sent` con la dimensión `Módulo` y una métrica personalizada `rating` da la valoración media. Los comentarios no están en GA4: se leen en la consola de Firebase → Firestore → `feedback`.
+
+## Ver las misiones guiadas en GA4
+
+Hay que registrar dos definiciones nuevas, además de `Módulo` y `Segundos del quiz` (ya registradas arriba):
+
+1. **Administrar** → **Definiciones personalizadas** → **Crear dimensión personalizada**, alcance **Evento**:
+   - `Paso de la guía`, parámetro `step`.
+   - `Salida de la guía`, parámetro `method`.
+2. `seconds` de `guide_completed` usa la métrica `Segundos del quiz` (el mismo parámetro). Si prefieres otro nombre en los informes, puedes renombrarla a `Segundos`: GA4 la identifica por el parámetro, no por el nombre.
+
+**Embudo de la guía.** En **Explorar** → **Exploración de embudo**:
+1. Paso 1: `guide_started`.
+2. Pasos siguientes: `guide_step_completed` con `Paso de la guía` = 1, 2, 3 y 4.
+3. Último paso: `guide_completed`.
+4. Desglose por `Módulo`.
+
+**Dónde se atascan.** En una exploración libre:
+- Filas: `Paso de la guía`.
+- Columnas: `Nombre del evento`, filtrado a `guide_hint_shown|guide_skipped`.
+
+Muchas pistas en un paso indican que su instrucción no se entiende.
 
 ## Modo tester: excluir tus pruebas
 

@@ -33,6 +33,8 @@ interface Props {
   alEmpezar(rafaga: boolean): void;
   alTerminar(): void;
   alBorrar(): void;
+  /** Marca para la guía (data-mision del botón de enseñar) */
+  marcaMision?: string;
 }
 
 /**
@@ -42,7 +44,7 @@ interface Props {
  * (lectores de pantalla, acceso por switch) captura una ráfaga de unos
  * segundos: así no hace falta poder mantener.
  */
-export function TarjetaClase({ clase, ensenando, disponible, puedeBorrar, alRenombrar, alEmpezar, alTerminar, alBorrar }: Props) {
+export function TarjetaClase({ clase, ensenando, disponible, puedeBorrar, alRenombrar, alEmpezar, alTerminar, alBorrar, marcaMision }: Props) {
   const presionado = useRef(false); // hubo pointerdown/keydown antes del clic
   const desde = useRef(0); // cuándo empezó la pulsación
   const nombre = nombreDe(clase);
@@ -119,6 +121,7 @@ export function TarjetaClase({ clase, ensenando, disponible, puedeBorrar, alReno
       <button
         className="boton clase__ensenar"
         type="button"
+        data-mision={marcaMision}
         aria-disabled={inactivo || undefined}
         aria-describedby={idAyuda}
         data-activo={ensenando || undefined}

@@ -19,7 +19,7 @@
   - `tokens.css`, `base.css`, `componentes.css` y `pantallas.css`.
   - La guía completa es `guia-visual.html`.
   - Las propuestas A, B y C quedan archivadas.
-- **Contraste:** `scripts/contraste.py`, 88 de 88 (incluye «Recta» y «Bajar la montaña»).
+- **Contraste:** `scripts/contraste.py`, 109 de 109 (incluye «Recta», «Bajar la montaña» y las misiones guiadas).
 
 ### App
 - **`<FondoAnimado />`:**
@@ -49,6 +49,43 @@ Usuarios reales no entendían qué se esperaba de cada experimento.
 - Entrada con un desplazamiento corto; con movimiento reducido no hay animación.
 - Eventos (solo con consentimiento): `intro_viewed`, `intro_dismissed(seconds)` e `intro_reopened`.
 - **Verificado** (`tests/e2e/intro.mjs`) en los dos módulos a 360, 414, 768, 1024 y 1440 px: sin desborde ni cortes, objetivos ≥ 44 px, foco al abrir, «Entendido» a la vista sin desplazar en el móvil, «Tu meta» nunca queda detrás del pie fijo, barra en una línea, cierre, recordada al volver, reabrir, Escape y sin localStorage (se muestra otra vez, sin errores). El «?» de Filtros (5 anchos) y de k-NN (`knn-backends.mjs`, 3 backends): 44×44 en la esquina superior derecha, sin tocar la etiqueta de la ganadora; Enter lo abre y al cerrar el foco vuelve a él.
+
+### Misiones guiadas (`src/misiones/`): por ahora, solo en k-NN
+Los testers no sabían qué hacer. Ahora la guía da una instrucción a la vez y avanza sola cuando la persona hace la acción.
+- **Motor** (`motor.ts`, sin React):
+  - Cada paso tiene `hecho(actual, inicio)`, que mira el estado real del módulo. Nunca avanza por tiempo.
+  - Los pasos se completan en orden: lo que se hizo antes de tiempo se marca al llegar a su paso.
+  - `inicio` es el estado del módulo al empezar la guía. Así, «Ver la guía otra vez» pide acciones nuevas.
+  - `espera(actual)` reemplaza la instrucción cuando el paso no se puede hacer (sin cámara, cargando). Mientras tanto no hay pistas.
+  - Pistas: tras 8 s sin acción, 2 como mucho por paso, en orden y sin repetir. Cuentan como acción cualquier toque o tecla y cualquier cambio del estado del módulo.
+- **Barra** (`BarraMision.tsx`, `mision.css`):
+  - Fija al pie. Muestra el orbe, «Paso N de M» con ✓ en los pasos hechos, la idea, la instrucción y la pista. También «Explorar por mi cuenta» y «Saltar guía».
+  - Publica su alto en `--alto-guia`. La página deja ese hueco abajo (`padding-bottom` y `scroll-padding-bottom`), así nada queda tapado.
+  - En el móvil (< 768 px) es compacta: 27–28 % del alto a 360×740 y 21 % a 414×896. En pantalla ancha mide 158 px. Nunca tapa el video.
+- **Resalte:** el control del paso recibe `data-mision-resalte`, un contorno de luz que late (fijo con movimiento reducido). El control puede aparecer tarde (tras cargar), así que se vigila el DOM. Al cambiar de paso, la página se desplaza hasta el control con `block: "nearest"`, que respeta la franja fija del video y la barra. Nada se enfoca solo.
+- **Orbe:** un SVG propio con el punto de luz y las ondas del símbolo, y dos ojos. Parpadea, mira hacia arriba cuando hay pista y sonríe al terminar.
+- **Demostraciones** (`demos.ts`): dibujadas en canvas, en vueltas de 4 s. Hay seis gestos: tocar, mantener, deslizar, arrastrar, pellizco y palma.
+  - Hace 3 vueltas y se queda en la imagen fija con flechas. Tocarla la repite.
+  - Con movimiento reducido solo se ve la imagen fija (`role="img"`).
+- **Primera visita guiada; las siguientes, en modo libre** (`localStorage`: `tactilia-guia-<módulo>`, con try/catch; sin localStorage, cada visita es la primera).
+  - La guía empieza tras la intro y el quiz previo. Se marca como vista al empezar.
+  - «Ver la guía otra vez» aparece en las instrucciones reabiertas (desde «?» o «Ver instrucciones»).
+- **Botones:**
+  - «Saltar guía» la cierra.
+  - «Explorar por mi cuenta» la esconde y deja «Seguir la guía». Mientras tanto, los pasos se siguen marcando.
+  - Al terminar, una felicitación de 8 s (o «Cerrar»).
+- **Accesibilidad:** región viva educada propia (no compite con los anuncios del módulo). Objetivos de 44 px. Funciona con teclado.
+- **Eventos:** `guide_started`, `guide_step_completed`, `guide_hint_shown`, `guide_skipped` (con `method`) y `guide_completed` (ver `docs/analytics.md`).
+- **Textos:** todos están en `docs/guia-textos.md`. Una prueba comprueba que coincidan con el código y que ninguna frase pase de 12 palabras.
+- **k-NN** (`src/experimentos/camara/mision.ts`), 4 pasos:
+  1. Activar la cámara.
+  2. 5 ejemplos más en A.
+  3. 5 ejemplos más en B.
+  4. Cambiar k.
+- **Verificado:**
+  - `tests/unit/misiones.test.ts`: el motor, el flujo de k-NN y los textos.
+  - `tests/e2e/mision-knn.mjs` (`npm run test:mision-knn`, con el build de pruebas): flujo completo, saltar y explorar, pistas, movimiento reducido, 5 anchos, sin cámara y sin localStorage.
+  - `scripts/contraste.py`: filas «Guía».
 
 ### Quiz antes/después, opinión y compartir (`src/quiz/`, `Feedback.tsx`, `Compartir.tsx`)
 - **Flujo de cada módulo:** intro → «Antes de empezar: 3 preguntas rápidas» (con «Saltar») → laboratorio → al completar el módulo, «Ahora, las mismas 3 preguntas» al final del laboratorio (aparece y se anuncia; no roba el foco a quien está jugando) → «Pasaste de X/3 a Y/3» con la explicación de cada respuesta → «¿Qué tal estuvo?» → «Compartir TáctilIA».

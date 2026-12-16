@@ -10,7 +10,10 @@ import { guardarPrevio, leerPrevio, type ResultadoPrevio } from "../../quiz/esta
 import { Cierre } from "../../quiz/Cierre";
 import { Quiz } from "../../quiz/Quiz";
 import { BotonAyudaVideo, BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
+import { BarraMision } from "../../misiones/BarraMision";
+import { useMision } from "../../misiones/useMision";
 import { track } from "../../servicios/analytics";
+import { MISION_KNN, type EstadoKnn } from "./mision";
 import type { Clasificador } from "./motor";
 import { PantallaCarga } from "./PantallaCarga";
 import { MAX_EJEMPLOS, nombreDe, TarjetaClase, type Clase, type Ejemplo } from "./TarjetaClase";
@@ -93,6 +96,14 @@ export default function ModuloCamara() {
           : "permiso";
   const error = camara.estado === "error" ? camara.error : null;
 
+  // ---------- Misión guiada: mira el estado real del módulo ----------
+  const [infoLab, setInfoLab] = useState<InfoLab>({ ejemplos: [0, 0], cambiosK: 0 });
+  const estadoMision = useMemo<EstadoKnn>(
+    () => ({ fase, camara: camara.estado, ejemplos: infoLab.ejemplos, maximo: MAX_EJEMPLOS, cambiosK: infoLab.cambiosK }),
+    [fase, camara.estado, infoLab],
+  );
+  const mision = useMision("knn", MISION_KNN, estadoMision, !intro.abierta && fase !== "quiz");
+
   return (
     <main>
       <section className="modulo pantalla knn" aria-labelledby="titulo-modulo">
@@ -116,6 +127,7 @@ export default function ModuloCamara() {
             reabierta={intro.reabierta}
             origen={intro.origen}
             alCerrar={intro.cerrar}
+            alVerGuia={mision.modo === "guiada" ? undefined : mision.reiniciar}
           />
         )}
 
@@ -162,9 +174,11 @@ export default function ModuloCamara() {
             alReintentarCamara={() => void activarCamara()}
             alAyuda={intro.abrir}
             previo={previo}
+            alInfo={setInfoLab}
           />
         </div>
       </section>
+      <BarraMision control={mision} />
     </main>
   );
 }
@@ -179,6 +193,14 @@ interface PropsLab {
   /** Reabre la introducción (el «?» sobre el video) */
   alAyuda(): void;
   previo: ResultadoPrevio | null;
+  /** Lo que la guía necesita saber del laboratorio */
+  alInfo(info: InfoLab): void;
+}
+
+interface InfoLab {
+  /** Ejemplos de las dos primeras clases */
+  ejemplos: [number, number];
+  cambiosK: number;
 }
 
 interface Resultado {
@@ -186,7 +208,7 @@ interface Resultado {
   filas: { clase: Clase; ejemplo: Ejemplo }[];
 }
 
-function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara, alAyuda, previo }: PropsLab) {
+function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara, alAyuda, previo, alInfo }: PropsLab) {
   const anunciar = useAnunciar();
   const { libs, modelo } = motor;
 
@@ -492,9 +514,11 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
 
   // ---------- k y votación (al cambiar k se recalcula sin pasar por la red) ----------
   const [k, setK] = useState(3);
+  const [cambiosK, setCambiosK] = useState(0);
   const temporizadorK = useRef(0);
   const cambiarK = (nuevo: number) => {
     setK(nuevo);
+    setCambiosK((n) => n + 1);
     clearTimeout(temporizadorK.current);
     temporizadorK.current = window.setTimeout(() => track("k_changed", { value: nuevo }), 600);
   };
@@ -545,6 +569,11 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
     }, 400);
     return () => clearTimeout(t);
   }, [k, anunciar]);
+
+  // La guía mira cuántos ejemplos tienen las dos primeras clases y si se cambió k
+  const ejemplosA = clases[0]?.ejemplos.length ?? 0;
+  const ejemplosB = clases[1]?.ejemplos.length ?? 0;
+  useEffect(() => alInfo({ ejemplos: [ejemplosA, ejemplosB], cambiosK }), [ejemplosA, ejemplosB, cambiosK, alInfo]);
 
   // ---------- Completado: 2 clases con 5 ejemplos o más, y una predicción vista ----------
   const completado = useRef(false);
@@ -733,10 +762,11 @@ function Laboratorio({ visible, video, camara, motor, inicio, alReintentarCamara
             Enséñale
           </h2>
           <ul className="knn__lista-clases" role="list">
-            {clases.map((c) => (
+            {clases.map((c, i) => (
               <TarjetaClase
                 key={c.id}
                 clase={c}
+                marcaMision={`ensenar-${i}`}
                 ensenando={claseEnsenando === c.id}
                 disponible={listo}
                 puedeBorrar={clases.length > 1}
