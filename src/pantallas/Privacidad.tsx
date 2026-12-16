@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAnunciar } from "../componentes/Anunciador";
 import { decidirMetricas, useDecisionMetricas } from "../servicios/consentimiento";
 import { firebaseConfigurado, obtenerAuth } from "../servicios/firebase";
+import { sesionEnCurso } from "../servicios/sesion";
 import { useEnfocarAlEntrar } from "./useEnfocarAlEntrar";
 
 /* TáctilIA · /privacidad.
@@ -16,6 +17,8 @@ import { useEnfocarAlEntrar } from "./useEnfocarAlEntrar";
  *  - Cámara: todo en el dispositivo; modelos y wasm desde /modelos/ (recursos.ts).
  *  - localStorage tactilia-*, sessionStorage tactilia-origen-contado, la sesión
  *    de Firebase Auth (IndexedDB) y las cachés del service worker.
+ *  - Visitar /privacidad no crea el identificador: App.tsx no inicia la sesión
+ *    en esta ruta, e <Identificador> solo lee la que ya existe.
  * Si cambia algo de eso, cambia esta página y FECHA. */
 
 const FECHA = "15 de diciembre de 2026";
@@ -195,6 +198,8 @@ function Identificador() {
     let vivo = true;
     void (async () => {
       try {
+        // Si se vino de otra pantalla y la sesión aún se está creando, espera a que termine
+        await sesionEnCurso();
         const auth = await obtenerAuth();
         await auth?.authStateReady();
         const uid = auth?.currentUser?.uid;

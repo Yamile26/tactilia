@@ -11,6 +11,8 @@
  *
  * La sesión es funcional (guardará el progreso de los módulos); no depende
  * del consentimiento de métricas. Si falla, la app sigue funcionando.
+ * App.tsx la inicia en cualquier ruta salvo /privacidad: visitar solo esa
+ * página no crea un identificador.
  */
 import { obtenerAuth, obtenerDb } from "./firebase";
 
@@ -23,6 +25,11 @@ export interface Sesion {
 const VERSION_DOCUMENTO = 1;
 
 let promesa: Promise<Sesion | null> | null = null;
+
+/** La sesión que ya se está iniciando en esta visita, o null si no se pidió (no crea ninguna) */
+export function sesionEnCurso(): Promise<Sesion | null> | null {
+  return promesa;
+}
 
 /** Inicia (una sola vez) la sesión anónima y su documento; null sin Firebase o si falla */
 export function iniciarSesion(): Promise<Sesion | null> {

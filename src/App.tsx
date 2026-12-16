@@ -1,10 +1,11 @@
-import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ProveedorAnuncios } from "./componentes/Anunciador";
 import { DefinicionSol } from "./componentes/Sol";
 import { FondoAnimado } from "./fondo/FondoAnimado";
 import { ProveedorFondo } from "./fondo/ProveedorFondo";
 import { Inicio } from "./pantallas/Inicio";
+import { iniciarSesion } from "./servicios/sesion";
 
 // Cada módulo se carga solo al entrar: la portada no paga su peso
 const ModuloFiltros = lazy(() => import("./experimentos/filtros/ModuloFiltros"));
@@ -13,7 +14,18 @@ const ModuloRecta = lazy(() => import("./experimentos/recta/ModuloRecta"));
 const ModuloDescenso = lazy(() => import("./experimentos/descenso/ModuloDescenso"));
 const Privacidad = lazy(() => import("./pantallas/Privacidad"));
 
+/** Rutas que no inician la sesión anónima: /privacidad promete que visitarla no crea un identificador */
+const SIN_SESION = new Set(["/privacidad"]);
+
 export function App() {
+  const { pathname } = useLocation();
+
+  // Sesión anónima y users/{uid}: en segundo plano, sin bloquear la pantalla.
+  // Se inicia en la primera ruta que no sea /privacidad (iniciarSesion es idempotente).
+  useEffect(() => {
+    if (!SIN_SESION.has(pathname.replace(/\/+$/, "") || "/")) void iniciarSesion();
+  }, [pathname]);
+
   return (
     <ProveedorFondo>
       <ProveedorAnuncios>

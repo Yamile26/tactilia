@@ -124,6 +124,11 @@ console.log("\nB. Contenido (solo lo que la app hace)");
   comprobar(!/pronto publicaremos/.test(texto), "sin el texto provisional del correo");
   const correo = pag.locator("main").getByRole("link", { name: "ypdv.26@gmail.com" });
   comprobar((await correo.getAttribute("href")) === "mailto:ypdv.26@gmail.com", "el correo es un enlace mailto");
+  // Control: al pasar a otra pantalla, la sesión anónima sí se inicia (no se apagó del todo)
+  await pag.getByRole("link", { name: "Volver al inicio" }).click();
+  await pag.waitForURL(BASE + "/");
+  await pag.waitForTimeout(3000);
+  comprobar(registros.length > 0, "al ir a la portada, sí intenta crear la sesión anónima");
   await ctx.close();
 }
 

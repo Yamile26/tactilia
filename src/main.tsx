@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { registrarOrigen } from "./servicios/origen";
-import { iniciarSesion } from "./servicios/sesion";
 import "./lib/movimiento"; // fija <html data-movimiento> y lo sigue
 import "./estilos/tokens.css";
 import "./estilos/base.css";
@@ -18,9 +17,6 @@ document.addEventListener("click", (e) => {
   const boton = (e.target as Element | null)?.closest("button");
   if (boton && !boton.disabled && navigator.vibrate) navigator.vibrate(8);
 });
-
-// Sesión anónima y users/{uid}: en segundo plano, sin bloquear la portada
-void iniciarSesion();
 
 // ?utm_source=… → app_open(source), con consentimiento
 registrarOrigen();
