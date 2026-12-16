@@ -6,6 +6,9 @@ import { Cierre } from "../../quiz/Cierre";
 import { Quiz } from "../../quiz/Quiz";
 import { BotonAyudaVideo, BotonInstrucciones, Introduccion, useIntroduccion, type ContenidoIntro } from "../../componentes/Introduccion";
 import { useCamara } from "../../camara/useCamara";
+import { BarraMision } from "../../misiones/BarraMision";
+import { useCuentas } from "../../misiones/useCuentas";
+import { useMision } from "../../misiones/useMision";
 import { useAnunciar } from "../../componentes/Anunciador";
 import { TextoDecodificado } from "../../componentes/TextoDecodificado";
 import { useFondoSutil } from "../../fondo/useFondoSutil";
@@ -15,6 +18,7 @@ import { CuadriculaKernel } from "./CuadriculaKernel";
 import { crearImagenEjemplo } from "./imagenEjemplo";
 import { Inspector } from "./Inspector";
 import { IDENTIDAD, PRESETS, detallePixel, formatear, presetDe, sumaKernel, type Kernel } from "./kernel";
+import { MISION_FILTROS, type EstadoFiltros } from "./mision";
 import { ALTO, ANCHO, crearProcesador, type EstadisticasFiltros, type Procesador } from "./procesador";
 import "./filtros.css";
 
@@ -69,18 +73,24 @@ export default function ModuloFiltros() {
     setCompletado(true);
     track("module_completed", { module: "convolution", seconds: Math.round((performance.now() - inicio.current) / 1000) });
   }, []);
+  // Misión guiada: cuenta lo que hace la persona (la guía compara con lo que había al empezar)
+  const [cuentas, contar] = useCuentas(["presets", "ediciones", "pixeles"] as const);
+  const [quieta, setQuieta] = useState(false);
   const alEditar = useCallback(() => {
     progreso.current.editado = true;
+    contar("ediciones");
     revisarCompletado();
-  }, [revisarCompletado]);
+  }, [revisarCompletado, contar]);
   const alPreset = useCallback(
     (id: string) => {
       track("preset_used", { preset: id });
       progreso.current.preset = true;
+      contar("presets");
       revisarCompletado();
     },
-    [revisarCompletado],
+    [revisarCompletado, contar],
   );
+  const alPixel = useCallback(() => contar("pixeles"), [contar]);
 
   // Cada pedido de cámara tiene un número: si mientras tanto se eligió la
   // imagen de ejemplo, el permiso que llega tarde no cambia la fuente
@@ -102,6 +112,12 @@ export default function ModuloFiltros() {
   // dentro, sin perder el foco ni el filtro editado
   const enLaboratorio = fuente !== "ninguna";
   const error = camara.estado === "error" ? camara.error : null;
+
+  const estadoMision = useMemo<EstadoFiltros>(
+    () => ({ fuente, camara: camara.estado, ...cuentas, quieta }),
+    [fuente, camara.estado, cuentas, quieta],
+  );
+  const mision = useMision("convolution", MISION_FILTROS, estadoMision, !intro.abierta && (enLaboratorio || previo !== null));
 
   return (
     <main>
@@ -128,6 +144,7 @@ export default function ModuloFiltros() {
             reabierta={intro.reabierta}
             origen={intro.origen}
             alCerrar={intro.cerrar}
+            alVerGuia={mision.modo === "guiada" ? undefined : mision.reiniciar}
           />
         )}
 
@@ -141,6 +158,8 @@ export default function ModuloFiltros() {
               alUsarEjemplo={usarEjemplo}
               alEditar={alEditar}
               alPreset={alPreset}
+              alPixel={alPixel}
+              alQuieta={setQuieta}
               alAyuda={intro.abrir}
               cierre={<Cierre modulo="convolution" completado={completado} previo={previo} />}
             />
@@ -177,6 +196,7 @@ export default function ModuloFiltros() {
           )}
         </div>
       </section>
+      <BarraMision control={mision} />
     </main>
   );
 }
@@ -189,13 +209,17 @@ interface PropsLaboratorio {
   alUsarEjemplo(): void;
   alEditar(): void;
   alPreset(id: string): void;
+  /** Se eligió un píxel para ver su cuenta (para la guía) */
+  alPixel(): void;
+  /** La imagen está quieta: congelada o de ejemplo (para la guía) */
+  alQuieta(quieta: boolean): void;
   /** Reabre la introducción (el «?» sobre la imagen) */
   alAyuda(): void;
   /** Quiz final, opinión y compartir (al final del laboratorio) */
   cierre: React.ReactNode;
 }
 
-function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEditar, alPreset, alAyuda, cierre }: PropsLaboratorio) {
+function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEditar, alPreset, alPixel, alQuieta, alAyuda, cierre }: PropsLaboratorio) {
   const anunciar = useAnunciar();
   const lienzoOriginal = useRef<HTMLCanvasElement>(null);
   const lienzoResultado = useRef<HTMLCanvasElement>(null);
@@ -210,6 +234,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEdi
   const [pixel, setPixel] = useState<{ x: number; y: number } | null>(null);
   const [cuadroFijo, setCuadroFijo] = useState(0); // sube cada vez que cambia la imagen fija
   const estatico = fuente === "ejemplo" || congelado;
+  useEffect(() => alQuieta(estatico), [estatico, alQuieta]);
 
   // Procesador: uno por visita al laboratorio
   useEffect(() => {
@@ -276,6 +301,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEdi
   const anunciarPixel = (x: number, y: number) => {
     const d = procesador.current && detallePixel(procesador.current.grises, ANCHO, ALTO, kernelActual.current, x, y);
     if (d) anunciar(`Píxel x ${x}, y ${y}: suma ${formatear(Math.round(d.suma * 100) / 100)}, se ve ${d.visible}.`);
+    alPixel();
   };
   const tocando = useRef(false);
   const elegirConPuntero = (e: PointerEvent<HTMLDivElement>, final = false) => {
@@ -325,6 +351,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEdi
   );
   const propsImagen = (enfocable: boolean) => ({
     className: "filtros__imagen",
+    "data-mision": enfocable ? "imagen" : undefined,
     "data-elegible": estatico || undefined,
     onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
       if (!estatico) return;
@@ -397,7 +424,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEdi
         <div className="filtros__controles">
           {fuente === "camara" ? (
             <>
-              <button className="boton boton--secundario boton--compacto" type="button" aria-pressed={congelado} onClick={congelar}>
+              <button className="boton boton--secundario boton--compacto" type="button" data-mision="congelar" aria-pressed={congelado} onClick={congelar}>
                 Congelar imagen
               </button>
               {camara.variasCamaras && (
@@ -457,7 +484,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarEjemplo, alEdi
 
       <section className="panel" aria-labelledby="titulo-presets">
         <h2 id="titulo-presets">Filtros listos</h2>
-        <div className="presets" role="group" aria-labelledby="titulo-presets">
+        <div className="presets" role="group" aria-labelledby="titulo-presets" data-mision="presets">
           {PRESETS.map((p) => (
             <button
               key={p.id}

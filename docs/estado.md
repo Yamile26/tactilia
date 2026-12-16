@@ -50,21 +50,23 @@ Usuarios reales no entendían qué se esperaba de cada experimento.
 - Eventos (solo con consentimiento): `intro_viewed`, `intro_dismissed(seconds)` e `intro_reopened`.
 - **Verificado** (`tests/e2e/intro.mjs`) en los dos módulos a 360, 414, 768, 1024 y 1440 px: sin desborde ni cortes, objetivos ≥ 44 px, foco al abrir, «Entendido» a la vista sin desplazar en el móvil, «Tu meta» nunca queda detrás del pie fijo, barra en una línea, cierre, recordada al volver, reabrir, Escape y sin localStorage (se muestra otra vez, sin errores). El «?» de Filtros (5 anchos) y de k-NN (`knn-backends.mjs`, 3 backends): 44×44 en la esquina superior derecha, sin tocar la etiqueta de la ganadora; Enter lo abre y al cerrar el foco vuelve a él.
 
-### Misiones guiadas (`src/misiones/`): por ahora, solo en k-NN
+### Misiones guiadas (`src/misiones/`): en los 4 módulos
 Los testers no sabían qué hacer. Ahora la guía da una instrucción a la vez y avanza sola cuando la persona hace la acción.
 - **Motor** (`motor.ts`, sin React):
   - Cada paso tiene `hecho(actual, inicio)`, que mira el estado real del módulo. Nunca avanza por tiempo.
   - Los pasos se completan en orden: lo que se hizo antes de tiempo se marca al llegar a su paso.
   - `inicio` es el estado del módulo al empezar la guía. Así, «Ver la guía otra vez» pide acciones nuevas.
   - `espera(actual)` reemplaza la instrucción cuando el paso no se puede hacer (sin cámara, cargando). Mientras tanto no hay pistas.
+  - `segun(actual)` da una variante del paso: otra instrucción, demostración, control o pistas. Se usa para la cámara frente al dedo (pellizco o tocar, palma o «Soltar») y para resaltar la alternativa sin cámara. `vistaPaso()` junta el paso con su variante.
+  - `comunes.ts`: el primer paso compartido de Filtros, Recta y Descenso (cámara o alternativa).
   - Pistas: tras 8 s sin acción, 2 como mucho por paso, en orden y sin repetir. Cuentan como acción cualquier toque o tecla y cualquier cambio del estado del módulo.
 - **Barra** (`BarraMision.tsx`, `mision.css`):
   - Fija al pie. Muestra el orbe, «Paso N de M» con ✓ en los pasos hechos, la idea, la instrucción y la pista. También «Explorar por mi cuenta» y «Saltar guía».
   - Publica su alto en `--alto-guia`. La página deja ese hueco abajo (`padding-bottom` y `scroll-padding-bottom`), así nada queda tapado.
-  - En el móvil (< 768 px) es compacta: 27–28 % del alto a 360×740 y 21 % a 414×896. En pantalla ancha mide 158 px. Nunca tapa el video.
-- **Resalte:** el control del paso recibe `data-mision-resalte`, un contorno de luz que late (fijo con movimiento reducido). El control puede aparecer tarde (tras cargar), así que se vigila el DOM. Al cambiar de paso, la página se desplaza hasta el control con `block: "nearest"`, que respeta la franja fija del video y la barra. Nada se enfoca solo.
+  - En el móvil (< 768 px) es compacta: 25–28 % del alto a 360×740 (según el largo de los textos) y 19–21 % a 414×896. En pantalla ancha mide 158 px. Nunca tapa el video, el gráfico ni el mapa.
+- **Resalte:** el control del paso recibe `data-mision-resalte`, un contorno de luz que late (fijo con movimiento reducido). Lleva `scroll-margin-bottom: 16px` para que el contorno no quede pegado a la barra. El control puede aparecer tarde (tras cargar), así que se vigila el DOM. Al cambiar de paso, la página se desplaza hasta el control con `block: "nearest"`, que respeta la franja fija del video y la barra. Nada se enfoca solo.
 - **Orbe:** un SVG propio con el punto de luz y las ondas del símbolo, y dos ojos. Parpadea, mira hacia arriba cuando hay pista y sonríe al terminar.
-- **Demostraciones** (`demos.ts`): dibujadas en canvas, en vueltas de 4 s. Hay seis gestos: tocar, mantener, deslizar, arrastrar, pellizco y palma.
+- **Demostraciones** (`demos.ts`): dibujadas en canvas, en vueltas de 4 s. Hay siete: tocar, mantener, deslizar, arrastrar, pellizco, palma y tocar el lienzo (un punto de la imagen o del gráfico).
   - Hace 3 vueltas y se queda en la imagen fija con flechas. Tocarla la repite.
   - Con movimiento reducido solo se ve la imagen fija (`role="img"`).
 - **Primera visita guiada; las siguientes, en modo libre** (`localStorage`: `tactilia-guia-<módulo>`, con try/catch; sin localStorage, cada visita es la primera).
@@ -82,9 +84,29 @@ Los testers no sabían qué hacer. Ahora la guía da una instrucción a la vez y
   2. 5 ejemplos más en A.
   3. 5 ejemplos más en B.
   4. Cambiar k.
+- **Filtros** (`src/experimentos/filtros/mision.ts`), 5 pasos:
+  1. Activar la cámara (o «Probar sin cámara»).
+  2. Tocar un filtro listo.
+  3. Cambiar un número de la cuadrícula.
+  4. Congelar la imagen. Con la imagen de ejemplo ya está quieta: se marca solo.
+  5. Tocar un píxel (o elegirlo con las flechas).
+- **Recta** (`src/experimentos/recta/mision.ts`), 5 pasos:
+  1. Activar la cámara o «Jugar con el dedo».
+  2. Tener 5 puntos (también con «Datos de ejemplo»).
+  3. Elegir «Mover recta» (con la mano, el puño de 1 s).
+  4. Mover la recta (mano, dedo, controles o teclado).
+  5. «Ajuste óptimo».
+- **Descenso** (`src/experimentos/descenso/mision.ts`), 5 pasos:
+  1. Activar la cámara o «Jugar con el dedo».
+  2. Mover la bolita. Cuenta al soltar el arrastre (no en cada movimiento) o con las flechas.
+  3. Soltarla (botón, palma o Enter). «Seguir» tras una pausa no cuenta como soltar.
+  4. Cambiar la tasa. Con dos manos cuenta cuando se quedan quietas 1,5 s, como el evento `learning_rate_changed`.
+  5. Soltarla con una tasa distinta de la vez anterior.
+- **Cómo lo sabe cada módulo:** `useCuentas()` lleva contadores de las acciones de la persona (filtros tocados, números cambiados, recta movida…). El laboratorio también informa del estado que ya tenía (puntos, modo, imagen quieta). La guía compara con lo que había al empezar.
 - **Verificado:**
-  - `tests/unit/misiones.test.ts`: el motor, el flujo de k-NN y los textos.
+  - `tests/unit/misiones.test.ts`: el motor (con variantes), el flujo de las 4 misiones y sus textos (en el doc, ≤ 12 palabras, 2 pistas distintas por paso y variante, idea con el nombre técnico al final).
   - `tests/e2e/mision-knn.mjs` (`npm run test:mision-knn`, con el build de pruebas): flujo completo, saltar y explorar, pistas, movimiento reducido, 5 anchos, sin cámara y sin localStorage.
+  - `tests/e2e/mision-filtros.mjs`, `mision-recta.mjs` y `mision-descenso.mjs` (`npm run test:mision-filtros`, etc.): lo mismo con el flujo propio de cada módulo, usando `tests/e2e/mision-comun.mjs`. Recta y Descenso hacen el flujo con el dedo y prueban aparte que, con la cámara, las instrucciones hablan del pellizco y de la palma.
   - `scripts/contraste.py`: filas «Guía».
 
 ### Quiz antes/después, opinión y compartir (`src/quiz/`, `Feedback.tsx`, `Compartir.tsx`)

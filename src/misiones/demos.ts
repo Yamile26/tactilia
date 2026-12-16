@@ -253,6 +253,48 @@ function palma(c: Ctx, col: Colores, t: number, estatico: boolean) {
   }
 }
 
+/** Tocar el lienzo: el dedo toca un punto de la imagen (o del gráfico) y ahí queda una marca */
+function lienzo(c: Ctx, col: Colores, t: number, estatico: boolean) {
+  // El lienzo: un marco con una cuadrícula suave (como píxeles o un gráfico)
+  c.beginPath();
+  c.roundRect(12, 12, 76, 62, 6);
+  c.fillStyle = col.pozo;
+  c.fill();
+  c.strokeStyle = col.borde;
+  c.lineWidth = 2;
+  c.stroke();
+  c.beginPath();
+  for (let x = 24; x < 88; x += 12) {
+    c.moveTo(x, 14);
+    c.lineTo(x, 72);
+  }
+  for (let y = 24; y < 74; y += 12) {
+    c.moveTo(14, y);
+    c.lineTo(86, y);
+  }
+  c.strokeStyle = col.borde;
+  c.lineWidth = 0.75;
+  c.stroke();
+  const px = 54,
+    py = 42;
+  const marca = estatico || t > 0.4;
+  if (marca) {
+    c.beginPath();
+    c.arc(px, py, 5, 0, Math.PI * 2);
+    c.fillStyle = col.luz;
+    c.fill();
+  }
+  if (estatico) {
+    dedo(c, col, px + 4, py + 16);
+    flecha(c, col, 30, 88, 46, 64);
+    return;
+  }
+  const baja = suave(entre(t, 0.05, 0.38));
+  const sube = suave(entre(t, 0.6, 0.9));
+  onda(c, col, px, py, entre(t, 0.38, 0.78));
+  dedo(c, col, px + 1, mezclar(mezclar(py + 36, py + 1, baja), py + 36, sube), baja === 1 && sube === 0);
+}
+
 const DIBUJOS: Record<Demo, (c: Ctx, col: Colores, t: number, estatico: boolean) => void> = {
   tocar,
   mantener,
@@ -260,6 +302,7 @@ const DIBUJOS: Record<Demo, (c: Ctx, col: Colores, t: number, estatico: boolean)
   arrastrar,
   pellizco,
   palma,
+  lienzo,
 };
 
 /** Pinta un cuadro de la demostración en un canvas cuadrado de `lado` px (ya escalado por densidad) */
@@ -279,4 +322,5 @@ export const NOMBRE_DEMO: Record<Demo, string> = {
   arrastrar: "arrastrar con el dedo",
   pellizco: "juntar pulgar e índice (pellizco)",
   palma: "abrir la mano para soltar",
+  lienzo: "tocar un punto de la imagen",
 };

@@ -4,7 +4,7 @@
  * (o con el dedo) y mira cómo cambia el error. «Ajuste óptimo» la lleva a la
  * de mínimos cuadrados. Funciona igual sin cámara, con el dedo.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { PantallaPermiso } from "../../camara/PantallaPermiso";
 import { useCamara } from "../../camara/useCamara";
@@ -18,6 +18,9 @@ import { ZOOM_COMPLETO, ZOOM_ESCENA } from "../../manos/geometria";
 import type { Gesto } from "../../manos/gestos";
 import type { Puntero } from "../../manos/puntero";
 import { EstadoManos } from "../../manos/EstadoManos";
+import { BarraMision } from "../../misiones/BarraMision";
+import { useCuentas } from "../../misiones/useCuentas";
+import { useMision } from "../../misiones/useMision";
 import { DEPURACION, PanelDepuracion } from "../../manos/PanelDepuracion";
 import { useManos } from "../../manos/useManos";
 import { useTactil } from "../../manos/useTactil";
@@ -29,6 +32,7 @@ import { Quiz } from "../../quiz/Quiz";
 import { track, type FuenteRecta } from "../../servicios/analytics";
 import { crearGrafico, type Grafico } from "./grafico";
 import { Interaccion, type EventoInteraccion, type Modo } from "./interaccion";
+import { MISION_RECTA, type EstadoRecta } from "./mision";
 import { dibujarEscena, leerColores, type Colores } from "./lienzo";
 import {
   cercaDelMinimo,
@@ -114,6 +118,15 @@ export default function ModuloRecta() {
 
   const error = camara.estado === "error" ? camara.error : null;
 
+  // Misión guiada: mira el estado real del laboratorio y cuenta lo que hace la persona
+  const [cuentas, contar] = useCuentas(["movidas", "optimos"] as const);
+  const [infoLab, setInfoLab] = useState<InfoLab>({ puntos: 0, modo: "puntos" });
+  const estadoMision = useMemo<EstadoRecta>(
+    () => ({ fuente, camara: camara.estado, ...infoLab, ...cuentas }),
+    [fuente, camara.estado, infoLab, cuentas],
+  );
+  const mision = useMision(MODULO, MISION_RECTA, estadoMision, !intro.abierta && (fuente !== "ninguna" || previo !== null));
+
   return (
     <main>
       {/* El video no se muestra tal cual: se dibuja en el lienzo, detrás del gráfico. Nunca sale del dispositivo. */}
@@ -139,6 +152,7 @@ export default function ModuloRecta() {
             reabierta={intro.reabierta}
             origen={intro.origen}
             alCerrar={intro.cerrar}
+            alVerGuia={mision.modo === "guiada" ? undefined : mision.reiniciar}
           />
         )}
 
@@ -152,6 +166,8 @@ export default function ModuloRecta() {
               alUsarDedo={usarDedo}
               alAyuda={intro.abrir}
               alCompletar={completar}
+              alInfo={setInfoLab}
+              alContar={contar}
               cierre={<Cierre modulo={MODULO} completado={completado} previo={previo} />}
             />
           ) : previo === null ? (
@@ -191,8 +207,15 @@ export default function ModuloRecta() {
           )}
         </div>
       </section>
+      <BarraMision control={mision} />
     </main>
   );
+}
+
+/** Lo que la guía necesita saber del laboratorio */
+interface InfoLab {
+  puntos: number;
+  modo: Modo;
 }
 
 interface PropsLaboratorio {
@@ -203,6 +226,9 @@ interface PropsLaboratorio {
   alUsarDedo(): void;
   alAyuda(): void;
   alCompletar(): void;
+  alInfo(info: InfoLab): void;
+  /** La persona movió la recta, o «Ajuste óptimo» la llevó a la mejor (para la guía) */
+  alContar(que: "movidas" | "optimos"): void;
   cierre: React.ReactNode;
 }
 
@@ -231,7 +257,7 @@ const MS_ANIMACION = 900;
 const M_DESLIZADOR = 5;
 const B_DESLIZADOR = { min: -10, max: 20 };
 
-function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda, alCompletar, cierre }: PropsLaboratorio) {
+function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda, alCompletar, alInfo, alContar, cierre }: PropsLaboratorio) {
   const anunciar = useAnunciar();
   const reducido = useMovimientoReducido();
   const escena = useRef<HTMLDivElement>(null);
@@ -336,6 +362,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
         anunciar(`Ya hay ${MAX_PUNTOS} puntos, el máximo. Toca uno para quitarlo.`);
       } else if (e.tipo === "recta_soltada") {
         contarRecta(e.fuente === "mano" ? "hand" : "touch");
+        alContar("movidas");
         anunciarError();
         revisarMeta();
       } else if (e.tipo === "modo") {
@@ -343,7 +370,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
       }
     }
     sucio.current = true;
-  }, [anunciar, anunciarError, revisarMeta, cambioDePersona]);
+  }, [anunciar, anunciarError, revisarMeta, cambioDePersona, alContar]);
 
   const alPunterosMano = useCallback(
     (ps: readonly Puntero[]) => {
@@ -485,6 +512,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
       return;
     }
     ajustadaPorBoton.current = true;
+    alContar("optimos");
     if (reducido) {
       i.fijarRecta(optima, false);
       sucio.current = true;
@@ -521,6 +549,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
     inter.current.fijarRecta(r);
     cambioDePersona();
     contarRecta("controls");
+    alContar("movidas");
     anunciarError();
     revisarMeta();
   };
@@ -570,6 +599,9 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
     }
   };
 
+  // La guía mira cuántos puntos hay y en qué modo está
+  useEffect(() => alInfo({ puntos: lectura.n, modo: lectura.modo }), [lectura.n, lectura.modo, alInfo]);
+
   const ecuacion = `y = ${formatear(lectura.m)}·x ${lectura.b >= 0 ? "+" : "−"} ${formatear(Math.abs(lectura.b))}`;
   const pctError = lectura.minimo !== null && lectura.error > 0 ? Math.min(1, lectura.minimo / lectura.error) : lectura.n ? 1 : 0;
   const errorCamara = camara.estado === "error" ? camara.error : null;
@@ -596,6 +628,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
           <div
             ref={escena}
             className="recta__escena"
+            data-mision="grafico"
             tabIndex={0}
             role="application"
             aria-roledescription="gráfico"
@@ -653,7 +686,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
       <div className="recta__columna-panel">
         {/* Lo principal: en el móvil, justo bajo el gráfico (se ve sin desplazar); en pantalla ancha, arriba de la columna lateral */}
         <div className="recta__acciones">
-          <fieldset className="segmentado recta__modo">
+          <fieldset className="segmentado recta__modo" data-mision="modo-recta">
             <legend className="solo-lector">Qué hace el toque o el pellizco</legend>
             {(
               [
@@ -667,7 +700,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
               </label>
             ))}
           </fieldset>
-          <button className="boton recta__optimo" type="button" aria-disabled={lectura.minimo === null || undefined} onClick={ajusteOptimo}>
+          <button className="boton recta__optimo" type="button" data-mision="optimo" aria-disabled={lectura.minimo === null || undefined} onClick={ajusteOptimo}>
             Ajuste óptimo
           </button>
         </div>

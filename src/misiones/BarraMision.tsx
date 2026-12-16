@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMovimientoReducido } from "../lib/useMovimientoReducido";
 import { DURACION_MS, dibujarDemo, NOMBRE_DEMO, type Colores } from "./demos";
-import { esperaActual, pistaActual, terminada, type Demo } from "./motor";
+import { esperaActual, pistaActual, terminada, vistaPaso, type Demo } from "./motor";
 import type { ControlMision } from "./useMision";
 import "./mision.css";
 
@@ -17,9 +17,9 @@ const VUELTAS = 3;
 export function BarraMision<E>({ control }: { control: ControlMision<E> }) {
   const { mision, estado, modo, disponible, actual } = control;
   const fin = terminada(mision, estado);
-  const paso = mision.pasos[Math.min(estado.paso, mision.pasos.length - 1)];
+  const paso = vistaPaso(mision, estado.paso, actual);
   const espera = fin ? null : esperaActual(mision, estado, actual);
-  const pista = fin || espera ? null : pistaActual(mision, estado);
+  const pista = fin || espera ? null : pistaActual(mision, estado, actual);
   const visible = disponible && modo !== "libre";
   const guiando = disponible && modo === "guiada" && !fin;
 

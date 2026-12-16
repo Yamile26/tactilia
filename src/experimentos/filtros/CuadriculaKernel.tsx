@@ -57,7 +57,7 @@ export function CuadriculaKernel({ kernel, seleccion, alSeleccionar, alCambiar }
 
   const v = kernel[seleccion];
   return (
-    <div className="kernel">
+    <div className="kernel" data-mision="cuadricula">
       <div className="kernel__rejilla" role="group" aria-label="Números del filtro, de −2 a 2">
         {kernel.map((valor, i) => (
           <div

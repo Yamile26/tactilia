@@ -246,6 +246,8 @@ div.mision__demo {
   outline: 3px solid var(--c-luz);
   outline-offset: 4px;
   animation: mision-destello 1.6s ease-in-out infinite;
+  /* Al desplazarse hasta él, el contorno (hasta 8 px fuera) no queda pegado a la barra */
+  scroll-margin-bottom: 16px;
 }
 
 [data-mision-resalte]:focus-visible {

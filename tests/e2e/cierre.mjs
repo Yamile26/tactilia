@@ -276,7 +276,9 @@ for (const [w, h] of ANCHOS) {
       el.focus();
       const b = (el.closest("label") ?? el).getBoundingClientRect();
       const f = fija.getBoundingClientRect();
-      if (getComputedStyle(fija).position === "sticky" && b.top < f.bottom - 1 && b.bottom > f.top) out.push(el.textContent.trim().slice(0, 20) || el.getAttribute("name") || el.tagName);
+      // Solo si se cruzan también en horizontal: en pantalla ancha las imágenes van en otra columna
+      const cruzan = b.left < f.right - 1 && b.right > f.left + 1;
+      if (getComputedStyle(fija).position === "sticky" && cruzan && b.top < f.bottom - 1 && b.bottom > f.top) out.push(el.textContent.trim().slice(0, 20) || el.getAttribute("name") || el.tagName);
     }
     return [...new Set(out)];
   });

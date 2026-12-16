@@ -169,7 +169,7 @@ console.log("\nB. Con el dedo (414 px)");
   await tocar(pag, 6, 5.4);
 
   // Mover la recta: un dedo la lleva por donde toca
-  await pag.getByText("Mover recta").click();
+  await pag.getByText("Mover recta", { exact: true }).click();
   const a = await enDatos(pag, 5, 5);
   const b = await enDatos(pag, 3, 7);
   await pag.mouse.move(a.x, a.y);
@@ -235,7 +235,7 @@ console.log("\nC. Teclado y movimiento reducido");
   await pag.keyboard.press("Enter");
   let s = await estado(pag);
   comprobar(s.puntos.length === 2 && s.puntos[1].x === 6 && s.puntos[1].y === 7, `con flechas y Enter se ponen puntos (${JSON.stringify(s.puntos)})`);
-  await pag.getByText("Mover recta").click();
+  await pag.getByText("Mover recta", { exact: true }).click();
   await escena.focus();
   const m0 = (await estado(pag)).recta.m;
   await pag.keyboard.press("ArrowRight");

@@ -22,7 +22,10 @@
     "test:recta": "node tests/e2e/recta.mjs",
     "test:descenso": "node tests/e2e/descenso.mjs",
     "test:privacidad": "node tests/e2e/privacidad.mjs",
-    "test:mision-knn": "node tests/e2e/mision-knn.mjs"
+    "test:mision-knn": "node tests/e2e/mision-knn.mjs",
+    "test:mision-filtros": "node tests/e2e/mision-filtros.mjs",
+    "test:mision-recta": "node tests/e2e/mision-recta.mjs",
+    "test:mision-descenso": "node tests/e2e/mision-descenso.mjs"
   },
   "devDependencies": {
     "@types/d3": "^7.4.3",

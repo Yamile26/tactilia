@@ -9,7 +9,7 @@
  * Rendimiento: el mapa se pinta una vez por nivel y tamaño en un lienzo fuera
  * de pantalla (lienzo.ts); en marcha solo se redibuja la capa de arriba.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { PantallaPermiso } from "../../camara/PantallaPermiso";
 import { useCamara } from "../../camara/useCamara";
@@ -20,6 +20,9 @@ import { useFondoSutil } from "../../fondo/useFondoSutil";
 import { useMovimientoReducido } from "../../lib/useMovimientoReducido";
 import { usePantallaCompleta } from "../../lib/usePantallaCompleta";
 import { EstadoManos } from "../../manos/EstadoManos";
+import { BarraMision } from "../../misiones/BarraMision";
+import { useCuentas } from "../../misiones/useCuentas";
+import { useMision } from "../../misiones/useMision";
 import { ZOOM_ESCENA } from "../../manos/geometria";
 import type { Gesto } from "../../manos/gestos";
 import { DEPURACION, PanelDepuracion } from "../../manos/PanelDepuracion";
@@ -51,6 +54,7 @@ import {
 } from "./descenso";
 import { copiarMapa, dibujarCapa, estadisticasMapa, leerColores, mapaPintado, vaciarMapas, type Colores } from "./lienzo";
 import { crearMapa, type Mapa } from "./mapa";
+import { MISION_DESCENSO, type EstadoDescenso } from "./mision";
 import { limitarAlMapa, PAISAJES, type Nivel, type Punto } from "./paisajes";
 import "./descenso.css";
 
@@ -107,6 +111,9 @@ const INTRO: ContenidoIntro = {
 
 const MODULO = "gradient_descent" as const;
 
+const CUENTAS_MISION = ["movidas", "soltadas", "cambiosTasa", "soltadasOtraTasa"] as const;
+type CuentaMision = (typeof CUENTAS_MISION)[number];
+
 export default function ModuloDescenso() {
   useFondoSutil();
   const intro = useIntroduccion(MODULO);
@@ -149,6 +156,11 @@ export default function ModuloDescenso() {
 
   const error = camara.estado === "error" ? camara.error : null;
 
+  // Misión guiada: cuenta lo que hace la persona (la guía compara con lo que había al empezar)
+  const [cuentas, contar] = useCuentas(CUENTAS_MISION);
+  const estadoMision = useMemo<EstadoDescenso>(() => ({ fuente, camara: camara.estado, ...cuentas }), [fuente, camara.estado, cuentas]);
+  const mision = useMision(MODULO, MISION_DESCENSO, estadoMision, !intro.abierta && (fuente !== "ninguna" || previo !== null || !conQuiz));
+
   return (
     <main>
       {/* El video que lee el detector: no se muestra. Nunca sale del dispositivo. */}
@@ -174,6 +186,7 @@ export default function ModuloDescenso() {
             reabierta={intro.reabierta}
             origen={intro.origen}
             alCerrar={intro.cerrar}
+            alVerGuia={mision.modo === "guiada" ? undefined : mision.reiniciar}
           />
         )}
 
@@ -187,6 +200,7 @@ export default function ModuloDescenso() {
               alUsarDedo={usarDedo}
               alAyuda={intro.abrir}
               alCompletar={completar}
+              alContar={contar}
               cierre={<Cierre modulo={MODULO} completado={completado} previo={previo} />}
             />
           ) : previo === null && conQuiz ? (
@@ -226,6 +240,7 @@ export default function ModuloDescenso() {
           )}
         </div>
       </section>
+      <BarraMision control={mision} />
     </main>
   );
 }
@@ -238,6 +253,8 @@ interface PropsLaboratorio {
   alUsarDedo(): void;
   alAyuda(): void;
   alCompletar(): void;
+  /** Para la guía: se movió la bolita, se soltó, se cambió la tasa */
+  alContar(que: CuentaMision): void;
   cierre: React.ReactNode;
 }
 
@@ -255,7 +272,7 @@ interface Lectura {
 const MS_LECTURA = 120;
 const nPasos = (k: number) => `${k} ${k === 1 ? "paso" : "pasos"}`;
 
-function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda, alCompletar, cierre }: PropsLaboratorio) {
+function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda, alCompletar, alContar, cierre }: PropsLaboratorio) {
   const anunciar = useAnunciar();
   const reducido = useMovimientoReducido();
   const escena = useRef<HTMLDivElement>(null);
@@ -319,7 +336,12 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
   useEffect(() => () => clearTimeout(esperaTasa.current), []);
   const contarTasa = (value: number, source: FuenteTasa) => {
     clearTimeout(esperaTasa.current);
-    esperaTasa.current = window.setTimeout(() => track("learning_rate_changed", { value, source }), 1500);
+    // Con las manos cambia hasta 30 veces por segundo: para la guía cuenta al quedarse quieta
+    if (source === "slider") alContar("cambiosTasa");
+    esperaTasa.current = window.setTimeout(() => {
+      track("learning_rate_changed", { value, source });
+      if (source !== "slider") alContar("cambiosTasa");
+    }, 1500);
   };
 
   // ---------- Avisos ----------
@@ -356,8 +378,10 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
     // En marcha, la nueva tasa vale desde el próximo paso: se siente al instante
     if (recorrido.current && !recorrido.current.final) recorrido.current.tasa = r;
     contarTasa(r, source);
-  }, []);
+  }, []); // contarTasa usa alContar, que es estable (useCuentas)
 
+  /** Tasa con la que se soltó por última vez (la guía cuenta si se suelta con otra) */
+  const tasaSoltada = useRef<number | null>(null);
   const soltar = useCallback(
     (source: FuenteSoltar) => {
       const P = PAISAJES[nivelRef.current];
@@ -371,6 +395,9 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
         salida.current = { ...bolita.current };
         recorrido.current = nuevoRecorrido(P, bolita.current, tasaRef.current);
         local.current = false;
+        alContar("soltadas");
+        if (tasaSoltada.current !== null && tasaSoltada.current !== tasaRef.current) alContar("soltadasOtraTasa");
+        tasaSoltada.current = tasaRef.current;
       }
       fase.current = "corriendo";
       ultimoPaso.current = performance.now();
@@ -378,7 +405,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
       track("ball_released", { level: nivelRef.current, learning_rate: tasaRef.current, source });
       anunciar(`La bolita baja sola, con tasa ${formatear(tasaRef.current)}.`);
     },
-    [anunciar],
+    [anunciar, alContar],
   );
 
   const pausar = useCallback(() => {
@@ -434,7 +461,10 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
     tasaManos.current = null;
     for (const a of acciones) {
       if (a.tipo === "mover") moverBolita(a.p);
-      else if (a.tipo === "fin_arrastre") anunciarError();
+      else if (a.tipo === "fin_arrastre") {
+        anunciarError();
+        alContar("movidas"); // al terminar el arrastre, no en cada movimiento
+      }
       else if (a.tipo === "soltar") soltar("hand");
       else if (a.tipo === "pausar") {
         if (fase.current === "corriendo") pausar();
@@ -444,7 +474,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
       }
     }
     sucio.current = true;
-  }, [moverBolita, anunciarError, soltar, pausar, fijarTasa]);
+  }, [moverBolita, anunciarError, soltar, pausar, fijarTasa, alContar]);
 
   const alPunterosMano = useCallback(
     (ps: readonly Puntero[]) => {
@@ -671,6 +701,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
       e.preventDefault();
       moverBolita({ a: bolita.current.a + d[e.key][0], b: bolita.current.b + d[e.key][1] });
       anunciarError();
+      alContar("movidas");
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       if (fase.current === "corriendo") pausar();
@@ -697,6 +728,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
           <div
             ref={escena}
             className="descenso__escena"
+            data-mision="mapa"
             tabIndex={0}
             role="application"
             aria-roledescription="mapa del error"
@@ -744,7 +776,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
       <div className="descenso__columna-panel">
         {/* Lo principal: en el móvil, justo bajo el mapa (sin desplazar); en pantalla ancha, arriba de la columna */}
         <div className="descenso__acciones">
-          <button className="boton descenso__soltar" type="button" onClick={() => (corriendo ? pausar() : soltar("button"))}>
+          <button className="boton descenso__soltar" type="button" data-mision="soltar" onClick={() => (corriendo ? pausar() : soltar("button"))}>
             {corriendo ? "Pausa" : lectura.fase === "pausado" ? "Seguir" : "Soltar"}
           </button>
           <button className="boton boton--secundario descenso__reiniciar" type="button" onClick={reiniciar}>
@@ -783,7 +815,7 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
             Cuánto avanza en cada paso.{" "}
             {conCamara && dosManos ? "Con dos manos: sepáralas para subirla, júntalas para bajarla." : "Muévela con el control."}
           </p>
-          <div className="deslizador">
+          <div className="deslizador" data-mision="tasa">
             <div className="deslizador__cabecera">
               <label htmlFor="control-tasa">Tasa</label>
               <output className="deslizador__valor" htmlFor="control-tasa" aria-hidden="true">

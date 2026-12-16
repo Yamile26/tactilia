@@ -10,7 +10,15 @@
  */
 
 /** Gestos o acciones con mini demostración animada */
-export type Demo = "tocar" | "mantener" | "deslizar" | "arrastrar" | "pellizco" | "palma";
+export type Demo = "tocar" | "mantener" | "deslizar" | "arrastrar" | "pellizco" | "palma" | "lienzo";
+
+/** Lo que puede cambiar de un paso según el estado (p. ej., con la cámara o con el dedo) */
+export interface VariantePaso {
+  texto?: string;
+  demo?: Demo;
+  objetivo?: string;
+  pistas?: readonly string[];
+}
 
 export interface PasoMision<E> {
   /** Identificador estable (para los textos y las pruebas) */
@@ -29,6 +37,17 @@ export interface PasoMision<E> {
   hecho(actual: E, inicio: E): boolean;
   /** Si ahora no se puede hacer (sin cámara, cargando…), qué decir en su lugar */
   espera?(actual: E): string | null;
+  /** Otra instrucción, demo, control o pistas según el estado (con la mano en vez del dedo) */
+  segun?(actual: E): VariantePaso | null;
+}
+
+/** Cómo se ve el paso ahora: la instrucción, la demo, el control y las pistas que tocan */
+export interface VistaPaso {
+  idea?: string;
+  texto: string;
+  demo?: Demo;
+  objetivo?: string;
+  pistas: readonly string[];
 }
 
 export interface Mision<E> {
@@ -63,6 +82,19 @@ export function avanzar<E>(m: Mision<E>, e: EstadoMision, actual: E, inicio: E):
   return { estado: { paso, pistas: 0 }, completados };
 }
 
+/** El paso `i` tal como se ve con el estado `actual` (con su variante, si la hay) */
+export function vistaPaso<E>(m: Mision<E>, i: number, actual: E): VistaPaso {
+  const p = m.pasos[Math.min(i, m.pasos.length - 1)];
+  const v = p.segun?.(actual) ?? {};
+  return {
+    idea: p.idea,
+    texto: v.texto ?? p.texto,
+    demo: v.demo ?? p.demo,
+    objetivo: v.objetivo ?? p.objetivo,
+    pistas: v.pistas ?? p.pistas,
+  };
+}
+
 /** Lo que se pide en el paso actual: la espera (si no se puede ahora) o la instrucción */
 export function esperaActual<E>(m: Mision<E>, e: EstadoMision, actual: E): string | null {
   return m.pasos[e.paso]?.espera?.(actual) ?? null;
@@ -74,9 +106,8 @@ export function esperaActual<E>(m: Mision<E>, e: EstadoMision, actual: E): strin
  * cargando): entonces la pista no ayudaría.
  */
 export function tocaPista<E>(m: Mision<E>, e: EstadoMision, actual: E, msSinAccion: number, umbral = INACTIVIDAD_MS): boolean {
-  const p = m.pasos[e.paso];
-  if (!p || msSinAccion < umbral) return false;
-  if (e.pistas >= Math.min(MAX_PISTAS, p.pistas.length)) return false;
+  if (!m.pasos[e.paso] || msSinAccion < umbral) return false;
+  if (e.pistas >= Math.min(MAX_PISTAS, vistaPaso(m, e.paso, actual).pistas.length)) return false;
   return !esperaActual(m, e, actual);
 }
 
@@ -84,20 +115,27 @@ export function tocaPista<E>(m: Mision<E>, e: EstadoMision, actual: E, msSinAcci
 export const mostrarPista = (e: EstadoMision): EstadoMision => ({ ...e, pistas: e.pistas + 1 });
 
 /** La pista visible ahora (la última mostrada), o null */
-export function pistaActual<E>(m: Mision<E>, e: EstadoMision): string | null {
-  const p = m.pasos[e.paso];
-  return p && e.pistas > 0 ? (p.pistas[Math.min(e.pistas, p.pistas.length) - 1] ?? null) : null;
+export function pistaActual<E>(m: Mision<E>, e: EstadoMision, actual: E): string | null {
+  if (!m.pasos[e.paso] || e.pistas <= 0) return null;
+  const { pistas } = vistaPaso(m, e.paso, actual);
+  return pistas[Math.min(e.pistas, pistas.length) - 1] ?? null;
 }
 
-/** Todos los textos de una misión, para revisarlos (docs/guia-textos.md y su prueba) */
-export function textosDe<E>(m: Mision<E>, estadosDeEspera: E[] = []): string[] {
+/**
+ * Todos los textos de una misión, para revisarlos (docs/guia-textos.md y su
+ * prueba). `muestras`: estados con los que se ven las esperas y las variantes.
+ */
+export function textosDe<E>(m: Mision<E>, muestras: E[] = []): string[] {
   const t: string[] = [];
   for (const p of m.pasos) {
     if (p.idea) t.push(p.idea);
     t.push(p.texto, ...p.pistas);
-    for (const s of estadosDeEspera) {
+    for (const s of muestras) {
       const x = p.espera?.(s);
       if (x) t.push(x);
+      const v = p.segun?.(s);
+      if (v?.texto) t.push(v.texto);
+      if (v?.pistas) t.push(...v.pistas);
     }
   }
   t.push(m.final);

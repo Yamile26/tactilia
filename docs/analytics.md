@@ -27,7 +27,7 @@
 | `learning_rate_changed` | `value` (la tasa), `source`: `hands` (distancia entre las dos manos) o `slider` (control deslizante y sus botones − y +) | Descenso: se cambia la tasa. Se envía tras 1,5 s sin cambios, no uno por movimiento |
 | `diverged` | `level`, `learning_rate`, `steps` (pasos hasta salirse) | Descenso: la bolita se sale del mapa (más allá de 3 veces su tamaño) porque la tasa es demasiado alta |
 | `level_changed` | `level`: 1 (valle simple) o 2 (varios valles) | Descenso: se cambia de nivel |
-| `guide_started` | `module` | Empieza la misión guiada: en la primera visita, al verse por primera vez (después de la intro y del quiz previo), o al pulsar «Ver la guía otra vez» |
+| `guide_started` | `module`: `convolution`, `knn`, `linear_regression` o `gradient_descent` | Empieza la misión guiada: en la primera visita, al verse por primera vez (después de la intro y del quiz previo), o al pulsar «Ver la guía otra vez» |
 | `guide_step_completed` | `module`, `step` (1, 2, 3…) | La guía detecta, con el estado real del módulo, que se hizo un paso. Si se hicieron varios de golpe, uno por paso, en orden |
 | `guide_hint_shown` | `module`, `step` | Aparece una pista tras unos 8 s sin acción en ese paso. Como mucho 2 por paso |
 | `guide_skipped` | `module`, `step` (el paso en que estaba), `exit_method`: `skip` («Saltar guía») o `explore` («Explorar por mi cuenta», que deja «Seguir la guía») | Se deja la guía. Con `explore` se puede seguir después: puede haber un `guide_completed` posterior |
@@ -83,7 +83,7 @@ Hay que registrar dos definiciones nuevas, además de `Módulo` y `Segundos del 
 
 **Embudo de la guía.** En **Explorar** → **Exploración de embudo**:
 1. Paso 1: `guide_started`.
-2. Pasos siguientes: `guide_step_completed` con `Paso de la guía` = 1, 2, 3 y 4.
+2. Pasos siguientes: `guide_step_completed` con `Paso de la guía` = 1, 2, 3 y 4 (k-NN tiene 4 pasos; Filtros, Recta y Descenso tienen 5: añade el 5 y filtra por `Módulo`).
 3. Último paso: `guide_completed`.
 4. Desglose por `Módulo`.
 

@@ -68,7 +68,7 @@ export function PantallaPermiso({ children, privacidad, error, pidiendo, alActiv
           {pidiendo ? "Esperando permiso…" : error ? "Intentar de nuevo" : "Activar cámara"}
         </button>
         {alternativa && (
-          <button className="boton boton--secundario" type="button" onClick={alternativa.alUsar}>
+          <button className="boton boton--secundario" type="button" data-mision="sin-camara" onClick={alternativa.alUsar}>
             {alternativa.texto}
           </button>
         )}
