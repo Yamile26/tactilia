@@ -74,7 +74,20 @@ export interface EventosTactilIA {
   diverged: { level: NivelDescenso; learning_rate: number; steps: number };
   /** Descenso: se cambió de nivel (1: valle simple, 2: varios valles) */
   level_changed: { level: NivelDescenso };
+  /** Misión guiada: empezó (la primera visita, o con «Ver la guía otra vez») */
+  guide_started: { module: IdModuloAnalytics };
+  /** Misión guiada: se completó un paso (step: 1, 2, 3…), detectado por el estado del módulo */
+  guide_step_completed: { module: IdModuloAnalytics; step: number };
+  /** Misión guiada: apareció una pista por inactividad en ese paso (2 por paso como mucho) */
+  guide_hint_shown: { module: IdModuloAnalytics; step: number };
+  /** Misión guiada: se dejó en ese paso (method: skip = «Saltar guía», explore = «Explorar por mi cuenta») */
+  guide_skipped: { module: IdModuloAnalytics; step: number; method: SalidaGuia };
+  /** Misión guiada: se completaron todos los pasos (seconds: desde que empezó la guía) */
+  guide_completed: { module: IdModuloAnalytics; seconds: number };
 }
+
+/** Cómo se dejó la guía: «Saltar guía» o «Explorar por mi cuenta» (se puede seguir después) */
+export type SalidaGuia = "skip" | "explore";
 
 export type IdModuloAnalytics = "convolution" | "knn" | "linear_regression" | "gradient_descent";
 /** Con qué se movió la recta: la mano, el dedo, o los controles (teclado y deslizadores) */

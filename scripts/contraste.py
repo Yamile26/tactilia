@@ -167,6 +167,21 @@ revisar("Privacidad: barra del aviso (luz)", col("luz"), col("superficie-2"), NO
 revisar("Privacidad: identificador (luz, mono)", col("luz"), col("superficie-2"), TEXTO, "luz", "superficie-2")
 revisar("Privacidad: borde de las cajas", col("borde-fuerte"), col("superficie"), NO_TEXTO, "borde-fuerte", "superficie")
 
+# Misiones guiadas (src/misiones/mision.css): barra sobre panel, resalte del control
+revisar("Guía: instrucción", col("texto"), col("superficie"), TEXTO, "texto", "superficie")
+revisar("Guía: idea y «Paso N de M»", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
+revisar("Guía: etiqueta «Pista»", col("sobre-acento"), col("luz"), TEXTO, "sobre-acento", "luz")
+revisar("Guía: ✓ de paso hecho", col("sobre-acento"), col("luz"), TEXTO, "sobre-acento", "luz")
+revisar("Guía: número de paso pendiente", col("texto-suave"), col("superficie"), TEXTO, "texto-suave", "superficie")
+revisar("Guía: borde de la barra sobre fondo", col("borde-fuerte"), col("fondo"), NO_TEXTO, "borde-fuerte", "fondo")
+revisar("Guía: borde de las marcas", col("borde-fuerte"), col("superficie"), NO_TEXTO, "borde-fuerte", "superficie")
+revisar("Guía: marca del paso actual (luz)", col("luz"), col("superficie"), NO_TEXTO, "luz", "superficie")
+for f in ("fondo", "superficie", "superficie-2"):
+    revisar(f"Guía: resalte del control sobre {f}", col("luz"), col(f), NO_TEXTO, "luz", f)
+revisar("Guía: demostración (luz sobre fondo)", col("luz"), col("fondo"), NO_TEXTO, "luz", "fondo")
+revisar("Guía: demostración (dedo sobre fondo)", col("texto"), col("fondo"), NO_TEXTO, "texto", "fondo")
+revisar("Guía: demostración (borde del botón)", col("borde-fuerte"), col("fondo"), NO_TEXTO, "borde-fuerte", "fondo")
+
 # Recta con la mano: el gráfico va sobre el video de la cámara, con un velo
 # del color de fondo (VELO_VIDEO en src/experimentos/recta/lienzo.ts). Peor
 # caso: un píxel blanco del video. Lo que se ve encima son trazos y marcas
