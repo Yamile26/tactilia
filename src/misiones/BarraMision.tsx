@@ -305,9 +305,10 @@ function useResalte(selector: string | undefined, paso: number) {
     let cuadro = 0;
     const desde = performance.now();
     /** Algo que aparece después (un aviso, una miniatura) puede empujar el control detrás de la barra.
-     *  Solo al empezar el paso, para no mover la página mientras la persona explora. */
-    const reasegurar = () => {
-      if (!actual || performance.now() - desde > REASEGURAR_MS) return;
+     *  Solo al empezar el paso, para no mover la página mientras la persona explora;
+     *  si crece la barra, siempre (lo causa la guía, no la persona). */
+    const reasegurar = (siempre = false) => {
+      if (!actual || (!siempre && performance.now() - desde > REASEGURAR_MS)) return;
       const barra = document.querySelector("aside.mision")?.getBoundingClientRect();
       const o = actual.getBoundingClientRect();
       if (barra && o.bottom > barra.top) actual.scrollIntoView({ block: "nearest", behavior: reducido ? "auto" : "smooth" });
@@ -330,7 +331,8 @@ function useResalte(selector: string | undefined, paso: number) {
       const alto = barra?.getBoundingClientRect().height ?? 0;
       const crecio = alto > altoAntes + 1;
       altoAntes = alto;
-      if (crecio) reasegurar();
+      // La barra crece por la guía (la tarjeta del resultado puede llegar cuando quiera): siempre
+      if (crecio) reasegurar(true);
     });
     if (barra) ro.observe(barra);
     return () => {

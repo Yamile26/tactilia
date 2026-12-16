@@ -94,6 +94,8 @@ declare global {
 type Fuente = "ninguna" | "camara" | "dedo";
 
 const INTRO: ContenidoIntro = {
+  proposito: MISION_DESCENSO.proposito,
+  analogia: MISION_DESCENSO.analogia,
   aprender: (
     <>
       Cómo aprende una IA: el error es un paisaje y aprender es bajar la montaña. En cada paso mira hacia dónde baja el
@@ -158,7 +160,11 @@ export default function ModuloDescenso() {
 
   // Misión guiada: cuenta lo que hace la persona (la guía compara con lo que había al empezar)
   const [cuentas, contar] = useCuentas(CUENTAS_MISION);
-  const estadoMision = useMemo<EstadoDescenso>(() => ({ fuente, camara: camara.estado, ...cuentas }), [fuente, camara.estado, cuentas]);
+  const [final, setFinal] = useState<EstadoDescenso["final"]>(null);
+  const estadoMision = useMemo<EstadoDescenso>(
+    () => ({ fuente, camara: camara.estado, ...cuentas, final }),
+    [fuente, camara.estado, cuentas, final],
+  );
   const mision = useMision(MODULO, MISION_DESCENSO, estadoMision, !intro.abierta && (fuente !== "ninguna" || previo !== null || !conQuiz));
 
   return (
@@ -201,7 +207,8 @@ export default function ModuloDescenso() {
               alAyuda={intro.abrir}
               alCompletar={completar}
               alContar={contar}
-              cierre={<Cierre modulo={MODULO} completado={completado} previo={previo} />}
+              alFinal={setFinal}
+              cierre={<Cierre modulo={MODULO} completado={completado} previo={previo} resumen={MISION_DESCENSO.resumen} />}
             />
           ) : previo === null && conQuiz ? (
             <Quiz
@@ -255,6 +262,8 @@ interface PropsLaboratorio {
   alCompletar(): void;
   /** Para la guía: se movió la bolita, se soltó, se cambió la tasa */
   alContar(que: CuentaMision): void;
+  /** Cómo terminó el recorrido de ahora (null: no hay o sigue): la predicción de la guía lo mira */
+  alFinal(final: EstadoDescenso["final"]): void;
   cierre: React.ReactNode;
 }
 
@@ -272,7 +281,7 @@ interface Lectura {
 const MS_LECTURA = 120;
 const nPasos = (k: number) => `${k} ${k === 1 ? "paso" : "pasos"}`;
 
-function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda, alCompletar, alContar, cierre }: PropsLaboratorio) {
+function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda, alCompletar, alContar, alFinal, cierre }: PropsLaboratorio) {
   const anunciar = useAnunciar();
   const reducido = useMovimientoReducido();
   const escena = useRef<HTMLDivElement>(null);
@@ -307,6 +316,9 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
     mejorAOjo: null,
     local: false,
   }));
+  // La guía mira cómo terminó el recorrido de ahora (mover la bolita lo borra: vuelve a null)
+  const finalLectura = lectura.diagnostico === "fondo" || lectura.diagnostico === "fuera" || lectura.diagnostico === "pasos" ? lectura.diagnostico : null;
+  useEffect(() => alFinal(finalLectura), [finalLectura, alFinal]);
   const [meta, setMeta] = useState<Meta>({ fondo: false, fuera: false, valles: false });
   const metaRef = useRef(meta);
   const [mostrarMano, setMostrarMano] = useState(true);

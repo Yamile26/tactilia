@@ -32,8 +32,8 @@
 | `guide_hint_shown` | `module`, `step` | Aparece una pista tras unos 8 s sin acción en ese paso. Como mucho 2 por paso |
 | `guide_skipped` | `module`, `step` (el paso en que estaba), `exit_method`: `skip` («Saltar guía») o `explore` («Explorar por mi cuenta», que deja «Seguir la guía») | Se deja la guía. Con `explore` se puede seguir después: puede haber un `guide_completed` posterior |
 | `guide_completed` | `module`, `seconds` desde `guide_started` | Se completan todos los pasos (una vez por vuelta de la guía) |
-| `prediction_answered` | `module`, `step` (el paso de la guía con la pregunta), `correct`: `true` o `false` (si eligió lo que pasa de verdad) | Se toca una respuesta de «Predice antes de ver». Una pregunta por módulo y vuelta de la guía. No es nota: en pantalla no se puntúa. Por ahora solo en k-NN (paso 3) |
-| `recap_viewed` | `module` | «Lo que descubriste» (antes del quiz final) se ve al menos a medias en pantalla. Una vez por visita. Si aparece abajo y no se llega a ver, no cuenta. Por ahora solo en k-NN |
+| `prediction_answered` | `module`, `step` (el paso de la guía con la pregunta), `correct`: `true` o `false` (si eligió lo que pasa de verdad) | Se toca una respuesta de «Predice antes de ver». Una pregunta por módulo y vuelta de la guía. No es nota: en pantalla no se puntúa. Pasos: Filtros 2, k-NN 3, Bajar la montaña 3, Recta 5 |
+| `recap_viewed` | `module` | «Lo que descubriste» (antes del quiz final) se ve al menos a medias en pantalla. Una vez por visita. Si aparece abajo y no se llega a ver, no cuenta. Los 4 módulos |
 | `intro_viewed` | `module`: `convolution`, `knn`, `linear_regression` o `gradient_descent` | Se muestra la introducción del módulo: sola la primera vez (o en cada visita sin localStorage) o al reabrirla |
 | `intro_dismissed` | `module`, `seconds` que estuvo abierta | Se cierra con «Entendido, empezar» o Escape |
 | `intro_reopened` | `module` | Se pulsa «Ver instrucciones» (si ya estaba abierta, no cuenta) |

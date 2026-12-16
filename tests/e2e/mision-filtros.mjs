@@ -2,13 +2,15 @@
 //   1. flujo guiado completo con la cámara falsa (intro → quiz → 5 pasos
 //      detectados por el estado real → felicitación → libre; recordada;
 //      «Ver la guía otra vez»);
+//   9. capa de sentido sin cámara (pruebaSentido): propósito, «qué pasó», la
+//      predicción de «Bordes» y su resultado real; «Lo que descubriste» en el 1;
 //   2-7. saltar y explorar, pistas, movimiento reducido, 5 anchos, sin cámara
 //      (pasa a «Probar sin cámara»; con la imagen de ejemplo, «Congelar» se
 //      marca solo) y sin localStorage (tests/e2e/mision-comun.mjs).
 //
 //   npm run build:pruebas && npm run test:mision-filtros
 //   CAPTURAS=/ruta npm run test:mision-filtros     (dónde guardar las capturas)
-import { comprobar, comprobarEventosCompleta, comprobarFinalYSegundaVisita, correr, eventosDe, focoFuera, pasarIntroYQuiz, preparar, pruebasComunes, resaltado, texto } from "./mision-comun.mjs";
+import { comprobar, comprobarEventosCompleta, comprobarFinalYSegundaVisita, comprobarResumen, correr, eventosDe, focoFuera, pasarIntroYQuiz, preparar, pruebaSentido, pruebasComunes, resaltado, texto } from "./mision-comun.mjs";
 
 const cfg = { modulo: "convolution", ruta: "/modulo/filtros", puerto: 4199, pasos: 5, quiz: true };
 const h = await preparar(cfg);
@@ -26,7 +28,7 @@ async function flujoCompleto() {
   await h.esperarPaso(pag, 1, 10_000);
   comprobar(true, "tras la intro y el quiz aparece «Paso 1 de 5»");
   await resaltado(pag, '[data-mision="activar-camara"]');
-  comprobar(/píxel/.test(await pag.locator(".mision__idea").textContent()), "la idea va primero, con el nombre técnico entre paréntesis");
+  comprobar(/desenfocan o dan nitidez, como en una app de fotos/.test(await pag.locator(".mision__idea").textContent()), "la idea del paso 1 es el propósito");
 
   await activarCamara(pag);
   await h.esperarPaso(pag, 2);
@@ -57,6 +59,8 @@ async function flujoCompleto() {
   comprobar(await pag.evaluate(() => document.activeElement?.dataset.mision === "imagen"), "el foco sigue en la imagen");
 
   comprobarEventosCompleta(eventos, cfg);
+  // Bordes y un número cambiado completan el módulo: «Lo que descubriste» antes del quiz final
+  await comprobarResumen(pag, eventos, cfg.modulo);
   await comprobarFinalYSegundaVisita(pag, eventos, errores, h);
   await ctx.close();
 }
@@ -87,4 +91,18 @@ const comunes = pruebasComunes({
   },
 });
 
-await correr({ flujoCompleto, ...comunes }, h);
+const sentido = pruebaSentido(cfg, h, {
+  proposito: /desenfocan o dan nitidez, como en una app de fotos/,
+  analogia: /ventanita de 3 × 3.*\(convolución\)/,
+  alternativa: (pag) => pag.locator('[data-mision="sin-camara"]').click(),
+  hastaPregunta: async () => {}, // la pregunta es del paso 2
+  pasoPregunta: 2,
+  otra: "Blanca",
+  verResultado: presetBordes,
+  resultado: "lo liso se ve negro",
+  explicacion: /Los números de «Bordes» suman 0/,
+  hacerSinResponder: (pag) => pag.getByRole("button", { name: "Desenfoque", exact: true }).click(),
+  ultimo: false,
+});
+
+await correr({ flujoCompleto, ...comunes, sentido }, h);

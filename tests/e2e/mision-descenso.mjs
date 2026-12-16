@@ -9,7 +9,7 @@
 //
 //   npm run build:pruebas && npm run test:mision-descenso
 //   CAPTURAS=/ruta npm run test:mision-descenso     (dónde guardar las capturas)
-import { comprobar, comprobarEventosCompleta, comprobarFinalYSegundaVisita, correr, eventosDe, focoFuera, pasarIntroYQuiz, preparar, pruebasComunes, resaltado, texto } from "./mision-comun.mjs";
+import { comprobar, comprobarEventosCompleta, comprobarFinalYSegundaVisita, correr, eventosDe, focoFuera, pasarIntroYQuiz, preparar, pruebaSentido, pruebasComunes, resaltado, texto } from "./mision-comun.mjs";
 
 const cfg = { modulo: "gradient_descent", ruta: "/modulo/descenso", puerto: 4201, pasos: 5, quiz: true };
 const h = await preparar(cfg);
@@ -126,4 +126,20 @@ const comunes = pruebasComunes({
   },
 });
 
-await correr({ flujoCompleto, ...comunes, conMano }, h);
+const soltar = (pag) => pag.locator('[data-mision="soltar"]').click();
+const sentido = pruebaSentido(cfg, h, {
+  proposito: /idea con que se entrenan muchas IA, como las que traducen textos/,
+  analogia: /bajar una montaña con niebla.*\(descenso de gradiente\)/,
+  alternativa: conDedo,
+  // Paso 2: llevar la bolita a otro lugar (desde ahí, con la tasa inicial, llega al fondo)
+  hastaPregunta: (pag) => arrastrar(pag, [-2.5, 2], [-1, 1]),
+  pasoPregunta: 3,
+  otra: "Vuelve a subir",
+  verResultado: soltar,
+  resultado: "Llegó a un fondo y se quedó quieta.",
+  explicacion: /en el fondo, la pendiente es casi 0/,
+  hacerSinResponder: soltar,
+  ultimo: false,
+});
+
+await correr({ flujoCompleto, ...comunes, conMano, sentido }, h);

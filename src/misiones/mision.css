@@ -417,6 +417,11 @@ div.mision__demo {
     grid-column: 1 / -1;
   }
 
+  /* Con la pregunta sin responder, la pista espera (vuelve después): la barra no pasa de ~35 % */
+  .mision:has(.mision__prediccion) .mision__pista {
+    display: none;
+  }
+
   /* Con el resultado a la vista, la instrucción espera (vuelve con «Seguir»): una cosa a la vez */
   .mision:has(.mision__resultado) .mision__texto {
     display: none;
@@ -426,12 +431,15 @@ div.mision__demo {
     flex-wrap: nowrap;
   }
 
+  /* Tres opciones largas («Igual que antes») no caben en una línea a 360 px: el texto
+     pasa a dos líneas dentro del botón, sin cortarse */
   .mision__opciones .boton {
     flex: 1 1 0;
     min-width: 0;
     padding-inline: var(--e-1);
     font-family: var(--f-texto);
-    white-space: nowrap;
+    line-height: 1.15;
+    text-wrap: balance;
   }
 
   .mision__pregunta,

@@ -259,6 +259,7 @@ export function pruebasComunes(m) {
         if (b.left < 0 || b.right > innerWidth || b.bottom > innerHeight) p.push("la barra se sale de la pantalla");
         for (const el of document.querySelectorAll("aside.mision button")) {
           const r = el.getBoundingClientRect();
+          if (!r.width && !r.height) continue; // oculto (la demostración espera mientras se ve la pregunta)
           if (r.width < 43.5 || r.height < 43.5) p.push(`pequeño: ${el.textContent.trim() || el.getAttribute("aria-label")} ${Math.round(r.width)}×${Math.round(r.height)}`);
         }
         for (const el of document.querySelectorAll("aside.mision p")) if (el.scrollWidth > el.clientWidth + 1) p.push(`cortado: ${el.textContent.slice(0, 20)}`);
@@ -278,7 +279,7 @@ export function pruebasComunes(m) {
       }, m.visor);
       await pag.screenshot({ path: `${CAPTURAS}/mision-${cfg.modulo}-${w}.png` });
       comprobar(r.p.length === 0, `${w}×${hh}: barra de ${r.alto} px (${r.pct} % del alto)${r.p.length ? " — " + r.p.join("; ") : ""}`);
-      if (w < 768) comprobar(r.pct <= 30, `${w}×${hh}: compacta (≤ 30 % del alto)`);
+      if (w < 768) comprobar(r.pct <= 35, `${w}×${hh}: compacta (≤ 35 % del alto)`);
       await m.usar2(pag).then(
         () => comprobar(true, `${w}×${hh}: se puede usar el control del paso 2 con la barra delante`),
         (e) => comprobar(false, `${w}×${hh}: control del paso 2 tapado: ${String(e).split("\n")[0]}`),
@@ -311,6 +312,148 @@ export function pruebasComunes(m) {
   }
 
   return { saltarYExplorar, pistas, reducido, anchos, sinCamara, sinAlmacen };
+}
+
+// ---------- Capa de sentido ----------
+
+/** Mide la barra: alto, % del alto y problemas (desborde, botones pequeños, texto cortado, control resaltado tapado) */
+export const medirBarra = (pag) =>
+  pag.evaluate(() => {
+    const p = [];
+    const b = document.querySelector("aside.mision").getBoundingClientRect();
+    if (document.documentElement.scrollWidth > innerWidth + 1) p.push("desborde horizontal");
+    for (const el of document.querySelectorAll("aside.mision button")) {
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) continue; // oculto (la demostración espera mientras se ve la pregunta)
+      if (r.width < 43.5 || r.height < 43.5) p.push(`pequeño: ${el.textContent.trim()} ${Math.round(r.width)}×${Math.round(r.height)}`);
+      if (el.scrollWidth > el.clientWidth + 1) p.push(`texto cortado: ${el.textContent.trim()}`);
+    }
+    for (const el of document.querySelectorAll("aside.mision p")) if (el.scrollWidth > el.clientWidth + 1) p.push(`cortado: ${el.textContent.slice(0, 20)}`);
+    const objetivo = document.querySelector("[data-mision-resalte]");
+    if (objetivo) {
+      const o = objetivo.getBoundingClientRect();
+      // Un control alto (el gráfico, el mapa) basta con que se vea su parte de arriba y una buena parte
+      const ys = o.height > 200 ? [o.top + 8, Math.min(o.bottom, b.top) - 8] : [o.top + 4, o.bottom - 4];
+      const encima = ys.map((y) => document.elementFromPoint(o.left + o.width / 2, y));
+      const visible = Math.min(o.bottom, b.top) - Math.max(o.top, 0);
+      if (!encima.every((e) => e && objetivo.contains(e)) || visible < Math.min(o.height, 160)) p.push(`el control resaltado no se ve (${Math.round(o.top)}–${Math.round(o.bottom)}, barra en ${Math.round(b.top)})`);
+    }
+    return { p, alto: Math.round(b.height), pct: Math.round((b.height / innerHeight) * 100) };
+  });
+
+/**
+ * La capa de sentido de un módulo, sin cámara (como sin dispositivo ni permiso), a 360 × 740:
+ * propósito y analogía en la intro, «qué acaba de pasar» (y que se va solo), la pregunta
+ * (≤ 35 % del alto, control a la vista), otra respuesta, el resultado real, y con movimiento
+ * reducido, sin responder. s: { proposito, analogia (RegExp), alternativa(pag), hastaPregunta(pag),
+ * pasoPregunta, otra (texto del botón), verResultado(pag), resultado, explicacion (RegExp),
+ * hacerSinResponder(pag), ultimo (¿la pregunta es del último paso?) }
+ */
+export function pruebaSentido(cfg, h, s) {
+  return async function sentido() {
+    console.log("\n9. Capa de sentido, sin cámara (360 × 740)");
+    let { ctx, pag, eventos, errores } = await h.abrir({ w: 360, h: 740, camara: false, intro: true });
+    await pag.locator("#boton-entendido").waitFor();
+    comprobar(s.proposito.test((await pag.locator(".intro__proposito").textContent()) ?? ""), "intro: propósito con un ejemplo real");
+    comprobar(s.analogia.test((await pag.locator(".intro__analogia").textContent()) ?? ""), "intro: analogía con el nombre técnico al final");
+    await pasarIntroYQuiz(pag, cfg);
+    await h.esperarPaso(pag, 1, 10_000);
+    comprobar(s.proposito.test((await pag.locator(".mision__idea").textContent()) ?? ""), "paso 1: la idea es el propósito");
+    await pag.locator('[data-mision="activar-camara"]').click({ timeout: 30_000 });
+    await resaltado(pag, '[data-mision="sin-camara"]', 15_000);
+    await s.alternativa(pag);
+    await h.esperarPaso(pag, 2, 5000);
+    await pag.mouse.move(2, 2);
+    await pag.locator(".mision__logro").waitFor({ timeout: 3000 });
+    comprobar(/\S/.test(await pag.locator("[data-mision-sentido]").textContent()), "«qué acaba de pasar» del paso 1, anunciado");
+    const t0 = Date.now();
+    await pag.locator(".mision__logro").waitFor({ state: "detached", timeout: 10_000 });
+    const seg = (Date.now() - t0) / 1000;
+    comprobar(seg >= 5 && seg <= 8.5, `se va solo a los ~7 s (${seg.toFixed(1)} s)`);
+
+    await s.hastaPregunta(pag);
+    await h.esperarPaso(pag, s.pasoPregunta, 10_000);
+    const pregunta = pag.locator(".mision__prediccion");
+    await pregunta.waitFor({ timeout: 5000 });
+    await pag.waitForTimeout(1300); // desplazamiento suave hasta el control
+    let m = await medirBarra(pag);
+    await pag.screenshot({ path: `${CAPTURAS}/sentido-${cfg.modulo}-pregunta-360.png` });
+    comprobar(m.p.length === 0, `con la pregunta: barra de ${m.alto} px (${m.pct} %)${m.p.length ? " — " + m.p.join("; ") : ""}`);
+    comprobar(m.pct <= 35, "con la pregunta, ≤ 35 % del alto");
+    comprobar(/Predice: /.test(await pag.locator("[data-mision-sentido]").textContent()), "la pregunta se anuncia");
+    await pregunta.getByRole("button", { name: s.otra, exact: true }).click();
+    const tarjeta = pag.locator(".mision__resultado");
+    await tarjeta.waitFor({ timeout: 3000 });
+    comprobar(await enFoco(pag, "mision__resultado"), "al responder, el foco pasa a la tarjeta");
+    const pr = eventosDe(eventos, "prediction_answered");
+    comprobar(
+      pr.length === 1 && pr[0].datos.module === cfg.modulo && pr[0].datos.step === s.pasoPregunta && pr[0].datos.correct === false && !pr[0].descartado,
+      `otra respuesta: prediction_answered(${cfg.modulo}, step ${s.pasoPregunta}, correct false)`,
+    );
+
+    await s.verResultado(pag);
+    await tarjeta.filter({ hasText: s.resultado }).waitFor({ timeout: 40_000 });
+    await pag.waitForTimeout(1300);
+    const tt = (await tarjeta.textContent()) ?? "";
+    comprobar(s.explicacion.test(tt) && /Tu respuesta/.test(tt) && tt.includes(`${s.otra}.`), `resultado real y explicación: «${tt.replace(/\s+/g, " ").trim()}»`);
+    comprobar(!/Bien pensado/.test(tt), "sin nota ni nada negativo");
+    m = await medirBarra(pag);
+    await pag.screenshot({ path: `${CAPTURAS}/sentido-${cfg.modulo}-resultado-360.png` });
+    comprobar(m.p.length === 0, `con el resultado: barra de ${m.alto} px (${m.pct} %)${m.p.length ? " — " + m.p.join("; ") : ""}`);
+    comprobar(m.pct <= 35, "con el resultado, ≤ 35 % del alto");
+    if (!s.ultimo) {
+      await tarjeta.getByRole("button", { name: "Seguir" }).click();
+      await tarjeta.waitFor({ state: "detached", timeout: 2000 });
+      comprobar(await enFoco(pag, "mision__texto"), "«Seguir»: el foco pasa a la instrucción");
+    }
+    comprobar(errores.length === 0, `sin errores${errores.length ? ": " + errores.join(" | ") : ""}`);
+    await ctx.close();
+
+    // Movimiento reducido y sin responder: la pregunta se va al hacer el paso, sin evento
+    ({ ctx, pag, eventos } = await h.abrir({ camara: false, reducido: true }));
+    await pag.locator('[data-mision="activar-camara"]').click({ timeout: 30_000 });
+    await resaltado(pag, '[data-mision="sin-camara"]', 15_000);
+    await s.alternativa(pag);
+    await h.esperarPaso(pag, 2, 5000);
+    comprobar((await pag.locator(".mision__logro").evaluate((el) => getComputedStyle(el).animationName)) === "none", "movimiento reducido: «qué acaba de pasar» sin animación");
+    await s.hastaPregunta(pag);
+    await pag.locator(".mision__prediccion").waitFor({ timeout: 10_000 });
+    await s.hacerSinResponder(pag);
+    await pag.waitForTimeout(600);
+    comprobar(
+      (await pag.locator(".mision__prediccion, .mision__resultado").count()) === 0 && eventosDe(eventos, "prediction_answered").length === 0,
+      "sin responder: al hacer el paso, la pregunta se va y no hay prediction_answered",
+    );
+    await ctx.close();
+  };
+}
+
+/** ¿Llega el foco a un elemento con esa clase? (se mueve en el cuadro siguiente) */
+const enFoco = (pag, clase) =>
+  pag
+    .waitForFunction((c) => document.activeElement?.classList.contains(c), clase, { timeout: 1000 })
+    .then(() => true)
+    .catch(() => false);
+
+/** «Lo que descubriste» antes del quiz final: 3 puntos, vida real, idea; recap_viewed al verse; «Cerrar» lleva al quiz */
+export async function comprobarResumen(pag, eventos, modulo) {
+  const resumen = pag.locator(".cierre .descubriste");
+  await resumen.waitFor({ state: "attached", timeout: 5000 });
+  const antes = await pag.evaluate(() => {
+    const r = document.querySelector(".cierre .descubriste");
+    const q = document.querySelector(".cierre .quiz");
+    return Boolean(r && q && r.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  const rt = (await resumen.textContent()) ?? "";
+  comprobar(antes && (await resumen.locator("li").count()) === 3 && /Dónde se usa en la vida real/.test(rt) && /La idea en una frase/.test(rt), "«Lo que descubriste» justo antes del quiz final, con 3 puntos, vida real e idea");
+  await resumen.scrollIntoViewIfNeeded();
+  await pag.waitForTimeout(600);
+  const v = eventosDe(eventos, "recap_viewed");
+  comprobar(v.length === 1 && v[0].datos.module === modulo, `recap_viewed(${modulo}) al verse, una vez`);
+  await resumen.getByRole("button", { name: "Cerrar «Lo que descubriste»" }).click();
+  await resumen.waitFor({ state: "detached", timeout: 2000 });
+  await pag.waitForTimeout(300);
+  comprobar(await pag.evaluate(() => document.activeElement?.closest(".quiz") !== null), "al cerrarlo, el foco pasa al quiz final");
 }
 
 /** Corre las pruebas elegidas en la línea de órdenes (o todas) y sale con el resultado */

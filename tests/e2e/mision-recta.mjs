@@ -8,7 +8,7 @@
 //
 //   npm run build:pruebas && npm run test:mision-recta
 //   CAPTURAS=/ruta npm run test:mision-recta     (dónde guardar las capturas)
-import { comprobar, comprobarEventosCompleta, comprobarFinalYSegundaVisita, correr, eventosDe, focoFuera, pasarIntroYQuiz, preparar, pruebasComunes, resaltado, texto } from "./mision-comun.mjs";
+import { comprobar, comprobarEventosCompleta, comprobarFinalYSegundaVisita, correr, eventosDe, focoFuera, pasarIntroYQuiz, preparar, pruebaSentido, pruebasComunes, resaltado, texto } from "./mision-comun.mjs";
 
 const cfg = { modulo: "linear_regression", ruta: "/modulo/recta", puerto: 4200, pasos: 5, quiz: true };
 const h = await preparar(cfg);
@@ -121,4 +121,33 @@ const comunes = pruebasComunes({
   },
 });
 
-await correr({ flujoCompleto, ...comunes, conMano }, h);
+/** Del paso 2 al 5: 5 puntos, «Mover recta» y arrastrarla */
+async function hastaOptimo(pag) {
+  for (const [x, y] of [[1, 3], [3, 4], [5, 5], [7, 6.5], [9, 8]]) await tocar(pag, x, y);
+  await h.esperarPaso(pag, 3, 5000);
+  await pag.getByText("Mover recta", { exact: true }).click();
+  await h.esperarPaso(pag, 4, 5000);
+  const a = await enDatos(pag, 5, 5);
+  const b = await enDatos(pag, 5, 6);
+  await pag.mouse.move(a.x, a.y);
+  await pag.mouse.down();
+  await pag.mouse.move(b.x, b.y, { steps: 5 });
+  await pag.mouse.up();
+}
+const optimo = (pag) => pag.locator('[data-mision="optimo"]').click();
+
+const sentido = pruebaSentido(cfg, h, {
+  proposito: /recta que mejor predice, como el precio de una casa/,
+  analogia: /Como un promedio.*\(mínimos cuadrados\)/,
+  alternativa: conDedo,
+  hastaPregunta: hastaOptimo,
+  pasoPregunta: 5,
+  otra: "Sí, un poco",
+  verResultado: optimo,
+  resultado: "el más bajo posible con estos puntos",
+  explicacion: /cualquier otra recta falla más/,
+  hacerSinResponder: optimo,
+  ultimo: true,
+});
+
+await correr({ flujoCompleto, ...comunes, conMano, sentido }, h);

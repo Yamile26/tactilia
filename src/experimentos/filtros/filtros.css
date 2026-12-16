@@ -279,7 +279,8 @@
   .filtros__lab > .panel :focus,
   .filtros__lab > .panel,
   .filtros__lab > .cierre :focus,
-  .filtros__lab > .cierre .panel {
+  .filtros__lab > .cierre .panel,
+  .filtros__lab [data-mision-resalte] {
     scroll-margin-top: calc(38vw + 130px);
   }
 }

@@ -33,6 +33,8 @@ type Fuente = "ninguna" | "camara" | "ejemplo";
 
 /** Módulo «Filtros en vivo»: convolución 3×3 sobre la cámara */
 const INTRO: ContenidoIntro = {
+  proposito: MISION_FILTROS.proposito,
+  analogia: MISION_FILTROS.analogia,
   aprender: (
     <>
       Cómo «ve» una computadora: una imagen es una tabla de números. Un filtro de 3×3 mezcla cada punto (píxel) con sus
@@ -74,7 +76,7 @@ export default function ModuloFiltros() {
     track("module_completed", { module: "convolution", seconds: Math.round((performance.now() - inicio.current) / 1000) });
   }, []);
   // Misión guiada: cuenta lo que hace la persona (la guía compara con lo que había al empezar)
-  const [cuentas, contar] = useCuentas(["presets", "ediciones", "pixeles"] as const);
+  const [cuentas, contar] = useCuentas(["presets", "ediciones", "pixeles", "bordes"] as const);
   const [quieta, setQuieta] = useState(false);
   const alEditar = useCallback(() => {
     progreso.current.editado = true;
@@ -86,6 +88,7 @@ export default function ModuloFiltros() {
       track("preset_used", { preset: id });
       progreso.current.preset = true;
       contar("presets");
+      if (id === "bordes") contar("bordes"); // la predicción de la guía
       revisarCompletado();
     },
     [revisarCompletado, contar],
@@ -161,7 +164,7 @@ export default function ModuloFiltros() {
               alPixel={alPixel}
               alQuieta={setQuieta}
               alAyuda={intro.abrir}
-              cierre={<Cierre modulo="convolution" completado={completado} previo={previo} />}
+              cierre={<Cierre modulo="convolution" completado={completado} previo={previo} resumen={MISION_FILTROS.resumen} />}
             />
           ) : previo === null ? (
             <Quiz

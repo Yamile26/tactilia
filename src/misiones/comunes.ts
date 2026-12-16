@@ -10,10 +10,16 @@ export interface EstadoFuente {
 }
 
 /**
- * Primer paso: elegir la cámara o la alternativa sin cámara. Sin cámara
+ * Primer paso: elegir la cámara (sin idea propia si la misión tiene propósito: lo usa en su lugar) o la alternativa sin cámara. Sin cámara
  * (denegada, ocupada…), el paso cambia a la alternativa y la resalta.
  */
-export function pasoFuente<E extends EstadoFuente>(idea: string, texto: string, pista: string, sinCamara: string): PasoMision<E> {
+export function pasoFuente<E extends EstadoFuente>(
+  idea: string | undefined,
+  texto: string,
+  pista: string,
+  sinCamara: string,
+  logro?: string,
+): PasoMision<E> {
   return {
     id: "fuente",
     idea,
@@ -22,6 +28,7 @@ export function pasoFuente<E extends EstadoFuente>(idea: string, texto: string, 
     demo: "tocar",
     pistas: ["Busca el botón azul que dice «Activar cámara».", pista],
     hecho: (a) => a.fuente !== "ninguna",
+    logro,
     segun: (a) => (a.camara === "error" ? { texto: sinCamara, objetivo: '[data-mision="sin-camara"]', pistas: [] } : null),
   };
 }

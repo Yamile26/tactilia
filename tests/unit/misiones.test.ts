@@ -22,6 +22,10 @@ import {
   type Mision,
 } from "../../src/misiones/motor.ts";
 import { votar } from "../../src/experimentos/camara/votacion.ts";
+import { convolucionar, PRESETS, sumaKernel } from "../../src/experimentos/filtros/kernel.ts";
+import { minimosCuadrados, mse, type Punto as PuntoRecta } from "../../src/experimentos/recta/regresion.ts";
+import { PAISAJES, normaGradiente } from "../../src/experimentos/descenso/paisajes.ts";
+import { avanzar as avanzarDescenso, GRADIENTE_FONDO, nuevoRecorrido, paso as pasoDescenso, simular, TASA } from "../../src/experimentos/descenso/descenso.ts";
 import { NOMBRE_DEMO } from "../../src/misiones/demos.ts";
 import { ESTADOS_DE_ESPERA_KNN, MISION_KNN, type EstadoKnn } from "../../src/experimentos/camara/mision.ts";
 import { MISION_FILTROS, MUESTRAS_FILTROS, type EstadoFiltros } from "../../src/experimentos/filtros/mision.ts";
@@ -249,6 +253,77 @@ test("k-NN: se pregunta antes de ver (en el paso del grupo B, cuando aún no adi
   assert.ok(q.opciones.some((o) => o.id === q.correcta));
 });
 
+// ---------- Las predicciones de Filtros, Recta y Descenso: su respuesta sale del código ----------
+const prediccionDe = <T,>(m: Mision<T>) => m.pasos[pasoPrediccion(m)].prediccion!;
+
+test("Filtros: predicción en «Filtro listo»; con «Bordes», una zona de un solo color da 0 (negro), sea cual sea el gris", () => {
+  assert.equal(MISION_FILTROS.pasos[pasoPrediccion(MISION_FILTROS)].id, "preset");
+  const q = prediccionDe(MISION_FILTROS);
+  assert.equal(q.correcta, "negra");
+  const bordes = PRESETS.find((p) => p.id === "bordes")!.kernel;
+  assert.equal(sumaKernel(bordes), 0, "los números de «Bordes» suman 0");
+  for (const gris of [0, 1, 37, 128, 200, 255]) {
+    const origen = new Uint8ClampedArray(25).fill(gris);
+    const destino = new Uint8ClampedArray(25).fill(99);
+    convolucionar(origen, destino, 5, 5, bordes);
+    assert.ok(destino.every((v) => v === 0), `gris ${gris}`);
+  }
+  const base = MUESTRAS_FILTROS[0];
+  assert.equal(q.resultado({ ...base, bordes: 0 }), null, "sin «Bordes» aún no se ve");
+  assert.match(q.resultado({ ...base, bordes: 1 }) ?? "", /lo liso se ve negro/);
+});
+
+test("Recta: predicción en «Ajuste óptimo»; ninguna otra recta baja el error de la óptima", () => {
+  assert.equal(MISION_RECTA.pasos[pasoPrediccion(MISION_RECTA)].id, "optimo");
+  const q = prediccionDe(MISION_RECTA);
+  assert.equal(q.correcta, "no");
+  let s = 11;
+  const azar = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  for (let n = 0; n < 40; n++) {
+    const pts: PuntoRecta[] = Array.from({ length: 2 + (n % 9) }, () => ({ x: azar() * 10, y: azar() * 10 }));
+    const optima = minimosCuadrados(pts);
+    if (!optima) continue;
+    const min = mse(pts, optima);
+    for (let k = 0; k < 30; k++) {
+      const otra = { px: optima.px + (azar() - 0.5) * 2, py: optima.py + (azar() - 0.5) * 2, m: optima.m + (azar() - 0.5) * 2 };
+      assert.ok(mse(pts, otra) >= min - 1e-9, `datos ${n}, recta ${k}`);
+    }
+  }
+  const base = MUESTRAS_RECTA[0];
+  assert.equal(q.resultado({ ...base, optimos: 1, error: 2, minimo: 1.5 }), null, "durante la animación aún no");
+  assert.equal(q.resultado({ ...base, optimos: 0, error: 1.5, minimo: 1.5 }), null, "sin tocar el botón, no");
+  assert.equal(q.resultado({ ...base, optimos: 1, error: 1.5, minimo: 1.5 }), "El error quedó en 1,50: el más bajo posible con estos puntos.");
+  assert.ok(doc.includes("El error quedó en *mínimo*: el más bajo posible con estos puntos."), "la plantilla está en el documento");
+});
+
+test("Descenso: predicción en «Soltar»; al llegar al fondo, el paso siguiente es casi 0 con cualquier tasa y en los dos paisajes", () => {
+  assert.equal(MISION_DESCENSO.pasos[pasoPrediccion(MISION_DESCENSO)].id, "soltar");
+  const q = prediccionDe(MISION_DESCENSO);
+  assert.equal(q.correcta, "quieta");
+  for (const P of Object.values(PAISAJES)) {
+    for (const m of P.minimos) {
+      for (const tasa of [TASA.min, TASA.inicial, 1, TASA.max]) {
+        const d = pasoDescenso(P, m.p, tasa);
+        assert.ok(Math.hypot(d.a - m.p.a, d.b - m.p.b) <= tasa * GRADIENTE_FONDO, `nivel ${P.nivel}, tasa ${tasa}`);
+      }
+    }
+    // Un recorrido que llega al fondo termina ahí: no da más pasos
+    const r = simular(P, P.inicio, TASA.inicial);
+    if (r.final === "fondo") {
+      const n = r.camino.length;
+      avanzarDescenso(P, r);
+      assert.equal(r.camino.length, n, "terminado en el fondo, ya no se mueve");
+      assert.ok(normaGradiente(P.gradiente(r.camino[n - 1])) < GRADIENTE_FONDO);
+    }
+  }
+  assert.equal(simular(PAISAJES[1], PAISAJES[1].inicio, TASA.inicial).final, "fondo", "con la tasa inicial, el valle simple llega al fondo");
+  void nuevoRecorrido;
+  const base = MUESTRAS_DESCENSO[0];
+  assert.equal(q.resultado({ ...base, final: null }), null);
+  assert.equal(q.resultado({ ...base, final: "fuera" }), null, "si se sale, no llegó al fondo");
+  assert.equal(q.resultado({ ...base, final: "fondo" }), "Llegó a un fondo y se quedó quieta.");
+});
+
 // ---------- Variantes (con la cámara o con el dedo) ----------
 interface V {
   mano: boolean;
@@ -463,8 +538,12 @@ for (const { nombre, mision, esperas } of MISIONES) {
   });
 }
 
-// ---------- Textos de la capa de sentido (por ahora, k-NN) ----------
-const CON_SENTIDO = [{ nombre: "k-NN", mision: MISION_KNN }];
+// ---------- Textos de la capa de sentido ----------
+const CON_SENTIDO = MISIONES;
+/** Frases que la usuaria escribió y aprobó tal cual, aunque pasen de 15 palabras */
+const APROBADAS_TAL_CUAL = new Set([
+  "Algunos sistemas de recomendación buscan a las personas más parecidas a ti y te sugieren lo que a ellas les gustó.",
+]);
 
 for (const { nombre, mision } of CON_SENTIDO) {
   const m = mision as Mision<unknown>;
@@ -473,7 +552,7 @@ for (const { nombre, mision } of CON_SENTIDO) {
   });
 
   test(`${nombre} · sentido: frases de 15 palabras como mucho`, () => {
-    assert.deepEqual(textosSentido(m).filter((t) => palabrasFraseMasLarga(t) > 15), []);
+    assert.deepEqual(textosSentido(m).filter((t) => palabrasFraseMasLarga(t) > 15 && !APROBADAS_TAL_CUAL.has(t)), []);
   });
 
   test(`${nombre} · sentido: propósito, analogía (nombre técnico al final), un «qué pasó» por paso, una predicción y el resumen`, () => {

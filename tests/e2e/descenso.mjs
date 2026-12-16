@@ -247,6 +247,14 @@ console.log("\nB. Con el dedo (414 px)");
   comprobar(s.meta.valles, "meta 3 cumplida");
   await pag.waitForTimeout(300);
   comprobar((await pag.getByText("Ahora, las mismas 3 preguntas").count()) === 1, "las tres metas completan el módulo: aparece el quiz final");
+  comprobar(
+    await pag.evaluate(() => {
+      const r = document.querySelector(".cierre .descubriste");
+      const q = document.querySelector(".cierre .quiz");
+      return Boolean(r && q && r.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING && r.querySelectorAll("li").length === 3);
+    }),
+    "«Lo que descubriste» va justo antes del quiz final, con 3 puntos",
+  );
   comprobar((await pag.locator(".descenso__hecho").count()) === 3, "las tres metas con ✓");
   // Desde el otro lado, al valle más hondo
   await arrastrar(pag, [s.bolita.a, s.bolita.b], [3.2, 1.5]);

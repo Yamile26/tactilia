@@ -109,7 +109,7 @@ Los testers no sabían qué hacer. Ahora la guía da una instrucción a la vez y
   - `tests/e2e/mision-filtros.mjs`, `mision-recta.mjs` y `mision-descenso.mjs` (`npm run test:mision-filtros`, etc.): lo mismo con el flujo propio de cada módulo, usando `tests/e2e/mision-comun.mjs`. Recta y Descenso hacen el flujo con el dedo y prueban aparte que, con la cámara, las instrucciones hablan del pellizco y de la palma.
   - `scripts/contraste.py`: filas «Guía».
 
-### Capa de sentido sobre las misiones: por ahora, k-NN
+### Capa de sentido sobre las misiones (los 4 módulos)
 Los testers sabían qué hacer, pero no por qué. Encima de la guía hay ahora una capa que explica el sentido. Los textos están en `docs/guia-textos.md`, con frases de 15 palabras como mucho.
 - **Propósito** (`Mision.proposito`): una frase con un ejemplo real. Va arriba en la intro (`ContenidoIntro.proposito`) y como idea del paso 1 (`vistaPaso` la pone).
 - **Analogía** (`Mision.analogia`): el concepto central con un ejemplo cotidiano. El nombre técnico va al final, entre paréntesis. Está en la intro, en «Qué vas a aprender».
@@ -120,10 +120,15 @@ Los testers sabían qué hacer, pero no por qué. Encima de la guía hay ahora u
   - Una pregunta con 2 o 3 botones en el paso clave. `correcta` es fija, porque es una regla del algoritmo. `resultado(actual)` lee el resultado real del módulo, en vivo.
   - Al responder: la tarjeta dice lo elegido, el resultado real y la explicación, sin nota. El foco pasa a la tarjeta, porque el botón desaparece.
   - «Seguir» la cierra y lleva el foco a la instrucción. Si el paso se hace sin responder, la pregunta se va: ya se vio la respuesta.
-  - k-NN pregunta en el paso 3, porque hasta que B tiene ejemplos la cámara no adivina. La pregunta es qué dirá con algo nuevo, y la respuesta real es «A o B». Una prueba unitaria comprueba con `votar()` que siempre elige un grupo enseñado.
+  - La respuesta correcta no depende de lo que la persona haga ni de lo que tenga delante. Una prueba unitaria la comprueba con el código del módulo:
+    - **k-NN, paso 3:** ¿qué dirá con algo nuevo? Siempre «A o B». Se comprueba con `votar()`.
+    - **Filtros, paso 2:** ¿de qué color se ve una pared lisa con «Bordes»? Negra, porque el kernel suma 0. Se comprueba con `convolucionar()` en 6 grises. El resultado sale cuando se aplica «Bordes» (cuenta `bordes`).
+    - **Bajar la montaña, paso 3:** ¿qué hace al llegar al fondo? Se queda quieta. Se comprueba con `paso()` en cada mínimo y con 4 tasas. El resultado sale cuando el recorrido termina en «fondo»: el Laboratorio informa `final` con `alFinal`.
+    - **Recta, paso 5:** tras el ajuste, ¿se puede bajar más el error? No. La prueba mueve la recta óptima al azar en 40 conjuntos de puntos. El resultado sale cuando el error llega al mínimo (`InfoLab` lleva `error` y `minimo`). Es el último paso: la tarjeta va con la felicitación.
 - **Móvil:** mientras se ve la pregunta o el resultado, la demostración espera (vuelve después). Con el resultado, también espera la instrucción: una cosa a la vez.
-  - A 360×740, la barra con la pregunta y «qué pasó» mide 263 px (35 %, unos 7 s; después baja), y no tapa el video ni el botón B. Con el resultado mide 190 px (26 %), y el control k se ve entero.
-- **El control resaltado no queda tapado:** durante 4 s tras cambiar de paso, si la barra crece (la pregunta) o algo aparece y empuja el control detrás de ella (como el aviso «Tu dispositivo va más lento»), la página vuelve a desplazarse hasta él. Usa `block: "nearest"`: si el control ya se ve, no se mueve nada. Después de esos 4 s no se toca el desplazamiento, para no mover la página mientras la persona explora.
+  - Mientras la pregunta espera respuesta, en el móvil también espera la pista. Si las opciones no caben en una línea, su texto pasa a dos dentro del botón.
+  - A 360×740, la barra con la pregunta mide como mucho 263 px (35 %: Recta, Bajar la montaña y k-NN con «qué pasó»; Filtros, 217 px). Con el resultado mide 190–209 px (26–28 %). En todos, el control resaltado se ve.
+- **El control resaltado no queda tapado:** si la barra crece (la pregunta, o el resultado, que puede llegar tarde), la página vuelve a desplazarse hasta el control. También durante 4 s tras cambiar de paso, si algo aparece y empuja el control detrás de ella (como el aviso «Tu dispositivo va más lento»), la página vuelve a desplazarse hasta él. Usa `block: "nearest"`: si el control ya se ve, no se mueve nada. Después de esos 4 s no se toca el desplazamiento, para no mover la página mientras la persona explora.
 - **«Lo que descubriste»** (`src/quiz/LoQueDescubriste.tsx`): en `Cierre`, justo antes del quiz final, cuando el módulo tiene `resumen`.
   - Tiene 3 puntos, «Dónde se usa en la vida real» y «La idea en una frase». «Cerrar» lleva el foco al título del quiz.
   - `recap_viewed` se envía una vez, cuando se ve al menos la mitad (IntersectionObserver).
@@ -131,6 +136,8 @@ Los testers sabían qué hacer, pero no por qué. Encima de la guía hay ahora u
 - **Verificado:**
   - `tests/unit/misiones.test.ts`: motor (propósito, logros, cuándo se ve la pregunta o el resultado) y textos en el doc con ≤ 15 palabras.
   - `tests/e2e/mision-knn.mjs`: el flujo completo, más la prueba `sentido` (que el logro se vaya solo, otra respuesta, sin responder, movimiento reducido y medidas a 360 px).
+  - Filtros, Recta y Bajar la montaña: la prueba `sentido` común (`pruebaSentido` en `mision-comun.mjs`). Corre sin cámara, a 360×740, con la intro, y mide la barra con la pregunta y con el resultado. También prueba otra respuesta y no responder con movimiento reducido. «Lo que descubriste»: en `mision-filtros.mjs` (flujo completo, con `recap_viewed`) y en `recta.mjs` y `descenso.mjs` (al completar).
+  - Filtros: en el móvil, el control resaltado ahora respeta el bloque fijo de las imágenes (`scroll-margin-top`).
   - `scripts/contraste.py`: filas nuevas de la guía, «Lo que descubriste» e intro.
 
 ### Quiz antes/después, opinión y compartir (`src/quiz/`, `Feedback.tsx`, `Compartir.tsx`)

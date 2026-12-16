@@ -202,6 +202,14 @@ console.log("\nB. Con el dedo (414 px)");
   await pag.getByRole("button", { name: "Subir Altura en x = 0 (b)" }).click();
   await pag.waitForTimeout(300);
   comprobar((await pag.getByText("Ahora, las mismas 3 preguntas").count()) === 1, "moverla tú cerca del mínimo completa el módulo (aparece el quiz final)");
+  comprobar(
+    await pag.evaluate(() => {
+      const r = document.querySelector(".cierre .descubriste");
+      const q = document.querySelector(".cierre .quiz");
+      return Boolean(r && q && r.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING && r.querySelectorAll("li").length === 3);
+    }),
+    "«Lo que descubriste» va justo antes del quiz final, con 3 puntos",
+  );
   // Quiz final: las correctas, y luego las explicaciones y la opinión
   const quizFinal = pag.locator(".quiz").last();
   for (const t of ["El promedio de las distancias verticales", "Que tiene el menor error posible", "La inclinación de la recta"]) await quizFinal.getByText(t).click();

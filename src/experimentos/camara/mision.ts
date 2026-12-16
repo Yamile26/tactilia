@@ -103,7 +103,7 @@ export const MISION_KNN: Mision<EstadoKnn> = {
       "Para adivinar, compara lo que ve con esos ejemplos.",
       "Los k ejemplos más parecidos votan, y gana el grupo con más votos.",
     ],
-    vidaReal: "Tu teléfono te reconoce comparando tu cara con la que guardaste.",
+    vidaReal: "Algunos sistemas de recomendación buscan a las personas más parecidas a ti y te sugieren lo que a ellas les gustó.",
     idea: "Una IA puede reconocer cosas comparándolas con ejemplos que ya conoce.",
   },
 };

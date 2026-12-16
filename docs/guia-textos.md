@@ -1,12 +1,12 @@
 # Textos de las misiones guiadas
 
-Para revisar. Todos los textos que dice la guía, por módulo y paso. Hay **un** texto marcado PENDIENTE (k-NN, «Dónde se usa en la vida real»).
+Para revisar. Todos los textos que dice la guía, por módulo y paso. Ningún texto está marcado PENDIENTE. Lo que se simplificó, y por qué, está al final, en «Notas de precisión».
 
 **Reglas:**
 - Español muy sencillo (nivel de secundaria) y sin jerga.
 - Primero la idea, con un ejemplo cotidiano. El nombre técnico va después y entre paréntesis.
 - Frases de 12 palabras como mucho en las instrucciones, ideas y pistas.
-- Capa de sentido (propósito, analogía, «qué acaba de pasar», predicción y «Lo que descubriste»): frases de 15 palabras como mucho.
+- Capa de sentido (propósito, analogía, «qué acaba de pasar», predicción y «Lo que descubriste»): frases de 15 palabras como mucho. La excepción es la frase de vida real de k-NN, que escribiste tú y se usa tal cual.
 
 `tests/unit/misiones.test.ts` comprueba que cada texto del código esté aquí, escrito igual, y que ninguna frase pase de su límite. Si cambias un texto aquí, cámbialo también en el archivo de la misión (se indica en cada módulo), o la prueba avisará.
 
@@ -53,7 +53,7 @@ Algunos pasos tienen una **variante**: otra instrucción, demostración o pistas
 | palma | abrir la mano para soltar |
 | lienzo | tocar un punto de la imagen |
 
-**Capa de sentido** (por ahora, solo en k-NN):
+**Capa de sentido** (los 4 módulos):
 
 | Dónde | Texto |
 |---|---|
@@ -71,6 +71,7 @@ Algunos pasos tienen una **variante**: otra instrucción, demostración o pistas
 
 **Cómo funciona la predicción:**
 - Sale en un solo paso por módulo, antes de que se vea el resultado. No es un quiz: no da nota ni resta.
+- La respuesta correcta no depende de lo que la persona haga ni de lo que tenga delante: es una regla del código, y una prueba (`tests/unit/misiones.test.ts`) la comprueba con las funciones del módulo.
 - Al responder, la tarjeta dice qué elegiste y el resultado real, leído del módulo, en vivo.
 - Después viene la frase que lo explica. «¡Bien pensado!» solo aparece si eligió lo que pasa de verdad. Si no, no se dice nada negativo.
 - Si se hace el paso sin responder, la pregunta desaparece: ya se vio el resultado.
@@ -147,7 +148,7 @@ Código: `src/experimentos/camara/mision.ts`.
 - Aprendió de los ejemplos que tú le diste.
 - Para adivinar, compara lo que ve con esos ejemplos.
 - Los k ejemplos más parecidos votan, y gana el grupo con más votos.
-- **Dónde se usa en la vida real:** Tu teléfono te reconoce comparando tu cara con la que guardaste. **PENDIENTE:** es una simplificación. El teléfono guarda un modelo de tu cara, no fotos, y no dice que use k-NN. La idea común es «comparar con lo guardado». Revisa si te parece justa o prefieres otro ejemplo.
+- **Dónde se usa en la vida real** (tu texto, tal cual): Algunos sistemas de recomendación buscan a las personas más parecidas a ti y te sugieren lo que a ellas les gustó.
 - **La idea en una frase:** Una IA puede reconocer cosas comparándolas con ejemplos que ya conoce.
 
 ### Decisiones confirmadas
@@ -163,15 +164,20 @@ Código: `src/experimentos/camara/mision.ts`.
 
 Código: `src/experimentos/filtros/mision.ts`.
 
+### Para qué sirve y la analogía
+- **Propósito** (arriba en la intro, y como idea del paso 1): Vas a crear filtros que desenfocan o dan nitidez, como en una app de fotos.
+- **Analogía** (intro, en «Qué vas a aprender»): Como una ventanita de 3 × 3 que recorre la foto mezclando vecinos (convolución).
+
 ### Paso 1 · Elegir la imagen
 - **Control resaltado:** botón «Activar cámara». Sin cámara: «Probar sin cámara».
 - **Demostración:** tocar.
 - **Se completa** al entrar al laboratorio, con la cámara o con la imagen de ejemplo.
-- **Idea:** Cada puntito de una foto es un número para la computadora (píxel).
+- **Idea:** el propósito (arriba). Antes era «Cada puntito de una foto es un número para la computadora (píxel).»; esa idea pasa a «qué acaba de pasar».
 - **Instrucción:** Toca «Activar cámara» para empezar.
 - **Pista 1:** Busca el botón azul que dice «Activar cámara».
 - **Pista 2:** ¿Sin cámara? Toca «Probar sin cámara». Funciona igual.
 - **Variante sin cámara (sin permiso o sin dispositivo; sin pistas):** Sin cámara, toca «Probar sin cámara». Funciona igual.
+- **Qué acaba de pasar:** Ya hay imagen: para la computadora, cada puntito es un número del 0 al 255.
 
 ### Paso 2 · Probar un filtro listo
 - **Control resaltado:** los botones de «Filtros listos».
@@ -181,6 +187,15 @@ Código: `src/experimentos/filtros/mision.ts`.
 - **Instrucción:** Toca un filtro listo, por ejemplo «Bordes».
 - **Pista 1:** Baja hasta «Filtros listos», debajo de la cuadrícula.
 - **Pista 2:** Prueba «Desenfoque»: la imagen se suaviza.
+- **Qué acaba de pasar:** Elegiste un filtro: sus 9 números son ahora la receta para toda la imagen.
+- **Predice antes de ver** (en lugar de la idea):
+  - **Pregunta:** Con el filtro «Bordes», ¿de qué color se verá una pared de un solo color?
+  - **Botones:** Negra · Blanca · Igual que antes
+  - **Lo que pasa de verdad:** negra. Los números de «Bordes» suman 0. Si los 9 vecinos son iguales, la cuenta da 0, sea cual sea el gris. La prueba lo comprueba con `convolucionar()` y 6 grises.
+  - **Tras responder, mientras no se aplica «Bordes»:** Toca «Bordes» y mira las zonas lisas de la imagen.
+  - **Resultado real** (cuando se aplicó «Bordes»): Con «Bordes», lo liso se ve negro o casi, y brillan los cambios.
+  - **Explicación:** Los números de «Bordes» suman 0: donde todo es igual, la cuenta da 0, que es negro.
+  - La tarjeta sigue en el paso 3, hasta «Seguir» o hasta cambiar un número.
 
 ### Paso 3 · Cambiar un número
 - **Control resaltado:** la cuadrícula de 3×3 con sus botones − y +.
@@ -190,6 +205,7 @@ Código: `src/experimentos/filtros/mision.ts`.
 - **Instrucción:** Cambia un número de la cuadrícula con − o +.
 - **Pista 1:** Toca un número para elegirlo. Después usa − o +.
 - **Pista 2:** También puedes arrastrar el número hacia arriba o abajo.
+- **Qué acaba de pasar:** Cambiaste un número: esa casilla ahora pesa distinto en la cuenta de cada puntito.
 
 ### Paso 4 · Congelar la imagen
 - **Control resaltado:** botón «Congelar imagen».
@@ -198,6 +214,7 @@ Código: `src/experimentos/filtros/mision.ts`.
 - **Idea:** Como pausar un video, para mirar un solo puntito.
 - **Instrucción:** Toca «Congelar imagen».
 - **Pista 1:** El botón está debajo de las dos imágenes.
+- **Qué acaba de pasar:** La imagen está quieta: así puedes revisar la cuenta de un solo puntito.
 
 ### Paso 5 · Ver la cuenta de un píxel
 - **Control resaltado:** la imagen «Original».
@@ -207,9 +224,17 @@ Código: `src/experimentos/filtros/mision.ts`.
 - **Instrucción:** Toca un punto de la imagen para ver su cuenta.
 - **Pista 1:** Toca la imagen de la izquierda, la «Original».
 - **Pista 2:** Con el teclado, usa las flechas sobre la imagen.
+- **Qué acaba de pasar** (junto a la felicitación): Viste la cuenta: 9 vecinos por 9 números, sumados, dan el puntito nuevo.
 
 ### Al terminar
 ¡Lo lograste! Ya sabes cómo ve una computadora. Ahora explora libre.
+
+### Lo que descubriste (antes del quiz final)
+- Para la computadora, una foto es una cuadrícula de números.
+- Un filtro calcula cada puntito nuevo con sus 9 vecinos y una receta.
+- Si cambias los 9 números de la receta, cambias el filtro.
+- **Dónde se usa en la vida real:** Muchas IA que reconocen imágenes aprenden solas recetas como estas.
+- **La idea en una frase:** Un filtro es una receta de números que mezcla cada puntito con sus vecinos.
 
 ### Para revisar
 - «Un número» por píxel es exacto aquí porque el módulo trabaja en blanco y negro (en color serían tres).
@@ -219,15 +244,20 @@ Código: `src/experimentos/filtros/mision.ts`.
 
 Código: `src/experimentos/recta/mision.ts`.
 
+### Para qué sirve y la analogía
+- **Propósito** (arriba en la intro, y como idea del paso 1): Buscarás la recta que mejor predice, como el precio de una casa según su tamaño.
+- **Analogía** (intro, en «Qué vas a aprender»): Como un promedio, pero en forma de recta: la que menos falla con todos (mínimos cuadrados).
+
 ### Paso 1 · Elegir cómo jugar
 - **Control resaltado:** botón «Activar cámara». Sin cámara: «Jugar con el dedo».
 - **Demostración:** tocar.
 - **Se completa** al entrar al laboratorio, con la cámara o con el dedo.
-- **Idea:** Una IA aprende de ejemplos, como tú al practicar.
+- **Idea:** el propósito (arriba). Antes era «Una IA aprende de ejemplos, como tú al practicar.».
 - **Instrucción:** Toca «Activar cámara» o «Jugar con el dedo».
 - **Pista 1:** Busca el botón azul que dice «Activar cámara».
 - **Pista 2:** ¿Sin cámara? Toca «Jugar con el dedo». Es lo mismo.
 - **Variante sin cámara (sin pistas):** Sin cámara, toca «Jugar con el dedo». Es lo mismo.
+- **Qué acaba de pasar:** Ya puedes jugar: cada punto que pongas será un dato para aprender.
 
 ### Paso 2 · Poner 5 puntos
 - **Control resaltado:** el gráfico.
@@ -243,6 +273,7 @@ Código: `src/experimentos/recta/mision.ts`.
   - **Instrucción:** Junta pulgar e índice en el aire para poner 5 puntos.
   - **Pista 1:** Junta los dedos frente a la cámara, como una pinza.
   - **Pista 2:** También puedes tocar el gráfico con el dedo.
+- **Qué acaba de pasar:** Pusiste 5 puntos: ya hay datos para buscar una tendencia.
 
 ### Paso 3 · Pasar a mover la recta
 - **Control resaltado:** el selector «Poner puntos / Mover recta».
@@ -252,6 +283,7 @@ Código: `src/experimentos/recta/mision.ts`.
 - **Instrucción:** Toca «Mover recta».
 - **Pista 1:** Está junto a «Poner puntos».
 - **Pista 2 (solo con la cámara):** Con la mano: cierra el puño un segundo.
+- **Qué acaba de pasar:** Pasaste a mover la recta: ahora pruebas reglas distintas para predecir.
 
 ### Paso 4 · Acercar la recta a los puntos
 - **Control resaltado:** el gráfico.
@@ -267,6 +299,7 @@ Código: `src/experimentos/recta/mision.ts`.
   - **Instrucción:** Pellizca cerca de la recta y mueve la mano.
   - **Pista 1:** Mira el error: si baja, vas bien.
   - **Pista 2:** Con la otra mano, la inclinas.
+- **Qué acaba de pasar:** Moviste la recta: el error mide sus fallos.
 
 ### Paso 5 · Comparar con la mejor
 - **Control resaltado:** botón «Ajuste óptimo».
@@ -276,11 +309,27 @@ Código: `src/experimentos/recta/mision.ts`.
 - **Instrucción:** Toca «Ajuste óptimo» para ver la mejor recta.
 - **Pista 1:** Está junto a «Poner puntos» y «Mover recta».
 - **Pista 2:** Fíjate cuánto baja el error al tocarlo.
+- **Qué acaba de pasar:** Tocaste «Ajuste óptimo»: la computadora calculó la recta de menor error. (Si respondiste la pregunta, en su lugar va el resultado.)
+- **Predice antes de ver** (en lugar de la idea):
+  - **Pregunta:** Tras el «Ajuste óptimo», ¿podrás mover la recta y bajar más el error?
+  - **Botones:** Sí, un poco · No, nunca
+  - **Lo que pasa de verdad:** no, nunca. `minimosCuadrados()` da la recta de menor error cuadrático medio, y con dos x distintas es la única. Sin dos x distintas, el botón no hace nada. La prueba mueve la recta óptima al azar en 40 conjuntos de puntos, y el error nunca baja.
+  - **Tras responder, mientras no se ve:** Toca «Ajuste óptimo» y mira el error.
+  - **Resultado real** (cuando la recta llega a la óptima): El error quedó en *mínimo*: el más bajo posible con estos puntos.
+  - **Explicación:** Esa recta deja el error más bajo posible: cualquier otra recta falla más.
+  - Es el último paso: la tarjeta se ve junto a la felicitación.
 
 ### Al terminar
 ¡Lo lograste! Ahora intenta llegar al mínimo por tu cuenta.
 
 (Invita a la meta del módulo: dejar la recta, uno mismo, cerca del mínimo.)
+
+### Lo que descubriste (antes del quiz final)
+- Cada punto es un dato, y la recta es una regla para predecir.
+- El error promedia las distancias de los puntos a la recta, al cuadrado.
+- La recta con menos error se puede calcular: es el ajuste óptimo.
+- **Dónde se usa en la vida real:** Se usa para predecir ventas, precios o temperaturas a partir de datos.
+- **La idea en una frase:** Aprender de datos es buscar la regla que menos se equivoca con ellos.
 
 ### Para revisar
 - «Horas de estudio y nota» es un ejemplo mío, no sale del módulo. Se puede cambiar por otro (por ejemplo, edad y estatura).
@@ -290,15 +339,20 @@ Código: `src/experimentos/recta/mision.ts`.
 
 Código: `src/experimentos/descenso/mision.ts`.
 
+### Para qué sirve y la analogía
+- **Propósito** (arriba en la intro, y como idea del paso 1): Verás la idea con que se entrenan muchas IA, como las que traducen textos.
+- **Analogía** (intro, en «Qué vas a aprender»): Como bajar una montaña con niebla: tanteas el suelo y das un paso cuesta abajo (descenso de gradiente).
+
 ### Paso 1 · Elegir cómo jugar
 - **Control resaltado:** botón «Activar cámara». Sin cámara: «Jugar con el dedo».
 - **Demostración:** tocar.
 - **Se completa** al entrar al laboratorio, con la cámara o con el dedo.
-- **Idea:** Una IA aprende equivocándose cada vez menos, paso a paso.
+- **Idea:** el propósito (arriba). Antes era «Una IA aprende equivocándose cada vez menos, paso a paso.».
 - **Instrucción:** Toca «Activar cámara» o «Jugar con el dedo».
 - **Pista 1:** Busca el botón azul que dice «Activar cámara».
 - **Pista 2:** ¿Sin cámara? Toca «Jugar con el dedo». Es lo mismo.
 - **Variante sin cámara (sin pistas):** Sin cámara, toca «Jugar con el dedo». Es lo mismo.
+- **Qué acaba de pasar:** Ya puedes jugar: el mapa muestra el error en cada lugar.
 
 ### Paso 2 · Mover la bolita
 - **Control resaltado:** el mapa.
@@ -314,11 +368,12 @@ Código: `src/experimentos/descenso/mision.ts`.
   - **Instrucción:** Pellizca y mueve la mano para llevar la bolita.
   - **Pista 1:** Junta los dedos frente a la cámara, como una pinza.
   - **Pista 2:** También puedes tocar el mapa con el dedo.
+- **Qué acaba de pasar:** Moviste la bolita: el error depende del lugar donde está.
 
 ### Paso 3 · Soltarla
 - **Control resaltado:** botón «Soltar».
 - **Se completa** al soltar la bolita (botón, palma abierta o Enter sobre el mapa).
-- **Idea:** Sola, baja como el agua: siempre cuesta abajo (descenso de gradiente).
+- **Idea:** Sola, cada paso apunta cuesta abajo, como el agua (descenso de gradiente). **Cambiada:** antes decía «siempre cuesta abajo», que no es exacto (ver «Notas de precisión»).
 - **Con el dedo:**
   - **Demostración:** tocar.
   - **Instrucción:** Toca «Soltar» y mira cómo baja sola.
@@ -329,15 +384,23 @@ Código: `src/experimentos/descenso/mision.ts`.
   - **Instrucción:** Abre la mano para soltar la bolita.
   - **Pista 1:** Abre bien los cinco dedos frente a la cámara.
   - **Pista 2:** También puedes tocar «Soltar».
-
-### Paso 4 · Cambiar la tasa
+- **Qué acaba de pasar:** La soltaste: sola, da cada paso hacia donde el mapa baja.
+- **Predice antes de ver** (en lugar de la idea):
+  - **Pregunta:** Si la bolita llega justo al fondo, ¿qué hará después?
+  - **Botones:** Se queda quieta · Sigue bajando · Vuelve a subir
+  - **Lo que pasa de verdad:** se queda quieta, con cualquier tasa y en los dos paisajes. Cada paso es la tasa por el gradiente, y el recorrido termina cuando el gradiente baja de 0,01. La prueba lo comprueba con `paso()` en cada mínimo (también los locales del nivel 2) y con las tasas mínima, inicial, 1 y máxima.
+  - **Tras responder, mientras no llega:** Suéltala y mira qué hace al llegar abajo.
+  - **Resultado real** (cuando el recorrido termina en un fondo; si se sale del mapa, no): Llegó a un fondo y se quedó quieta.
+  - **Explicación:** Cada paso es la tasa por la pendiente: en el fondo, la pendiente es casi 0.
+  - La tarjeta sigue en el paso 4, hasta «Seguir» o hasta cambiar la tasa.
 - **Control resaltado:** el control «Tasa», con sus botones − y +.
 - **Demostración:** deslizar.
 - **Se completa** al cambiar la tasa (control, botones o dos manos; con las manos, cuando se quedan quietas).
-- **Idea:** La tasa es el largo de cada paso (tasa de aprendizaje).
+- **Idea:** La tasa decide el largo de cada paso (tasa de aprendizaje). **Cambiada:** antes decía «es el largo» (ver «Notas de precisión»).
 - **Instrucción:** Mueve el control «Tasa» a otro valor.
 - **Pista 1:** Busca el panel «Tasa de aprendizaje».
 - **Pista 2:** También sirven los botones − y +.
+- **Qué acaba de pasar:** Cambiaste la tasa: desde ahora, los pasos serán más largos o más cortos.
 
 ### Paso 5 · Soltarla con la nueva tasa
 - **Control resaltado:** botón «Soltar».
@@ -347,9 +410,52 @@ Código: `src/experimentos/descenso/mision.ts`.
 - **Instrucción:** Suelta la bolita otra vez, con la nueva tasa.
 - **Pista 1:** Toca «Reiniciar» y después «Soltar».
 - **Pista 2:** Prueba una tasa muy alta: ¿se sale del mapa?
+- **Qué acaba de pasar** (junto a la felicitación): Con otra tasa, cada paso tiene otro largo: compara cómo baja ahora.
 
 ### Al terminar
 ¡Lo lograste! Así aprende una IA: paso a paso, cuesta abajo.
 
+### Lo que descubriste (antes del quiz final)
+- El mapa es el error: cuanto más abajo, menos error.
+- Sola, la bolita da cada paso hacia donde el error baja.
+- La tasa decide el largo de los pasos: si es muy alta, se pasa del fondo.
+- **Dónde se usa en la vida real:** Variantes de este método entrenan muchas IA, como las que reconocen voz.
+- **La idea en una frase:** Aprender es bajar el error poco a poco, siguiendo la pendiente.
+
 ### Para revisar
 - El paso 2 no lleva nombre técnico: el módulo lo llama «Mapa del error» y no usa otro término.
+
+## Notas de precisión
+
+Qué se simplificó en cada módulo, por qué, y por qué sigue siendo verdad. Ningún punto queda PENDIENTE: si dudas de alguno, márcalo y lo cambio.
+
+### k-NN
+- **«Fotos»** son los cuadros del video que se guardan como ejemplos. La red (MobileNet) convierte cada uno en una lista de números, y se comparan esas listas, no las imágenes píxel a píxel. «Compara lo que ve con esos ejemplos» es verdad con esa salvedad.
+- **«Siempre elijo el más parecido»:** `votar()` siempre devuelve un grupo enseñado. Gana el de más votos entre los k más parecidos, y en un empate, el del vecino más cercano. No existe «no sé»: la prueba lo comprueba.
+- **«Aprendió de los ejemplos que tú le diste»:** k-NN solo conoce tus ejemplos. La red que convierte las imágenes en números sí viene entrenada de antes; la guía no lo dice, para no mezclar dos ideas.
+- **Vida real (tu texto):** el filtrado colaborativo por vecinos más cercanos es una técnica real de recomendación. El «algunos» evita decir que todos la usan.
+- **Analogía del refrán:** es una imagen, no una definición. Juzga por los más parecidos, que es lo que hace k-NN.
+
+### Filtros
+- **«Un número del 0 al 255»:** el módulo pasa la imagen a gris (`aGrises`). En color serían tres números por puntito; aquí es uno.
+- **«Mezclando vecinos»:** cada puntito nuevo es la suma de sus 9 vecinos (él incluido), cada uno multiplicado por su número. Con números negativos, «mezclar» es una forma suave de decirlo: también puede restar.
+- **«Sumados, dan el puntito nuevo»:** después de sumar, el resultado se recorta a 0–255 para poder verlo. Lo negativo se ve negro y lo que pasa de 255, blanco. La cuenta del laboratorio lo muestra.
+- **«Convolución»:** el código recorre la ventana sin darle la vuelta al kernel. En matemáticas estrictas eso se llama correlación cruzada; en visión por computadora y en las redes neuronales se le dice convolución igual. El módulo ya usaba ese nombre.
+- **Predicción («negra»):** es exacta con una zona perfectamente lisa. Con la cámara nada es perfectamente liso (hay ruido), por eso el resultado dice «negro o casi».
+- **Propósito:** dice que los filtros hacen lo mismo que los de una app de fotos (desenfocar, dar nitidez), no cómo los programa cada app.
+- **Vida real:** las redes neuronales convolucionales aprenden sus propios kernels a partir de los datos. «Recetas como estas» se refiere a eso.
+
+### Recta
+- **«Error»:** es el error cuadrático medio. Se promedian los cuadrados de las distancias verticales de cada punto a la recta (los residuos), no la distancia más corta. La intro ya lo explicaba así.
+- **«Como un promedio»:** el promedio es el número que deja el menor error al cuadrado con todos los datos. La recta de mínimos cuadrados hace lo mismo, pero con rectas. Además pasa por el punto promedio de los datos.
+- **«La recta de menor error» / «No, nunca»:** con dos x distintas, la óptima es la única de error mínimo. Cualquier otra tiene más error. Si todas las x son iguales no hay óptima, y el botón no hace nada.
+- **«Pruebas reglas distintas para predecir»:** cada recta es una regla, y = m·x + b. El nombre técnico es «modelo».
+- **Vida real y propósito:** la regresión lineal se usa para estimar precios, ventas o temperaturas. Casi siempre usa más de un dato de entrada; aquí se ve con uno.
+
+### Bajar la montaña
+- **«Cada paso apunta cuesta abajo»** (antes «siempre cuesta abajo»): el paso va en la dirección en que el error baja más rápido. Con una tasa alta, el paso se pasa y puede caer más arriba. Por eso «apunta» es exacto y «siempre baja» no lo era.
+- **«La tasa decide el largo de cada paso»** (antes «es el largo»): el paso mide la tasa por la pendiente. A igual pendiente, la tasa decide cuán largo es, pero no es el largo.
+- **«En el fondo, la pendiente es casi 0»:** en el mínimo exacto es 0. El módulo termina el recorrido cuando el gradiente baja de 0,01, así que la bolita se queda quieta. En el nivel 2, «un fondo» puede ser un mínimo local; el resultado dice «un fondo», no «el fondo».
+- **«Si es muy alta, se pasa del fondo»:** en el valle simple pasa con tasas mayores que 0,42, y desde 0,83 se sale del mapa (comentario de `paisajes.ts`).
+- **«Más abajo, menos error»:** el mapa pinta el error con colores. La «altura» es la metáfora de la montaña: más oscuro es menos error.
+- **Propósito y vida real:** las IA que traducen o reconocen voz se entrenan con variantes de este método (por ejemplo, Adam), no con la versión simple. Por eso dice «la idea» y «variantes».

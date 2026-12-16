@@ -61,6 +61,8 @@ declare global {
 type Fuente = "ninguna" | "camara" | "dedo";
 
 const INTRO: ContenidoIntro = {
+  proposito: MISION_RECTA.proposito,
+  analogia: MISION_RECTA.analogia,
   aprender: (
     <>
       Cómo aprende una IA de los datos: busca la recta que mejor los sigue. «Mejor» quiere decir que se equivoca menos: la
@@ -120,7 +122,7 @@ export default function ModuloRecta() {
 
   // Misión guiada: mira el estado real del laboratorio y cuenta lo que hace la persona
   const [cuentas, contar] = useCuentas(["movidas", "optimos"] as const);
-  const [infoLab, setInfoLab] = useState<InfoLab>({ puntos: 0, modo: "puntos" });
+  const [infoLab, setInfoLab] = useState<InfoLab>({ puntos: 0, modo: "puntos", error: 0, minimo: null });
   const estadoMision = useMemo<EstadoRecta>(
     () => ({ fuente, camara: camara.estado, ...infoLab, ...cuentas }),
     [fuente, camara.estado, infoLab, cuentas],
@@ -168,7 +170,7 @@ export default function ModuloRecta() {
               alCompletar={completar}
               alInfo={setInfoLab}
               alContar={contar}
-              cierre={<Cierre modulo={MODULO} completado={completado} previo={previo} />}
+              cierre={<Cierre modulo={MODULO} completado={completado} previo={previo} resumen={MISION_RECTA.resumen} />}
             />
           ) : previo === null ? (
             <Quiz
@@ -216,6 +218,9 @@ export default function ModuloRecta() {
 interface InfoLab {
   puntos: number;
   modo: Modo;
+  /** Error de la recta de ahora y el de la mejor (la predicción de la guía) */
+  error: number;
+  minimo: number | null;
 }
 
 interface PropsLaboratorio {
@@ -600,7 +605,10 @@ function Laboratorio({ video, fuente, camara, alUsarCamara, alUsarDedo, alAyuda,
   };
 
   // La guía mira cuántos puntos hay y en qué modo está
-  useEffect(() => alInfo({ puntos: lectura.n, modo: lectura.modo }), [lectura.n, lectura.modo, alInfo]);
+  useEffect(
+    () => alInfo({ puntos: lectura.n, modo: lectura.modo, error: lectura.error, minimo: lectura.minimo }),
+    [lectura.n, lectura.modo, lectura.error, lectura.minimo, alInfo],
+  );
 
   const ecuacion = `y = ${formatear(lectura.m)}·x ${lectura.b >= 0 ? "+" : "−"} ${formatear(Math.abs(lectura.b))}`;
   const pctError = lectura.minimo !== null && lectura.error > 0 ? Math.min(1, lectura.minimo / lectura.error) : lectura.n ? 1 : 0;
