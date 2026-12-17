@@ -153,8 +153,12 @@ for (const [w, h] of ANCHOS) {
   await pag.getByRole("button", { name: "Probar sin cámara" }).click();
   const ayuda = pag.locator(".ayuda-video");
   await ayuda.waitFor();
-  const caja = await ayuda.boundingBox();
-  const imagen = await pag.locator(".filtros__imagen").first().boundingBox();
+  // Las dos cajas en el mismo cuadro: al entrar, la guía desplaza la página hasta el paso 2
+  const { caja, imagen } = await pag.evaluate(() => {
+    const caja = document.querySelector(".ayuda-video").getBoundingClientRect();
+    const imagen = document.querySelector(".filtros__imagen").getBoundingClientRect();
+    return { caja: caja.toJSON(), imagen: imagen.toJSON() };
+  });
   comprobar(caja.width >= 44 && caja.height >= 44, `Filtros ${w}: «?» de ${caja.width}×${caja.height}`);
   comprobar(Math.abs(caja.x + caja.width - (imagen.x + imagen.width)) < 2 && Math.abs(caja.y - imagen.y) < 2, `Filtros ${w}: «?» en la esquina superior derecha de la imagen`);
   comprobar((await ayuda.getAttribute("aria-label")) === "Ver instrucciones", "«?» con etiqueta para lector");
